@@ -1130,6 +1130,8 @@ yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"ev
 Viewports: both
 Opening a mate with an existing conversation keeps its Slack thread list out
 of the conversation. The dedicated Slack sessions button still opens the list.
+A thread can be pinned from that list, reopened from Pinned, and unpinned
+from its sidebar row menu.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","ref":"mate-open-grant","origin":"http://127.0.0.1"}' --wait '{"op":"slack","ref":"mate-open-grant"}'
@@ -1141,6 +1143,27 @@ for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS"
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-mate open chat"}' --wait '{"op":"created"}'
 yv drive agents --out .verify/mate-open --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Echo: TEST-mate open chat"},{"shot":"conversation"},{"expect":"css:.thread .agent-places","count":0},{"click":"role:button:Slack sessions"},{"expect":"role:heading:Slack sessions"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"shot":"slack-sessions"}]'
+for vp in desktop mobile; do
+  STEPS=$(jq -nc --arg vp "$vp" '
+    "#sidebar .drop-zone:has(> [aria-label=Pinned])" as $pinned |
+    {css:($pinned + " .session-row"),hasText:"#general · thread"} as $thread |
+    (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) as $drawer |
+    [{click:"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},
+     {click:"role:button:Slack sessions"},
+     {expect:{css:"#sidebar .session-row",hasText:"#general · thread"},count:0},
+     {eval:"window.pinnedThread = document.querySelector(\".agent-session-row strong a\").hash"},
+     {click:"role:button:Pin to sidebar"},
+     {expect:"role:button:Unpin from sidebar"}] + $drawer +
+    [{expect:$thread, count:1}, {shot:"pinned"}, {click:$thread},
+     {expect:"css:.thread",text:"From TEST-Owner on Slack · #general"},
+     {expect:"css:.thread",text:"TEST-mate open thread"},
+     {eval:"location.hash === window.pinnedThread",equals:true}, {reload:true}] + $drawer +
+    [{expect:$thread,count:1},
+     {click:{css:($pinned + " .row-more[aria-label^=\"Actions for #general · thread\"]")}},
+     {click:"role:menuitem:Unpin"},
+     {expect:{css:"#sidebar .session-row",hasText:"#general · thread"},count:0}]')
+  yv drive agents --viewport "$vp" --out ".verify/mate-pin-$vp" --steps "$STEPS"
+done
 ```
 
 ## Gotchas

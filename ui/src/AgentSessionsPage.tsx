@@ -95,6 +95,9 @@ function SlackSessionRow({ state, actions, session, place, now }: {
         {(busy || (session.status === "needs_approval" && !session.slackAccess)) && (
           <button className="btn" disabled={!online} onClick={() => actions.interrupt(session.id)}>Stop</button>
         )}
+        <button className="btn" disabled={!online} onClick={() => actions.setPinned(session.id, !session.pinned)}>
+          {session.pinned ? "Unpin from sidebar" : "Pin to sidebar"}
+        </button>
         <button className="btn" disabled={!online} onClick={() => actions.setArchived(session.id, !session.archived)}>
           {session.archived ? "Restore" : "Archive"}
         </button>

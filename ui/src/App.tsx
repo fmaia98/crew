@@ -264,7 +264,11 @@ export function App() {
   const state = { ...yardState, slackInbox: slackInboxWithMutes(yardState.slackInbox, muted) };
   const { route } = state;
   const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
-  const sidebarSessions = Object.values(state.sessions).filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
+  const sidebarSessions = Object.values(state.sessions).filter((s) => {
+    if (hiddenFromSidebar(s)) return false;
+    if (s.slackPlace || slackSessions.has(s.id)) return !!s.pinned;
+    return !isAgentConversation(s, state.agents);
+  });
   const sessionLayout = sidebarLayout(sidebarSessions);
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
