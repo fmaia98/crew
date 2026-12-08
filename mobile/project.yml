@@ -19,7 +19,10 @@ targets:
   Crew:
     type: application
     platform: iOS
-    sources: [Crew]
+    sources:
+      - Crew
+      - path: ../verify/fixtures/crew-board.json
+        buildPhase: resources
     dependencies:
       - package: SwiftTerm
     info:
@@ -36,6 +39,12 @@ targets:
         NSLocalNetworkUsageDescription: Connect to your Crew host on your private network.
         NSPhotoLibraryUsageDescription: Choose photos to attach to a Crew message.
         ITSAppUsesNonExemptEncryption: false
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: sh.giovani.switchyard.excalidraw
+            UTTypeDescription: Excalidraw drawing
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [excalidraw]
         CFBundleURLTypes:
           - CFBundleURLName: sh.giovani.switchyard.mobile
             CFBundleURLSchemes: [crew]

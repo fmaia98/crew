@@ -105,7 +105,7 @@ removes it. Only invitation URLs on `testflight.apple.com/join/` are linked.
 
 ## Build and test on a Mac
 
-Requires Xcode 27+ (the iOS 27 SDK, which App Store Connect requires) with the iOS SDK and XcodeGen (`brew install xcodegen`).
+Requires Xcode 27+ (the iOS 27 SDK, which App Store Connect requires), XcodeGen (`brew install xcodegen`), and Bun to bundle the local Mermaid renderer.
 
 ```sh
 bash mobile/scripts/prepare.sh

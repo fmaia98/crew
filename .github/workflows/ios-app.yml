@@ -22,12 +22,12 @@ concurrency:
 
 jobs:
   simulator:
-    # Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
-    # GitHub's Xcode 27 image is still a public preview.
-    runs-on: xcode-27
+    # Test the app on its supported iOS 26 simulator. TestFlight uses Xcode 27 below.
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
       - run: brew install xcodegen
       - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
       - run: bash mobile/scripts/prepare.sh
@@ -68,6 +68,7 @@ jobs:
     environment: testflight
     steps:
       - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
       - run: brew install xcodegen
       - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
       - name: Archive and upload beta

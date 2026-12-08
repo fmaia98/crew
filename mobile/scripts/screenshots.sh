@@ -21,8 +21,12 @@ for appearance in light dark; do
   shoot "$appearance-home" home
   shoot "$appearance-session-running" session:d1
   shoot "$appearance-canvas-cards" session:d-canvas
-  shoot "$appearance-canvas-fallback" artifact:d-canvas:architecture
+  shoot "$appearance-canvas-todo" artifact:d-canvas:plan
+  shoot "$appearance-canvas-board" artifact:d-canvas:architecture
+  shoot "$appearance-canvas-images" artifact:d-canvas:screens
+  shoot "$appearance-canvas-fallback" artifact:d-canvas:design
   shoot "$appearance-voice" voice:d4
+  shoot "$appearance-canvas-mermaid" artifact:d-canvas:reconnect
   shoot "$appearance-slack-channel" slack:T01/C01
   shoot "$appearance-slack-dm" slack:T01/D01
   shoot "$appearance-agents" agents
@@ -60,6 +64,7 @@ if [ -n "$ipad" ]; then
   xcrun simctl install "$udid" "$app"
   xcrun simctl ui "$udid" appearance light
   shoot light-ipad-slack-split slack:T01/C01 12
+  shoot light-ipad-canvas-board artifact:d-canvas:architecture 12
   xcrun simctl terminate "$udid" "$bundle" || true
 fi
 ls -la "$out"

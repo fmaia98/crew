@@ -267,6 +267,10 @@ final class Yard {
     }
 
     func items(_ id: String) -> [Item] { threads[id]?.items ?? [] }
+    func boardHistory(_ reference: ArtifactReference) -> [ArtifactReference] {
+        threads[reference.sessionId]?.boards[reference.id] ?? []
+    }
+
     func loaded(_ id: String) -> Bool { threads[id]?.next != nil || !(threads[id]?.items.isEmpty ?? true) }
 
     func sendMessage(_ id: String, text: String, attachments: [Attachment] = []) {

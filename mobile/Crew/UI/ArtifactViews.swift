@@ -53,15 +53,32 @@ struct ArtifactCard: View {
 
 struct ArtifactScreen: View {
     let reference: ArtifactReference
+    let yard: Yard
+    let openArtifact: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-
     var body: some View {
+        if reference.kind == "images" {
+            CanvasImageScreen(yard: yard, reference: reference)
+        } else {
+            detail
+        }
+    }
+
+    private var detail: some View {
         NavigationStack {
-            ContentUnavailableView(
-                "Open on desktop",
-                systemImage: reference.presentation.symbol,
-                description: Text("Open this \(reference.presentation.name.lowercased()) artifact from the same conversation in Crew on your desktop.")
-            )
+            Group {
+                if reference.kind == "todo" {
+                    TodoScreen(yard: yard, reference: reference)
+                } else if reference.kind == "mermaid" {
+                    MermaidArtifactView(reference: reference, yard: yard, openArtifact: openArtifact)
+                } else {
+                    ContentUnavailableView(
+                        "Open on desktop",
+                        systemImage: reference.presentation.symbol,
+                        description: Text("Open this \(reference.presentation.name.lowercased()) artifact from the same conversation in Crew on your desktop.")
+                    )
+                }
+            }
             .navigationTitle(reference.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

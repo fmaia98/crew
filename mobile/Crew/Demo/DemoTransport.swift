@@ -12,11 +12,14 @@ final class DemoTransport: YardTransport {
     private var data: JSON = .null
     private var sessions: [String: JSON] = [:]
     private var histories: [String: [JSON]] = [:]
+    private var artifactData: [String: [String: JSON]] = [:]
     private var automations: [JSON] = []
     private var agents: [JSON] = []
     private var shift: Double = 0
     private var next = 0
     private let workspace = DemoWorkspace()
+    private var board = DemoBoard()
+    private var mermaid = DemoMermaid()
 
     init() {
         if let url = Bundle.main.url(forResource: "demo", withExtension: "json"),
@@ -47,6 +50,10 @@ final class DemoTransport: YardTransport {
         agents = data["snapshot"]["agents"].list
         for (id, events) in data["histories"].object ?? [:] {
             histories[id] = events.list.map { rebase($0, keys: ["at"]) }
+        }
+        artifactData = (data["artifacts"].object ?? [:]).mapValues { $0.object ?? [:] }
+        if let history = histories[DemoBoard.session] {
+            histories[DemoBoard.session] = board.seed(history)
         }
         slack = DemoSlack(shiftMs: shift)
         slack.deliver = { [weak self] after, make in self?.deliver(after: after, make) }
@@ -85,7 +92,27 @@ final class DemoTransport: YardTransport {
         let op = msg["op"].text
         let ref = msg["ref"]
         let sid = msg["sessionId"].text
+        let timestamp = now
+        if let result = board.handle(msg, now: timestamp) {
+            if let event = result.event { emit(sid, event) }
+            deliver(after: 0.1) { result.reply }
+            return
+        }
+        if ["artifact.get", "artifact.edit", "mermaid.toBoard"].contains(op) {
+            let reference = histories[sid]?.first(where: { $0["artifact"]["id"].text == "reconnect" })?["artifact"] ?? .null
+            let timestamp = now
+            if let result = mermaid.handle(msg, reference: reference, now: timestamp) {
+                if let event = result.event { emit(sid, event) }
+                deliver(after: 0.1) { result.reply }
+                return
+            }
+        }
         switch op {
+        case "artifact.get" where sid == "d-canvas" && msg["id"].text == "screens":
+            if var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "screens" })?["artifact"].object {
+                artifact["data"] = ["paths": .array(DemoCanvasImages.files.map { .string("demo/\($0)") })]
+                deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
+            }
         case "skills.list":
             deliver(after: 0.1) { [
                 "op": "skills.list", "ref": ref,
@@ -93,6 +120,8 @@ final class DemoTransport: YardTransport {
             ] }
         case "session.open":
             deliver(after: 0.1) { [self] in ["op": "history", "sessionId": .string(sid), "events": .array(histories[sid] ?? [])] }
+        case "artifact.get", "artifact.edit":
+            handleArtifact(msg)
         case "session.send":
             let text = msg["text"].text
             emit(sid, ["type": "user_message", "text": .string(text)])
@@ -138,6 +167,9 @@ final class DemoTransport: YardTransport {
             for k in ["model", "effort", "permission"] where !msg[k].isNull { s[k] = msg[k] }
             sessions[sid] = .object(s)
             deliver(after: 0.05) { ["op": "session", "session": .object(s)] }
+        case "file.get" where sid == "d-canvas":
+            let reply = DemoCanvasImages.file(msg["path"].text)
+            deliver(after: 0.1) { .object(reply.merging(["ref": ref]) { _, new in new }) }
         case "fs.dirs":
             let path = msg["path"].text
             deliver(after: 0.1) { [self] in ["op": "fs.dirs", "path": .string(path), "dirs": data["dirs"][path].isNull ? [] : data["dirs"][path]] }
@@ -230,6 +262,36 @@ final class DemoTransport: YardTransport {
                 _ = workspace.handle(msg) { after, reply in deliver(after: after) { reply } }
             }
         }
+    }
+
+    private func handleArtifact(_ msg: JSON) {
+        let ref = msg["ref"]
+        let sid = msg["sessionId"].text
+        let id = msg["id"].text
+        guard let payload = artifactData[sid]?[id],
+              var artifact = histories[sid]?.last(where: { $0["type"].text == "artifact" && $0["artifact"]["id"].text == id })?["artifact"].object,
+              let revision = artifact["revision"]?.double, msg["revision"].double == revision else {
+            deliver(after: 0.1) { ["op": "error", "ref": ref, "error": "The demo artifact is unavailable at this revision."] }
+            return
+        }
+        if msg["op"].text == "artifact.get" {
+            artifact["data"] = payload
+            deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
+            return
+        }
+
+        if let items = msg["patch"]["data"]["items"].array, items != payload["items"].array {
+            artifactData[sid]?[id] = ["items": .array(items)]
+            artifact["summary"] = msg["patch"]["summary"]
+            artifact["revision"] = .number(revision + 1)
+            artifact["updatedAt"] = now
+            emit(sid, ["type": "artifact", "artifact": .object(artifact), "userEdit": msg["change"]])
+        }
+        if msg["sendNow"].bool == true {
+            let through = (histories[sid]?.count ?? 1) - 1
+            emit(sid, ["type": "artifact_edits_sent", "through": .number(Double(through))], after: 0.08)
+        }
+        deliver(after: 0.1) { ["op": "artifact.edited", "ref": ref] }
     }
 
     private func emit(_ sid: String, _ event: JSON, after: Double = 0.05) {

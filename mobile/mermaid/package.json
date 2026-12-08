@@ -1,0 +1,7 @@
+{
+  "name": "crew-ios-mermaid",
+  "private": true,
+  "dependencies": {
+    "pele": "1.13.0"
+  }
+}

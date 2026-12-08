@@ -4,6 +4,12 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
+- Open and update Canvas checklists on iPhone. The active plan stays above the composer while the agent works.
+- Open architecture boards in the iPhone and iPad app. Pan and zoom, switch between Sketch and Clean, review earlier turns, and edit or export the board.
+- Fit Canvas images to the screen or view them at actual size. Mark them up on iPhone and send a flattened PNG to the session’s agent.
+- Browse Canvas images on iPhone with a filmstrip, pinch-to-zoom, and a slider that reveals a second image.
+- Edit Mermaid source with a live preview in native Canvas and open the diagram as an editable architecture board.
+- Open Mermaid diagrams on iPhone to pinch, pan, and inspect their source.
 - See Canvas artifacts in iPhone conversations and tap a card for its title, kind, and desktop viewing instructions.
 - Edit Markdown files from the workspace with a live preview. Ask the agent to rewrite a selection, review its changes paragraph by paragraph, and save the result to the session folder.
 - Open Mermaid flowcharts, sequence diagrams, and statecharts as editable boards. Nested states and their transitions carry over.

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
-export const diagramLimits = { limit: 1_000_000, outputLimit: 8_000_000, maxEdges: 10_000 };
+import { mermaidLimits as diagramLimits } from "./board/mermaidGraph";
+
+export { diagramLimits };
 
 let renderer: Promise<typeof import("pele")> | undefined;
 export function loadRenderer() {

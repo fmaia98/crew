@@ -24,6 +24,8 @@ The workstreams run in parallel, each as its own Crew session and branch, each s
 
 The native iPhone app (`mobile/`) is phase 2: it starts after the web versions land. The web UI must already work at phone width (the `mobile` viewport in `yv`).
 
+The iPhone Mermaid sheet follows C2 with a zoomable read-only diagram and a Source tab. It bundles the same pinned Pele renderer as the web app in a local `WKWebView` page. The web view can read only that page. Its content security policy permits the bundled scripts and styles by hash and the rendered SVG as a blob image. Network requests and navigation away from the page are blocked. Swift passes the Mermaid source as a string argument and installs no message handlers.
+
 ## Shared contract (W2 owns it; W1 and W3 build on it)
 
 W2's **first PR** is small and lands first. It adds:

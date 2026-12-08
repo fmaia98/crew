@@ -257,15 +257,23 @@ struct ThreadState: Equatable, Sendable {
     var next: Int?
     var items: [Item] = []
     var early: [(seq: Int, event: JSON)] = []
+    private(set) var boards = BoardHistory()
 
-    static func == (a: ThreadState, b: ThreadState) -> Bool { a.next == b.next && a.items == b.items && a.early.count == b.early.count }
+    static func == (a: ThreadState, b: ThreadState) -> Bool {
+        a.next == b.next && a.items == b.items && a.early.count == b.early.count && a.boards == b.boards
+    }
 
     mutating func history(_ events: [JSON]) {
         var built: [Item] = []
-        for (seq, ev) in events.enumerated() { built = ThreadReducer.apply(built, ev, seq: seq) }
+        boards = BoardHistory()
+        for (seq, ev) in events.enumerated() {
+            built = ThreadReducer.apply(built, ev, seq: seq)
+            boards.record(ev)
+        }
         var n = events.count
         for e in early.sorted(by: { $0.seq < $1.seq }) where e.seq == n {
             built = ThreadReducer.apply(built, e.event, seq: e.seq)
+            boards.record(e.event)
             n += 1
         }
         items = built
@@ -277,6 +285,7 @@ struct ThreadState: Equatable, Sendable {
         guard let n = next else { early.append((seq, ev)); return }
         guard seq == n else { return } // already applied through history
         items = ThreadReducer.apply(items, ev, seq: seq)
+        boards.record(ev)
         next = n + 1
     }
 }

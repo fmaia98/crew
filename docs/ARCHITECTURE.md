@@ -143,6 +143,10 @@ source position to highlight the error while keeping the last valid preview.
 Flowcharts, sequence diagrams and statecharts can be converted from Pele's
 parsed model to a graph validated by the board model. The conversion is
 available when the board view is registered.
+The native editor previews its draft in the bundled, isolated WebKit page.
+Native and web use the same Pele graph converter for Open as board. Swift sends
+the semantic graph through `mermaid.toBoard` and opens the published board
+reference when its session event arrives.
 
 **Markdown workspace.** `markdown.open` opens a linked workspace file as
 a Markdown artifact. Files and Markdown artifacts with `data.path` share
@@ -196,6 +200,15 @@ and makes earlier graphs read-only. Excalidraw export converts the visible
 revision's layout into a v2 scene of editable shapes, labels, paths and
 strokes at download time. The persisted graph is the source for later agent
 and user edits.
+
+**Native boards.** SwiftUI opens the board card into a full-screen native
+Canvas on iPhone and iPad. `BoardLayout` derives layered placement, grouped
+frames and orthogonal connections from the same semantic graph as the web
+client. It reserves pins before retaining live positions and placing new nodes.
+The thread keeps a board-only index of references by turn. The screen reads those
+revisions with `artifact.get` and writes pins, notes and strokes with the current
+revision as the `artifact.edit` precondition. The simulator demo uses the shared
+C1 graph and captures both devices through the iOS workflow.
 
 The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
 tests and the isolated browser preview. After starting an isolated yardd,

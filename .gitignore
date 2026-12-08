@@ -10,4 +10,5 @@ app/src-tauri/gen/
 mobile/build/
 mobile/*.xcodeproj/
 mobile/Crew/Info.plist
+mobile/Crew/Generated/Mermaid/
 mobile/Crew/Assets.xcassets/AppIcon.appiconset/AppIcon.png

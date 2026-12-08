@@ -1,0 +1,28 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background-color: Canvas;
+  background-image: radial-gradient(color-mix(in srgb, CanvasText 18%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+main {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 14px;
+}
+
+img {
+  max-width: 100%;
+  max-height: calc(100vh - 28px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  -webkit-touch-callout: none;
+  user-select: none;
+}

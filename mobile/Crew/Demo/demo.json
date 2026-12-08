@@ -135,7 +135,7 @@
     "engine": "codex",
     "model": "gpt-5.6-sol",
     "effort": "low",
-    "status": "idle",
+    "status": "running",
     "cwd": "/home/you/www/crew",
     "host": "local",
     "permission": "ask",
@@ -823,6 +823,10 @@
     "type": "turn_completed",
     "at": 1799999470000,
     "status": "completed"
+   },
+   {
+    "type": "turn_started",
+    "at": 1799999995000
    }
   ],
   "d1": [
@@ -1222,6 +1226,21 @@
     "at": 1799997480000
    }
   ]
+ },
+ "artifacts": {
+  "d-canvas": {
+   "plan": {
+    "items": [
+     {"id":"trace","text":"Trace the reconnect path","status":"done"},
+     {"id":"map","text":"Map session state","status":"done"},
+     {"id":"fixture","text":"Add a reconnect fixture","status":"done"},
+     {"id":"heartbeat","text":"Wire the hub heartbeat","status":"in_progress"},
+     {"id":"replay","text":"Verify event replay","status":"blocked","detail":"Waiting for a staged hub log"},
+     {"id":"offline","text":"Check the offline state","status":"pending"},
+     {"id":"docs","text":"Update the setup docs","status":"pending"}
+    ]
+   }
+  }
  },
  "dirs": {
   "/home/you/www": [

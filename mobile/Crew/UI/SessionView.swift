@@ -13,6 +13,7 @@ struct SessionView: View {
     @State private var attachmentPreview: URL?
     @State private var attachmentDirectory: URL?
     @State private var selectedArtifact: ArtifactReference?
+    @State private var pendingArtifactID: String?
     @State private var openingAttachment = false
     @State private var attachmentError: String?
 
@@ -49,6 +50,16 @@ struct SessionView: View {
     }
 
     private var session: SessionMeta? { yard.sessions[id] }
+
+    private var pendingArtifact: ArtifactReference? {
+        guard let pendingArtifactID else { return nil }
+        for item in yard.items(id) {
+            if case .artifact(_, let reference, _) = item, reference.id == pendingArtifactID, reference.sessionId == id {
+                return reference
+            }
+        }
+        return nil
+    }
     private var draft: Binding<String> {
         Binding(get: { yard.drafts[id] ?? "" }, set: { yard.drafts[id] = $0 })
     }
@@ -84,7 +95,17 @@ struct SessionView: View {
             .frame(maxWidth: .infinity)
         }
         .fullScreenCover(item: $selectedArtifact) { reference in
-            ArtifactScreen(reference: reference)
+            if reference.kind == "board" {
+                BoardScreen(reference: reference, yard: yard)
+            } else {
+                ArtifactScreen(reference: reference, yard: yard, openArtifact: { pendingArtifactID = $0 })
+            }
+        }
+        .onChange(of: pendingArtifact) { _, artifact in
+            if let artifact {
+                pendingArtifactID = nil
+                selectedArtifact = artifact
+            }
         }
         .task(id: yard.loaded(id)) {
             guard yard.loaded(id), yard.demo,
@@ -115,6 +136,11 @@ struct SessionView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
+                if session?.status == .running, let plan = items.latestTodo {
+                    TodoProgressLine(reference: plan) { selectedArtifact = plan }
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: 760)
+                }
                 if let pending = session?.pending, !pending.isEmpty {
                     QueuedMessages(pending: pending) { m, drop in yard.unqueue(id, messageId: m.id, drop: drop) }
                         .padding(.horizontal, 12)
