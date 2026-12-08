@@ -153,7 +153,7 @@ struct AgentFormView: View {
                             Button {
                                 color = c
                             } label: {
-                                Circle().fill(MatePaint(c).fill)
+                                Circle().fill(MatePaint(c).accent)
                                     .frame(width: 26, height: 26)
                                     .overlay { if c == color { Circle().strokeBorder(.primary, lineWidth: 2).padding(-4) } }
                                     .padding(5)
@@ -165,7 +165,7 @@ struct AgentFormView: View {
                         }
                     }
                     ColorPicker("Custom colour", selection: Binding(
-                        get: { MatePaint(color).fill },
+                        get: { MatePaint(color).accent },
                         set: { if let hex = MatePaint.hex($0) { color = hex } }
                     ), supportsOpacity: false)
                     Picker("Face", selection: $face) {

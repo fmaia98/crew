@@ -46,7 +46,8 @@ final class AgentsAutomationsTests: XCTestCase {
 
     func testMatePaintKeepsTheFillAndSelectsReadableInk() {
         let amber = MatePaint("amber")
-        XCTAssertEqual(MatePaint.hex(amber.fill), "#ffe1a4")
+        XCTAssertEqual(MatePaint.hex(amber.avatarTint), "#ff9800")
+        XCTAssertEqual(MatePaint.hex(amber.fill), "#ffddaa")
         XCTAssertEqual(MatePaint.hex(amber.ink), "#000000")
 
         let darker = MatePaint("#757575")

@@ -43,9 +43,10 @@ extension Engine {
 struct MatePaint {
     // The eight named base colours in ui/src/faces.ts.
     private static let palette: [String: UInt32] = [
-        "blue": 0xb5d3ff, "green": 0xb6e6c0, "amber": 0xffe1a4, "rose": 0xfec0d3,
-        "violet": 0xdac8f9, "teal": 0xa8e5db, "orange": 0xffccb0, "slate": 0xd3dce8
+        "blue": 0x1084fe, "green": 0x00c972, "amber": 0xff9800, "rose": 0xff309b,
+        "violet": 0x9159fe, "teal": 0x00bca6, "orange": 0xff6700, "slate": 0xa3a3a3
     ]
+    let accent: Color
     let fill: Color
     let ink: Color
     let avatarTint: Color
@@ -53,13 +54,22 @@ struct MatePaint {
     init(_ name: String) {
         let raw = name.dropFirst()
         let custom = name.hasPrefix("#") && raw.count == 6 ? UInt32(raw, radix: 16) : nil
-        let rgb = custom ?? Self.palette[name] ?? 0xd3dce8
-        let red = Double((rgb >> 16) & 255) / 255
-        let green = Double((rgb >> 8) & 255) / 255
-        let blue = Double(rgb & 255) / 255
+        let rgb = custom ?? Self.palette[name] ?? 0xa3a3a3
+        let baseRed = Double((rgb >> 16) & 255)
+        let baseGreen = Double((rgb >> 8) & 255)
+        let baseBlue = Double(rgb & 255)
+        let accent = Color(red: baseRed / 255, green: baseGreen / 255, blue: baseBlue / 255)
+        self.accent = accent
+        // Use the same light tint for preset bubbles as ui/src/faces.ts.
+        func bubbleChannel(_ value: Double) -> Double {
+            (custom == nil ? (value + (255 - value) * 2 / 3).rounded() : value) / 255
+        }
+        let red = bubbleChannel(baseRed)
+        let green = bubbleChannel(baseGreen)
+        let blue = bubbleChannel(baseBlue)
         fill = Color(red: red, green: green, blue: blue)
         // On very dark custom colours, leave some light in the face's shading.
-        avatarTint = Color(red: max(red, 0.16), green: max(green, 0.16), blue: max(blue, 0.16))
+        avatarTint = custom == nil ? accent : Color(red: max(red, 0.16), green: max(green, 0.16), blue: max(blue, 0.16))
         func linear(_ value: Double) -> Double {
             value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }

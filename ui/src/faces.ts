@@ -7,16 +7,16 @@ import type { Agent, AgentColor, AgentFace, AgentPresetColor } from "./protocol"
 
 type RGB = readonly [number, number, number];
 
-/** The base colour of each face and its chat bubble. */
+/** Grok Bot's published avatar swatches, paired with Crew's preset names. */
 export const AGENT_RGB: Record<AgentPresetColor, RGB> = {
-  blue: [181, 211, 255],
-  green: [182, 230, 192],
-  amber: [255, 225, 164],
-  rose: [254, 192, 211],
-  violet: [218, 200, 249],
-  teal: [168, 229, 219],
-  orange: [255, 204, 176],
-  slate: [211, 220, 232],
+  blue: [16, 132, 254],
+  green: [0, 201, 114],
+  amber: [255, 152, 0],
+  rose: [255, 48, 155],
+  violet: [145, 89, 254],
+  teal: [0, 188, 166],
+  orange: [255, 103, 0],
+  slate: [163, 163, 163],
 };
 
 export function isCustomColor(value: string): value is `#${string}` {
@@ -31,7 +31,9 @@ function agentRgb(color: AgentColor): RGB {
 }
 
 export function matePaint(color: AgentColor) {
-  const rgb = agentRgb(color);
+  const accent = agentRgb(color);
+  // Keep the preset hue in the bubble with enough lightness for black text.
+  const rgb = isCustomColor(color) ? accent : mix(accent, WHITE, 2 / 3);
   const [red, green, blue] = rgb.map((channel) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -39,7 +41,7 @@ export function matePaint(color: AgentColor) {
   const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   const onBlack = (luminance + 0.05) / 0.05;
   const onWhite = 1.05 / (luminance + 0.05);
-  return { fill: hex(rgb), ink: hex(onBlack >= onWhite ? BLACK : WHITE) };
+  return { accent: hex(accent), fill: hex(rgb), ink: hex(onBlack >= onWhite ? BLACK : WHITE) };
 }
 
 const WHITE: RGB = [255, 255, 255];

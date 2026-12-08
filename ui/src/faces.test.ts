@@ -70,11 +70,18 @@ test("faces: the moving parts are there for every face, detail drops at small si
   expect(avatarSvg({ id: "g", color: "rose", face: "glasses" }, 14).length).toBeLessThan(avatarSvg({ id: "g", color: "rose", face: "glasses" }, 88).length);
 });
 
-test("the named face and bubble colours match the native palette", () => {
+test("the preset face colours use the published Grok Bot swatches", () => {
+  expect(AGENT_RGB).toEqual({
+    blue: [16, 132, 254], green: [0, 201, 114], amber: [255, 152, 0], rose: [255, 48, 155],
+    violet: [145, 89, 254], teal: [0, 188, 166], orange: [255, 103, 0], slate: [163, 163, 163],
+  });
+});
+
+test("the named face colours match the native palette", () => {
   const swift = readFileSync(join(import.meta.dir, "../../mobile/Crew/UI/Theme.swift"), "utf8");
   for (const c of AGENT_COLORS) {
     const token = swift.match(new RegExp(`"${c}": 0x([0-9a-f]{6})`))?.[1];
-    expect("#" + token).toBe(matePaint(c).fill);
+    expect("#" + token).toBe(hex(AGENT_RGB[c]));
   }
   expect(Object.keys(AGENT_RGB).sort()).toEqual([...AGENT_COLORS].sort());
 });

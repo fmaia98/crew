@@ -440,7 +440,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 
 ### a-mates-answers-are-bubbles-in-its-colour
 A mate's conversation reads as a chat, smaller than a coding session: each
-of its answers is a bubble on the left tinted in the mate's own colour.
+of its answers is a bubble on the left with a light tint of its avatar colour.
 Both amber and violet use dark text on a light shade. Inline code, code blocks and
 links stay readable inside it. Type is smaller than in a
 session (13 px against 14 px). The user's own message keeps its grey bubble
@@ -452,8 +452,8 @@ yv api '{"op":"agent.save","agent":{"name":"TEST-Sunny","engine":"codex","model"
 yv api '{"op":"agent.save","agent":{"name":"TEST-Night","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save night=agent.id
 yv api '{"op":"agent.ask","agentId":"{{sunny}}","text":"TEST-sunny says hi, see \u0060npm test\u0060 and https://example.com/TEST\n\n\u0060\u0060\u0060\nTEST-block line\n\u0060\u0060\u0060\n\n[TEST missing file](TEST-mate-gone.csv)"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 yv api '{"op":"agent.ask","agentId":"{{night}}","text":"TEST-night says hi"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"#ffe1a4|rgb(0, 0, 0)|13px|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(0, 0, 0)|true|rgb(243, 243, 243)|true"},{"shot":"light-mate"}]'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color].join(\"|\"); })()","equals":"#dac8f9|rgb(0, 0, 0)"},{"shot":"dark-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"#ffddaa|rgb(0, 0, 0)|13px|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(0, 0, 0)|true|rgb(243, 243, 243)|true"},{"shot":"light-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color].join(\"|\"); })()","equals":"#dac8ff|rgb(0, 0, 0)"},{"shot":"dark-mate"}]'
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.thread .prose"},{"expect":"css:.mate-bubble","count":0},{"eval":"getComputedStyle(document.querySelector(\".thread .prose\")).fontSize","equals":"14px"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi","inViewport":true},{"eval":"(() => { const r = document.querySelector(\".mate-bubble\").getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"light-mate"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi","inViewport":true},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble\")).color","equals":"rgb(0, 0, 0)"},{"shot":"dark-mate"}]'
@@ -464,8 +464,8 @@ yv drive agents --allow-errors --steps '[{"click":"css:.agent-card[aria-label=\"
 ### every-mate-colour-is-readable
 
 Text, links and inline code in mate replies have at least 10:1 contrast over
-the bubble for every preset. The bubble matches the face’s base colour
-and uses black ink for all three kinds of text.
+the bubble for every preset. Its light fill is tinted from the face’s base
+colour and uses black ink for all three kinds of text.
 
 ```sh
 check=$(cat <<'JS'
@@ -496,7 +496,7 @@ check=$(cat <<'JS'
   const ratios = [ratio(luminance(background), luminance(pixel(style.color))),
     ratio(luminance(background), luminance(pixel(link.color))),
     ratio(luminance(composedCode), luminance(pixel(code.color)))];
-  const tint = background.slice(0, 3).every((v, i) => v === base[i] && v >= 164);
+  const tint = background.slice(0, 3).every((v, i) => v === Math.round(base[i] + (255 - base[i]) * 2 / 3) && v >= 164);
   const black = [style.color, link.color, code.color].every(colour => pixel(colour).slice(0, 3).every(v => v === 0));
   if (Math.min(...ratios) < 10 || !tint || !black || background[3] !== 255 || link.textDecorationLine !== "underline") {
     throw new Error("Unreadable mate bubble: ratios " + ratios.map(v => v.toFixed(2)).join(", ") + ", fill " + background.join(", ") + ", tint " + tint);
@@ -521,17 +521,43 @@ approval card at both viewports in `allow-from-an-agents-app` and follows the
 Slack-origin badge in `answer-in-the-slack-thread`.
 
 ### matching-custom-colours
-A mate's preset is light and its bubble uses the face's base colour. A custom
-colour picked from the conversation survives reload. Text, inline code and
-links meet 4.5:1 contrast against both backgrounds.
+Viewports: both
+The sidebar shows the Grok Bot swatch and the reply uses a light tint of
+the same shade. A custom colour picked from the conversation is used as-is
+and survives reload. Text, inline code and links meet 4.5:1 contrast.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Colour chat","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save colour_chat=agent.id
 yv api '{"op":"agent.ask","agentId":"{{colour_chat}}","text":"TEST-check `main` and [the docs](https://example.com)"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 OPEN='{"click":"css:.agent-card[aria-label=\"TEST-Colour chat\"] .agent-message"}'
-MATCH='{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()","equals":true}'
+CHECK=$(cat <<'JS'
+(() => {
+  const bubble = document.querySelector(".mate-bubble");
+  const background = getComputedStyle(bubble).backgroundColor;
+  const base = document.querySelector(".agent-says .agent-avatar [id$=skin] stop:nth-child(2)").getAttribute("stop-color");
+  const rgb = c => c.startsWith("#") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\d+/g).slice(0, 3).map(Number);
+  const expected = base === "#9159fe" ? rgb(base).map(n => Math.round(n + (255 - n) * 2 / 3)) : rgb(base);
+  const luminance = c => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);
+  const bg = luminance(background);
+  return expected.join() === rgb(background).join() && ["p", "a", "code"].every(selector => {
+    const text = bubble.querySelector(selector);
+    if (!text) return false;
+    const ink = luminance(getComputedStyle(text).color);
+    return (Math.max(ink, bg) + 0.05) / (Math.min(ink, bg) + 0.05) >= 4.5;
+  });
+})()
+JS
+)
+MATCH=$(jq -nc --arg check "$CHECK" '{eval:$check,equals:true}')
 for vp in desktop mobile; do
 yv api '{"op":"agent.save","agent":{"id":"{{colour_chat}}","color":"violet"}}' --wait '{"op":"agent.saved"}'
+DRAWER='[]'
+if [ "$vp" = mobile ]; then DRAWER='[{"click":"role:button:Open sessions"}]'; fi
+STEPS=$(jq -nc --argjson drawer "$DRAWER" '$drawer + [
+  {expect:{css:".agent-row",hasText:"TEST-Colour chat"}},
+  {shot:"sidebar"},
+  {eval:"[...document.querySelectorAll(\".agent-row\")].find(row => row.textContent.includes(\"TEST-Colour chat\")).querySelector(\"[id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\")",equals:"#9159fe"}]')
+yv drive agents --viewport "$vp" --out ".verify/mate-swatches-$vp" --steps "$STEPS"
 yv drive agents --viewport "$vp" --out ".verify/mate-colour-$vp" --steps "[$OPEN,{\"expect\":\"css:.mate-bubble\"},{\"shot\":\"preset\"},$MATCH,{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\\\d+/g).every(n => Number(n) > 145)\",\"equals\":true},{\"click\":\"role:button:Face and colour of TEST-Colour chat\"},{\"fill\":\"label:Custom colour\",\"value\":\"#513e70\"},{\"click\":\"role:button:Apply custom colour\"},{\"expect\":\"css:.mate-bubble\"},$MATCH,{\"shot\":\"custom-picker\"},{\"press\":\"Escape\"},{\"reload\":true},{\"expect\":\"css:.mate-bubble\"},{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor\",\"equals\":\"rgb(81, 62, 112)\"},$MATCH,{\"shot\":\"custom\"}]"
 done
 ```
@@ -544,7 +570,7 @@ named preset. The same choice is available in its conversation.
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Colour form","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}'
 for vp in desktop mobile; do
-  STEPS='[{"click":"role:button:Edit: TEST-Colour form"},{"fill":"label:Custom colour","value":"#526955"},{"click":"role:button:Save mate"},{"click":"role:button:Face and colour of TEST-Colour form"},{"expect":"label:Custom colour","value":"#526955"},{"click":"role:button:Colour: teal"},{"expect":"label:Custom colour","value":"#a8e5db"},{"shot":"edit-colour"}]'
+  STEPS='[{"click":"role:button:Edit: TEST-Colour form"},{"fill":"label:Custom colour","value":"#526955"},{"click":"role:button:Save mate"},{"click":"role:button:Face and colour of TEST-Colour form"},{"expect":"label:Custom colour","value":"#526955"},{"click":"role:button:Colour: teal"},{"expect":"label:Custom colour","value":"#00bca6"},{"shot":"edit-colour"}]'
   yv drive agents --viewport "$vp" --steps "$STEPS"
 done
 ```

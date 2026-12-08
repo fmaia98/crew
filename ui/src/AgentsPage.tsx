@@ -268,7 +268,7 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
   const [look, setLook] = useState<{ face: AgentFace; color: AgentColor }>(() => ({ face: faceOf(agent), color: agent.color }));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [custom, setCustom] = useState(() => matePaint(agent.color).fill);
+  const [custom, setCustom] = useState(() => matePaint(agent.color).accent);
   const pick = async (next: { face: AgentFace; color: AgentColor }) => {
     const before = look;
     setSaving(true);
@@ -298,8 +298,8 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
       </div>
       <div className="agent-look-grid" role="group" aria-label="Colour">
         {AGENT_COLORS.map((c) => (
-          <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={look.color === c} title={c} disabled={saving} onClick={() => { setCustom(matePaint(c).fill); void pick({ ...look, color: c }); }}>
-            <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).fill }} />
+          <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={look.color === c} title={c} disabled={saving} onClick={() => { setCustom(matePaint(c).accent); void pick({ ...look, color: c }); }}>
+            <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).accent }} />
           </button>
         ))}
       </div>
@@ -1092,12 +1092,12 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <div className="agent-colors" role="group" aria-label="Colour">
                 {AGENT_COLORS.map((c) => (
                   <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={color === c} title={c} onClick={() => setColor(c)}>
-                    <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).fill }} />
+                    <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).accent }} />
                   </button>
                 ))}
               </div>
               <div className="agent-custom-colour">
-                <CustomColour value={matePaint(color).fill} onChange={setColor} />
+                <CustomColour value={matePaint(color).accent} onChange={setColor} />
               </div>
             </div>
           </section>
