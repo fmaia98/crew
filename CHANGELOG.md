@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.9 (2026-12-08)
+
+- Pin a mate’s Slack thread or DM from its Slack sessions list and reopen it from Pinned in the sidebar.
+- Mate faces and color pickers use brighter Grok Bot swatches. Replies use lighter tints of the same colors with readable text and links, and you can still pick a custom color.
+- Open Review next to a session’s pull request to read the changes alongside the session’s history, then ask about a change or leave a comment on a line.
+- Edit Canvas Markdown documents on iPhone and iPad.
+
 ## 0.33.8 (2026-12-08)
 
 - Hand over work to another Crew host, or link sessions from the sidebar menu and by dragging them into a conversation. Continuations appear under their source, including pinned sessions.
