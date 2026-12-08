@@ -13,6 +13,9 @@ struct SessionView: View {
     @State private var attachmentPreview: URL?
     @State private var attachmentDirectory: URL?
     @State private var selectedArtifact: ArtifactReference?
+    @State private var openedMarkdown: MarkdownSource?
+    @State private var askingForMarkdown = false
+    @State private var markdownPath = ""
     @State private var pendingArtifactID: String?
     @State private var openingAttachment = false
     @State private var attachmentError: String?
@@ -114,7 +117,7 @@ struct SessionView: View {
             guard parts.count == 3, parts[1] == id else { return }
             for item in yard.items(id) {
                 if case .artifact(_, let reference, _) = item, reference.id == String(parts[2]) {
-                    selectedArtifact = reference
+                    openArtifact(reference)
                     break
                 }
             }
@@ -196,6 +199,27 @@ struct SessionView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+        .alert("Open Markdown file", isPresented: $askingForMarkdown) {
+            TextField("Path in this session", text: $markdownPath)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Open") {
+                let path = markdownPath.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !path.isEmpty { openedMarkdown = .file(path) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .fullScreenCover(item: $openedMarkdown) { source in
+            MarkdownDocumentView(yard: yard, sessionId: id, source: source)
+        }
+    }
+
+    private func openArtifact(_ reference: ArtifactReference) {
+        if reference.kind == "markdown" {
+            openedMarkdown = .artifact(reference)
+        } else {
+            selectedArtifact = reference
+        }
     }
 
     private var placeholder: String {
@@ -224,7 +248,7 @@ struct SessionView: View {
             case .tool(let t):
                 ToolGroupView(nodes: [ToolNode(tool: t, children: [])])
             case .artifact(_, let reference, _):
-                ArtifactCard(reference: reference) { selectedArtifact = reference }
+                ArtifactCard(reference: reference) { openArtifact(reference) }
             case .diff(_, let files):
                 DiffCard(files: files)
             case .approval(let a):
@@ -283,6 +307,10 @@ struct SessionView: View {
                 Button("Processes", systemImage: "cpu") {
                     app.workspaceTab = .processes
                     app.workspace = id
+                }
+                Button("Open Markdown file", systemImage: "doc.text") {
+                    markdownPath = ""
+                    askingForMarkdown = true
                 }
                 Divider()
                 let models = yard.modelsOn(session.host)[session.engine] ?? []

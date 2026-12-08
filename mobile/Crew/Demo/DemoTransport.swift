@@ -17,6 +17,19 @@ final class DemoTransport: YardTransport {
     private var agents: [JSON] = []
     private var shift: Double = 0
     private var next = 0
+    private var canvasMarkdown = """
+    # How a session runs
+
+    yardd is the only process that talks to the harness CLIs. Every app connects to it over one WebSocket.
+
+    ## Reconnecting
+
+    Every event is saved before it reaches a client. A client that reconnects can replay from its last seen event.
+
+    ## Claude sessions
+
+    `yard-claude` is a Bun sidecar around the Claude Agent SDK.
+    """
     private let workspace = DemoWorkspace()
     private var board = DemoBoard()
     private var mermaid = DemoMermaid()
@@ -108,6 +121,10 @@ final class DemoTransport: YardTransport {
             }
         }
         switch op {
+        case "artifact.get" where sid == "d-canvas" && msg["id"].text == "notes":
+            guard var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "notes" })?["artifact"].object else { return }
+            artifact["data"] = ["path": "docs/ARCHITECTURE.md", "preview": .string(canvasMarkdown)]
+            deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
         case "artifact.get" where sid == "d-canvas" && msg["id"].text == "screens":
             if var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "screens" })?["artifact"].object {
                 artifact["data"] = ["paths": .array(DemoCanvasImages.files.map { .string("demo/\($0)") })]
@@ -257,6 +274,21 @@ final class DemoTransport: YardTransport {
             deliver(after: 0.35) { [self] in ["op": "agents", "agents": .array(agents)] }
             deliver(after: 0.4) { ["op": "created", "sessionId": .string(id), "ref": ref] }
             send(["op": "session.send", "sessionId": .string(id), "text": msg["text"]])
+        case "markdown.open", "markdown.get", "markdown.save":
+            let reply: JSON
+            if sid != "d-canvas" || msg["path"].text != "docs/ARCHITECTURE.md" {
+                reply = ["op": "error", "ref": ref, "message": "This file is unavailable in the demo."]
+            } else if op == "markdown.open" {
+                reply = ["op": "markdown.opened", "ref": ref, "id": "notes"]
+            } else if op == "markdown.get" {
+                reply = ["op": "markdown.data", "ref": ref, "text": .string(canvasMarkdown)]
+            } else if msg["base"].text != canvasMarkdown {
+                reply = ["op": "error", "ref": ref, "message": "The file changed on disk. Reload it before saving."]
+            } else {
+                canvasMarkdown = msg["text"].text
+                reply = ["op": "markdown.saved", "ref": ref]
+            }
+            deliver(after: 0.1) { reply }
         default:
             if !slack.handle(msg) {
                 _ = workspace.handle(msg) { after, reply in deliver(after: after) { reply } }
