@@ -130,6 +130,27 @@
   },
   "sessions": [
    {
+    "id": "d-canvas",
+    "title": "Map Crew’s architecture",
+    "engine": "codex",
+    "model": "gpt-5.6-sol",
+    "effort": "low",
+    "status": "idle",
+    "cwd": "/home/you/www/crew",
+    "host": "local",
+    "permission": "ask",
+    "account": "default",
+    "archived": false,
+    "pinned": false,
+    "automation": null,
+    "agent": null,
+    "pending": [],
+    "parent": null,
+    "createdAt": 1799996880000,
+    "updatedAt": 1799997480000,
+    "lastTurn": "completed"
+   },
+   {
     "id": "d1",
     "title": "Native iPhone app with Liquid Glass",
     "engine": "claude",
@@ -705,6 +726,105 @@
   }
  },
  "histories": {
+  "d-canvas": [
+   {
+    "type": "user_message",
+    "text": "Map Crew’s architecture and plan the hub work.",
+    "at": 1799999400000
+   },
+   {
+    "type": "turn_started",
+    "at": 1799999400000
+   },
+   {
+    "type": "assistant_message",
+    "itemId": "canvas-reply",
+    "text": "Here are the architecture, event flow, and plan. The hub link is the weak spot."
+   },
+   {
+    "type": "artifact",
+    "artifact": {
+     "id": "architecture",
+     "sessionId": "d-canvas",
+     "kind": "board",
+     "title": "Crew architecture",
+     "updatedAt": 1799999450000,
+     "revision": 1,
+     "turn": 1,
+     "summary": "14 nodes"
+    }
+   },
+   {
+    "type": "artifact",
+    "artifact": {
+     "id": "reconnect",
+     "sessionId": "d-canvas",
+     "kind": "mermaid",
+     "title": "Session start, end to end",
+     "updatedAt": 1799999450000,
+     "revision": 1,
+     "turn": 1,
+     "summary": "Sequence diagram"
+    }
+   },
+   {
+    "type": "artifact",
+    "artifact": {
+     "id": "screens",
+     "sessionId": "d-canvas",
+     "kind": "images",
+     "title": "Hub screens now",
+     "updatedAt": 1799999450000,
+     "revision": 1,
+     "turn": 1,
+     "summary": "4 images"
+    }
+   },
+   {
+    "type": "artifact",
+    "artifact": {
+     "id": "plan",
+     "sessionId": "d-canvas",
+     "kind": "todo",
+     "title": "Hub reconnect plan",
+     "updatedAt": 1799999450000,
+     "revision": 1,
+     "turn": 1,
+     "summary": "3 of 7"
+    }
+   },
+   {
+    "type": "artifact",
+    "artifact": {
+     "id": "notes",
+     "sessionId": "d-canvas",
+     "kind": "markdown",
+     "title": "Hub section, rewritten",
+     "updatedAt": 1799999450000,
+     "revision": 1,
+     "turn": 1,
+     "summary": "docs/ARCHITECTURE.md"
+    }
+   },
+   {
+    "type": "artifact",
+    "artifact": {
+     "id": "design",
+     "sessionId": "d-canvas",
+     "kind": "design",
+     "title": "Hub status design",
+     "updatedAt": 1799999450000,
+     "revision": 1,
+     "turn": 1,
+     "summary": "2 frames"
+    }
+   },
+   {
+    "type": "turn_completed",
+    "at": 1799999470000,
+    "status": "completed"
+   }
+  ],
   "d1": [
    {
     "type": "user_message",

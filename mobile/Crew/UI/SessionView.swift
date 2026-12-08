@@ -12,6 +12,7 @@ struct SessionView: View {
     @State private var newTitle = ""
     @State private var attachmentPreview: URL?
     @State private var attachmentDirectory: URL?
+    @State private var selectedArtifact: ArtifactReference?
     @State private var openingAttachment = false
     @State private var attachmentError: String?
 
@@ -80,6 +81,21 @@ struct SessionView: View {
             .padding(.top, 8)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
+        }
+        .fullScreenCover(item: $selectedArtifact) { reference in
+            ArtifactScreen(reference: reference)
+        }
+        .task(id: yard.loaded(id)) {
+            guard yard.loaded(id), yard.demo,
+                  let screen = app.screen, screen.hasPrefix("artifact:") else { return }
+            let parts = screen.split(separator: ":", maxSplits: 2)
+            guard parts.count == 3, parts[1] == id else { return }
+            for item in yard.items(id) {
+                if case .artifact(_, let reference, _) = item, reference.id == String(parts[2]) {
+                    selectedArtifact = reference
+                    break
+                }
+            }
         }
         .quickLookPreview($attachmentPreview)
         .onChange(of: attachmentPreview) { _, url in
@@ -178,6 +194,8 @@ struct SessionView: View {
                 TurnFooter(start: start, end: end, status: status)
             case .tool(let t):
                 ToolGroupView(nodes: [ToolNode(tool: t, children: [])])
+            case .artifact(_, let reference, _):
+                ArtifactCard(reference: reference) { selectedArtifact = reference }
             case .diff(_, let files):
                 DiffCard(files: files)
             case .approval(let a):

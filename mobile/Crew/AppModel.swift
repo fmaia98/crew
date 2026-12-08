@@ -146,10 +146,12 @@ final class AppModel {
         self.yard = yard
         yard.start()
         guard let screen else { return }
-        if screen.hasPrefix("session:") || screen.hasPrefix("voice:") {
+        if screen.hasPrefix("session:") || screen.hasPrefix("voice:") || screen.hasPrefix("artifact:") {
             // Open it once the list knows it: a session picked before then is not shown.
-            let id = String(screen.split(separator: ":", maxSplits: 1)[1])
-            yard.onConnected = { [weak self] in self?.selected = id }
+            if let segment = screen.split(separator: ":", maxSplits: 2).dropFirst().first {
+                let id = String(segment)
+                yard.onConnected = { [weak self] in self?.selected = id }
+            }
         }
         if screen.hasPrefix("slack") {
             // slack, slack:<team>/<channel>, slack:<team>/<channel>/<bundled thread ts>,

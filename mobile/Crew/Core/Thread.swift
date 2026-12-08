@@ -45,6 +45,7 @@ enum Item: Equatable, Identifiable, Sendable {
     case reasoning(key: String, itemId: String, text: String, streaming: Bool)
     case turn(key: String, start: Double?, end: Double?, status: String)
     case tool(ToolItem)
+    case artifact(key: String, reference: ArtifactReference, pendingEdit: Int?)
     case diff(key: String, files: [ChangedFile])
     case approval(ApprovalItem)
     case error(key: String, message: String)
@@ -54,7 +55,7 @@ enum Item: Equatable, Identifiable, Sendable {
     var id: String {
         switch self {
         case .user(let key, _, _, _), .assistant(let key, _, _, _), .reasoning(let key, _, _, _),
-             .turn(let key, _, _, _), .diff(let key, _), .error(let key, _), .note(let key, _), .queued(let key, _):
+             .turn(let key, _, _, _), .artifact(let key, _, _), .diff(let key, _), .error(let key, _), .note(let key, _), .queued(let key, _):
             return key
         case .tool(let t): return t.key
         case .approval(let a): return a.key
@@ -144,6 +145,28 @@ enum ThreadReducer {
                 t.output = ev["output"].string
                 if let ms = ev["ms"].double { t.ms = ms }
                 items[i] = .tool(t)
+            }
+        case "artifact":
+            guard let reference = ArtifactReference(ev["artifact"]) else { break }
+            let pending = ev["userEdit"].string.map { _ in seq }
+            if let index = items.firstIndex(where: {
+                if case .artifact(_, let current, _) = $0 {
+                    return current.id == reference.id && current.sessionId == reference.sessionId
+                }
+                return false
+            }), case .artifact(let originalKey, let previous, let pendingEdit) = items[index] {
+                if reference.revision > previous.revision {
+                    items[index] = .artifact(key: originalKey, reference: reference, pendingEdit: pending ?? pendingEdit)
+                }
+            } else {
+                items.append(.artifact(key: key, reference: reference, pendingEdit: pending))
+            }
+        case "artifact_edits_sent":
+            guard let number = ev["through"].double, let through = Int(exactly: number) else { break }
+            for i in items.indices {
+                if case .artifact(let key, let reference, let pending?) = items[i], pending <= through {
+                    items[i] = .artifact(key: key, reference: reference, pendingEdit: nil)
+                }
             }
         case "file_change":
             let files = ev["files"].list.compactMap(ChangedFile.init)

@@ -8,7 +8,7 @@ final class DemoTests: XCTestCase {
         yard.start()
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertTrue(yard.ready)
-        XCTAssertEqual(yard.sessions.count, 16)
+        XCTAssertEqual(yard.sessions.count, 17)
         XCTAssertEqual(yard.agents.count, 5)
         XCTAssertEqual(yard.automations["local"]?.count, 3)
         XCTAssertEqual(yard.sessions["d2"]?.status, .needsApproval)
