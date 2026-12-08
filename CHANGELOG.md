@@ -2,6 +2,17 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.8 (2026-12-08)
+
+- Hand over work to another Crew host, or link sessions from the sidebar menu and by dragging them into a conversation. Continuations appear under their source, including pinned sessions.
+- Claude sessions automatically resume after a five-hour quota reset.
+- Mates use lighter, matching face and chat bubble colors. Choose a custom color and Crew picks readable text.
+- On iPhone, the home filters align with the feed and pinned sessions show when they are working. Long mate replies have expandable previews, successful tool steps collapse, and failed commands stay visible.
+- On iPhone and iPad, open Canvas boards, diagrams, images, and checklists from the conversation. Edit boards and Mermaid diagrams, mark up images, and keep the active plan in view.
+- Edit Markdown and Mermaid from the workspace, convert Mermaid diagrams into editable boards, and export architecture boards as editable Excalidraw files.
+- Slack mates open directly into their conversations. Agent conversations and approvals remain available through their existing controls.
+- The desktop composer keeps the OpenCode model picker visible for long model names.
+
 ## Unreleased
 
 - Open and update Canvas checklists on iPhone. The active plan stays above the composer while the agent works.
