@@ -281,7 +281,8 @@ yv iso down --name map-hosts-signin
 ### handover-to-another-host
 Viewports: both
 Handover can continue on another host using a destination project. The
-brief reaches the new session and Linked sessions opens the original.
+brief reaches the new session, the sidebar shows it under the pinned source,
+and Linked sessions opens the original.
 
 ```sh
 PORT=$(yv iso up --name map-hosts-handover --host-name TEST-handover | jq -er .iso.port)
@@ -292,6 +293,7 @@ for vp in desktop mobile; do
   prompt="TEST-Cross-host handover $vp"
   yv api "$(jq -nc --arg text "$prompt" '{op:"session.create",engine:"codex",model:"fake-fast",effort:"low",cwd:"{{repo}}",worktree:true,text:$text}')" --wait '{"op":"created"}' --save handover_source=sessionId
   for i in $(seq 50); do yv state --expect '{"sessions":[{"id":"{{handover_source}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+  yv api '{"op":"session.update","sessionId":"{{handover_source}}","pinned":true}' --wait '{"op":"session","session":{"id":"{{handover_source}}","pinned":true}}'
   STEPS=$(jq -nc --arg prompt "$prompt" --arg vp "$vp" '
   (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
   [{click:("role:button:Actions for " + $prompt)},{click:"role:menuitem:Handover…"},
@@ -300,13 +302,46 @@ for vp in desktop mobile; do
    {expect:{role:"button",name:"Handover",exact:true},enabled:true},{shot:"destination"},
    {click:{role:"button",name:"Handover",exact:true}},{expect:"css:.thread",text:"on another host"}
   ] + (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
-  [{click:"css:.session-item:has(.session-row.active) .row-more"},
+  [{shot:"sidebar-continuation"},
+   {expect:{css:(".session-children[aria-label=\"Linked sessions for " + $prompt + "\"] .session-row.active"),hasText:$prompt}},
+   {click:"css:.session-item:has(.session-row.active) .row-more"},
    {click:"role:menuitem:Linked sessions…"},{expect:{css:".session-link",hasText:"Handover source"}},
    {shot:"linked"},{click:{css:".session-link",hasText:"Handover source"}},
    {eval:"location.hash",equals:"#/s/{{handover_source}}"}]')
   yv drive 'session:{{handover_source}}' --viewport "$vp" --out ".verify/host-handover-$vp" --steps "$STEPS"
 done
 yv api '{"op":"host.remove","hostId":"{{handover_host}}"}' --wait '{"op":"hosts"}'
+```
+
+### handover-round-trip-keeps-the-manual-parent
+Viewports: both
+A session sent back to its original host can be the original session's
+manually chosen parent. The sidebar keeps that choice even if following every
+automatic handover link would create a loop. Archived handovers keep their
+existing independent rows on the Archived sessions page.
+
+```sh
+PORT=$(yv iso up --name map-hosts-roundtrip --host-name TEST-roundtrip | jq -er .iso.port)
+trap 'yv iso down --name map-hosts-roundtrip' EXIT
+yv iso seed --name map-hosts-roundtrip --profile empty
+yv var set roundtrip_work "$(yv var get repo --iso map-hosts-roundtrip | jq -er .value)"
+yv api '{"op":"host.add","name":"TEST-roundtrip","kind":"direct","url":"ws://127.0.0.1:'"$PORT"'/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-roundtrip","status":"connected"}]}' --save roundtrip_host='hosts[name=TEST-roundtrip].id'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Original handover"}' --wait '{"op":"created"}' --save roundtrip_source=sessionId
+for i in $(seq 60); do yv state --expect '{"sessions":[{"id":"{{roundtrip_source}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_source}}","destination":{"host":"{{roundtrip_host}}","cwd":"{{roundtrip_work}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_remote=sessionId
+for i in $(seq 60); do yv state --expect '{"sessions":[{"id":"{{roundtrip_remote}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_remote}}","destination":{"host":"local","cwd":"{{repo}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_return=sessionId
+yv api '{"op":"session.rename","sessionId":"{{roundtrip_return}}","title":"TEST-Returned handover"}' --wait '{"op":"session","session":{"id":"{{roundtrip_return}}","title":"TEST-Returned handover"}}'
+yv api '{"op":"session.link","sessionId":"{{roundtrip_source}}","parent":"{{roundtrip_return}}"}' --wait '{"op":"session","session":{"id":"{{roundtrip_source}}","parent":"{{roundtrip_return}}"}}'
+STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Returned handover"},"text":"TEST-Original handover"},{"shot":"manual-parent"}]'
+yv drive new --viewport desktop --out .verify/handover-roundtrip-desktop --steps "$STEPS"
+yv drive new --viewport mobile --out .verify/handover-roundtrip-mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
+yv api '{"op":"session.update","sessionId":"{{roundtrip_source}}","archived":true}' --wait '{"op":"session","session":{"id":"{{roundtrip_source}}","archived":true}}'
+yv api '{"op":"session.update","sessionId":"{{roundtrip_remote}}","archived":true}' --wait '{"op":"session","session":{"id":"{{roundtrip_remote}}","archived":true}}'
+ARCHIVED='[{"eval":"location.hash = \"#/sessions/archived\""},{"expect":"role:heading:Archived sessions"},{"expect":{"css":".archived-session-list > .session-item .session-row","hasText":"TEST-Original handover"},"count":2}]'
+yv drive new --viewport desktop --steps "$ARCHIVED"
+yv drive new --viewport mobile --steps "$ARCHIVED"
+yv api '{"op":"host.remove","hostId":"{{roundtrip_host}}"}' --wait '{"op":"hosts"}'
 ```
 
 ## Gotchas
