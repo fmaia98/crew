@@ -53,6 +53,7 @@ when you touch it.
 | [terminal](terminal.md) | The Terminal tab: shells per session, tabs, closing a tab, scrollback, attaching output to a reply |
 | [approved-design](approved-design.md) | The right pane, single-row composer, one connector card per service and usage panel |
 | [pr-pane](pr-pane.md) | The conversation header’s external pull request link |
+| [review](review.md) | The review page: the PR as a story next to how it was built, Ask why and comments to the session, Merge |
 | [sidebar](sidebar.md) | Session rows: order, status, names (generated, renamed), pin, archive, restore, delete |
 | [navigation](navigation.md) | Command-K: sessions and pages, Mates (Switchy's and 'agents' find them), repo and branch names, automation runs left out; the macOS app menu |
 | [persistence](persistence.md) | Sessions and history across a yardd restart |

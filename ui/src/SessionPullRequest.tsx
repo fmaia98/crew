@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { prLink } from "./prPeek";
 import type { PrResult } from "./protocol";
 
-export function SessionPullRequest({ sessionId, online, busy, pr, load }: {
+export function SessionPullRequest({ sessionId, online, busy, pr, load, onReview }: {
   sessionId: string;
   online: boolean;
   busy: boolean;
   pr?: PrResult;
   load(id: string): void;
+  /** Opens the review page for this PR. */
+  onReview?: () => void;
 }) {
   useEffect(() => {
     if (!online || busy) return;
@@ -16,5 +18,10 @@ export function SessionPullRequest({ sessionId, online, busy, pr, load }: {
     return () => clearInterval(timer);
   }, [sessionId, online, busy, load]);
   if (!pr || !("number" in pr) || !prLink(pr.url)) return null;
-  return <a className="session-pr-link" href={pr.url} target="_blank" rel="noopener noreferrer" aria-label={`Pull request #${pr.number}`} title={pr.title}>PR #{pr.number}</a>;
+  return (
+    <>
+      <a className="session-pr-link" href={pr.url} target="_blank" rel="noopener noreferrer" aria-label={`Pull request #${pr.number}`} title={pr.title}>PR #{pr.number}</a>
+      {onReview && <button className="btn-text session-review" onClick={onReview} aria-label={`Review pull request #${pr.number}`}>Review</button>}
+    </>
+  );
 }

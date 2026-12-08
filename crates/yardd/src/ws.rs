@@ -1050,6 +1050,7 @@ pub async fn delete_session(app: &Arc<App>, sid: &str, meta: &crate::state::Meta
         app.store.live(&format!("toolkey:{key}"), None);
     }
     app.held.forget(sid);
+    crate::review::forget(sid);
     app.remove_session(sid);
 }
 

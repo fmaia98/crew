@@ -479,6 +479,23 @@ async function runTurn(threadId, cwd, turn, text) {
     return finish("completed");
   }
 
+  // The review page's story (yardd's review.rs): the first hunk is the
+  // change, any others are tests; it cites the owner's first message.
+  if (text.startsWith("You turn a pull request into a short story")) {
+    if (text.includes("[story-fail]")) return finish("failed", { message: "scripted story failure" });
+    const hunks = [...text.matchAll(/^(h\d+) /gm)].map((m) => m[1]);
+    const you = /^m(\d+) you:/m.exec(text);
+    const story = JSON.stringify({
+      summary: "Adds a second greeting function",
+      chapters: [
+        { title: "Add the greeting function", why: "The greeting needed a second step", kind: "main", hunks: hunks.slice(0, 1), cites: you ? [Number(you[1])] : [] },
+        ...(hunks.length > 1 ? [{ title: "Greeting tests", why: "", kind: "tests", hunks: hunks.slice(1), cites: [] }] : []),
+      ],
+    });
+    say(story, [story]);
+    return finish("completed");
+  }
+
   const drawBoard = behaviorText.includes("[draw-crew-board]");
   const updateBoard = /\[update-crew-board (board-[a-f0-9]+)\]/.exec(behaviorText);
   const calls = toolMarkers(behaviorText);

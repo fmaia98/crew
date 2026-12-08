@@ -29,6 +29,7 @@ import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany 
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
 import { canLinkSession, SessionLinkMenu } from "./SessionLinks";
+import { ReviewPage } from "./ReviewPage";
 import { SessionRename } from "./SessionRename";
 import { SessionHandover } from "./SessionHandover";
 import { PeekScope, PrLink } from "./PrHoverCard";
@@ -556,6 +557,7 @@ export function App() {
             ) : (
               <AutomationsPage state={state} actions={actions} />
             ))}
+          {route.page === "review" && state.sessions[route.id] && <ReviewPage key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} menu={<MenuButton />} />}
           {route.page === "session" && state.sessions[route.id] && (
             <PeekScope sessionId={route.id} peek={actions.peekPr}>
               <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} draggedSession={draggedSession} />
@@ -1512,7 +1514,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       actions={actions}
       session={s}
       groups={groupNames}
-      active={route.page === "session" && route.id === s.id}
+      active={(route.page === "session" || route.page === "review") && route.id === s.id}
       seenAt={seen.seenAt(s.id)}
       unread={seen.isUnread(s.id)}
       onUnread={() => seen.markUnread(s.id)}
@@ -3904,7 +3906,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
           <MenuButton />
           <h1>{meta.title}</h1>
           <code className="muted">{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
-          <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} />
+          <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} onReview={() => actions.go({ page: "review", id: meta.id })} />
           {sessionAccount && (
             <span className="muted small session-account" title="The account this session runs under. It can't be changed mid-session.">
               {sessionAccount}

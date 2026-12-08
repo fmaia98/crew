@@ -97,6 +97,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             };
             let _ = direct.send(json!({ "op": "pr.created", "sessionId": sid, "ref": msg["ref"], "links": links }).to_string());
         }
+        "pr.review" | "pr.story" | "pr.merge" | "pr.approve" => return crate::review::handle(app, direct, msg).await,
         other => bail!("unknown op `{other}`"),
     }
     Ok(())
@@ -310,7 +311,7 @@ fn peek_summary(url: &str, pr: &Value) -> Value {
     })
 }
 
-fn clip(s: &str, max: usize) -> String {
+pub(crate) fn clip(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         return s.to_string();
     }
@@ -321,7 +322,7 @@ fn clip(s: &str, max: usize) -> String {
 
 /// One row of `statusCheckRollup`, either a CheckRun or a commit StatusContext,
 /// reduced to what the pane shows.
-fn check(c: &Value) -> Value {
+pub(crate) fn check(c: &Value) -> Value {
     let (name, url, result) = if c["__typename"] == "StatusContext" {
         let result = match c["state"].as_str().unwrap_or("") {
             "SUCCESS" => "passed",
@@ -345,7 +346,7 @@ fn check(c: &Value) -> Value {
     json!({ "name": name, "workflow": c["workflowName"], "result": result, "url": url })
 }
 
-async fn threads(cwd: &str, pr: &Value) -> Result<Value> {
+pub(crate) async fn threads(cwd: &str, pr: &Value) -> Result<Value> {
     // The PR may live on the upstream of a fork, so take owner/name from its URL.
     let url = pr["url"].as_str().context("the PR has no URL")?;
     let parts: Vec<&str> = url.trim_end_matches('/').rsplit('/').collect();
@@ -417,7 +418,7 @@ fn cap(body: &str) -> String {
 }
 
 /// gh's own messages are long and point at flags the user never typed.
-fn short_gh_error(stderr: &str) -> String {
+pub(crate) fn short_gh_error(stderr: &str) -> String {
     let lower = stderr.to_lowercase();
     if lower.contains("gh auth login") || lower.contains("not logged") || lower.contains("authentication") {
         return "gh is not logged in".into();
@@ -430,7 +431,7 @@ fn short_gh_error(stderr: &str) -> String {
 }
 
 /// Outer error: gh could not run at all. Inner: gh ran and failed, with stderr.
-async fn gh(cwd: &str, args: &[&str]) -> Result<std::result::Result<String, String>> {
+pub(crate) async fn gh(cwd: &str, args: &[&str]) -> Result<std::result::Result<String, String>> {
     let child = Command::new("gh")
         .args(args)
         .current_dir(cwd)
@@ -452,7 +453,7 @@ async fn gh(cwd: &str, args: &[&str]) -> Result<std::result::Result<String, Stri
     }
 }
 
-async fn git(cwd: &str, args: &[&str]) -> Result<(bool, String)> {
+pub(crate) async fn git(cwd: &str, args: &[&str]) -> Result<(bool, String)> {
     let out = Command::new("git").arg("-C").arg(cwd).args(args).output().await?;
     Ok((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
 }

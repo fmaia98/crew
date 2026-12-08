@@ -40,6 +40,7 @@ mod private;
 mod pty;
 mod release;
 mod remote;
+mod review;
 mod scope;
 mod sessions;
 mod skills;

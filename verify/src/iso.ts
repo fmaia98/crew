@@ -213,6 +213,8 @@ export async function isoUp(a: Args): Promise<Result> {
     for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "GROK_HOME"]) delete env[k];
     // Session naming adds engine turns; recipes that check it pass --env YARD_SESSION_NAMES=on.
     env.YARD_SESSION_NAMES = "off";
+    // The review page's story is written by the fake Codex (verify/features/review.md).
+    env.YARD_REVIEW_CODEX_MODEL = "fake-fast";
     if (!a.flags["logged-out"]) {
       writeFileSync(join(dirs.fake, "codex-logged-in"), "");
       writeFileSync(join(dirs.fake, "claude-logged-in"), "");
@@ -448,6 +450,8 @@ function fakePr(branch: string) {
       mergeable: "MERGEABLE",
       mergeStateStatus: "BLOCKED",
       author: { login: "test-author" },
+      headRefOid: "4242aaaa",
+      body: "TEST-adds the second greeting function.",
       additions: 12,
       deletions: 3,
       updatedAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
@@ -457,6 +461,25 @@ function fakePr(branch: string) {
         { __typename: "CheckRun", name: "build", workflowName: "CI", status: "IN_PROGRESS", conclusion: null, detailsUrl: "https://example.com/3" },
       ],
     },
+    // `gh pr diff` for the review page: the edit session's change, plus a test file.
+    diff: [
+      "diff --git a/src/lib.rs b/src/lib.rs",
+      "index 1111111..2222222 100644",
+      "--- a/src/lib.rs",
+      "+++ b/src/lib.rs",
+      "@@ -1 +1,2 @@",
+      " fn kept() {}",
+      "+fn added() {}",
+      "diff --git a/tests/greeting.rs b/tests/greeting.rs",
+      "new file mode 100644",
+      "--- /dev/null",
+      "+++ b/tests/greeting.rs",
+      "@@ -0,0 +1,3 @@",
+      "+#[test]",
+      "+fn greets_twice() {",
+      "+}",
+      "",
+    ].join("\n"),
     // More PRs for hover cards on links in a thread: merged and draft.
     peeks: {
       "https://github.com/test-owner/test-demo-app/pull/4100": {

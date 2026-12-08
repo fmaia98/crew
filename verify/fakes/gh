@@ -9,6 +9,9 @@
 // after `peekDelayMs` if set; any other URL is a PR that does not exist.
 // `gh pr list --state merged --search <sha>` (yardd's merged-worktree sweep)
 // answers the fixture's `merged` ([{ number, headRefOid }]) whose head is <sha>.
+// `gh pr diff <n>` answers the fixture's `diff`; `gh pr merge <n>` and
+// `gh pr review <n> --approve` succeed and are recorded in gh.log, and change
+// the fixture's view (MERGED, APPROVED) so the review page sees them.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const dir = process.env.FAKE_CODEX_DIR;
@@ -32,6 +35,17 @@ if (args[0] === "pr" && args[1] === "view" && args[2]?.startsWith("https://")) {
 if (args[0] === "pr" && args[1] === "list" && args.includes("merged")) {
   const sha = args[args.indexOf("--search") + 1];
   console.log(JSON.stringify((fixture?.merged ?? []).filter((pr: any) => pr.headRefOid === sha)));
+  process.exit(0);
+}
+if (args[0] === "pr" && args[1] === "diff" && mine) {
+  process.stdout.write(fixture.diff ?? "");
+  process.exit(0);
+}
+if (args[0] === "pr" && (args[1] === "merge" || (args[1] === "review" && args.includes("--approve"))) && mine) {
+  const { writeFileSync } = await import("node:fs");
+  if (args[1] === "merge") fixture.view.state = "MERGED";
+  else fixture.view.reviewDecision = "APPROVED";
+  writeFileSync(`${dir}/gh-pr.json`, JSON.stringify(fixture));
   process.exit(0);
 }
 if (args[0] === "pr" && args[1] === "view") {

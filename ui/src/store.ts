@@ -82,6 +82,8 @@ export type Route =
   | { page: "agentEdit"; id: string }
   | { page: "settings" }
   | { page: "session"; id: string }
+  /** A session's pull request as a story next to how it was built. */
+  | { page: "review"; id: string }
   | { page: "automations" }
   /** Every engine account's MCP servers (connectors), per host. */
   | { page: "connectors" }
@@ -99,6 +101,8 @@ export function routeHash(route: Route): string {
       return route.parent ? `#/new/${encodeURIComponent(route.parent)}` : "#/";
     case "session":
       return `#/s/${encodeURIComponent(route.id)}`;
+    case "review":
+      return `#/s/${encodeURIComponent(route.id)}/review`;
     case "agents":
       return "#/agents";
     case "agent":
@@ -145,6 +149,8 @@ export function parseHash(hash: string): Route {
   try {
     const child = /^#\/new\/([^/]+)$/.exec(hash);
     if (child) return { page: "new", parent: decodeURIComponent(child[1]) };
+    const r = /^#\/s\/([^/]+)\/review$/.exec(hash);
+    if (r) return { page: "review", id: decodeURIComponent(r[1]) };
     const s = /^#\/s\/(.+)$/.exec(hash);
     if (s) return { page: "session", id: decodeURIComponent(s[1]) };
     const e = /^#\/agents\/([^/]+)\/edit$/.exec(hash);
@@ -937,6 +943,13 @@ export interface Actions {
   /** Spend one of an account's limit resets (`id`, or Codex's next one). */
   resetUsage(host: string, engine: Engine, account: string, id: string | null): Promise<{ outcome?: string; error?: string }>;
   loadPr(sessionId: string): void;
+  /** Everything the review page shows (`pr.review`), or why it could not. */
+  loadReview(sessionId: string): Promise<{ review?: import("./protocol").ReviewData; error?: string }>;
+  /** Has a small model write the PR's story; resolves when it is saved. */
+  writeStory(sessionId: string): Promise<{ story?: import("./protocol").ReviewStory; error?: string }>;
+  /** `gh pr merge` / `gh pr review --approve` in the session's folder. */
+  mergePr(sessionId: string, number: number, method: "squash" | "merge" | "rebase"): Promise<{ ok?: boolean; error?: string }>;
+  approvePr(sessionId: string, number: number): Promise<{ ok?: boolean; error?: string }>;
   createdPrs(sessionId: string): Promise<string[] | { error: string }>;
   loadProcs(sessionId: string): void;
   /** Signal one of the session's processes (`session.kill`); with `tree`, it
@@ -1230,7 +1243,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   // An agent's page shows its conversation.
   const agentChat = state.route.page === "agent" ? (state.agents.find((a) => a.id === (state.route as { id: string }).id)?.chat ?? null) : null;
   const slackWork = state.route.page === "slack" ? state.route.work : undefined;
-  const routeId = state.route.page === "session" ? state.route.id : slackWork && state.sessions[slackWork] ? slackWork : agentChat && state.sessions[agentChat] ? agentChat : null;
+  const routeId = state.route.page === "session" || state.route.page === "review" ? state.route.id : slackWork && state.sessions[slackWork] ? slackWork : agentChat && state.sessions[agentChat] ? agentChat : null;
   const routeHost = routeId ? hostOf(state.sessions[routeId]) : "local";
   const online = routeId ? hostOnline(state, routeHost) : false;
   const loaded = routeId ? historyLoaded(state, routeId) : false;
@@ -1431,6 +1444,11 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return reply.error ? { error: String(reply.error) } : { outcome: typeof reply.outcome === "string" ? reply.outcome : undefined };
       },
       loadPr: (sessionId) => post({ op: "pr.get", sessionId, linkOnly: true }),
+      // Two gh calls plus a diff; a remote host adds its round trip.
+      loadReview: (sessionId) => ask({ op: "pr.review", sessionId }, 90_000).then((r) => (r.review ? { review: r.review } : { error: String(r.error ?? "The pull request could not be read.") })),
+      writeStory: (sessionId) => ask({ op: "pr.story", sessionId }, 300_000).then((r) => (r.story ? { story: r.story } : { error: String(r.error ?? "The story could not be written.") })),
+      mergePr: (sessionId, number, method) => ask({ op: "pr.merge", sessionId, number, method }, 60_000).then((r) => (r.ok ? { ok: true } : { error: String(r.error ?? "The merge failed.") })),
+      approvePr: (sessionId, number) => ask({ op: "pr.approve", sessionId, number }, 60_000).then((r) => (r.ok ? { ok: true } : { error: String(r.error ?? "The approval failed.") })),
       createdPrs: async (sessionId) => {
         const reply = await ask({ op: "pr.created", sessionId }, 10_000);
         return Array.isArray(reply.links) ? reply.links : { error: reply.error ?? "Pull requests could not be read." };

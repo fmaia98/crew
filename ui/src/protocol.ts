@@ -696,6 +696,71 @@ export interface PullRequest {
   threadsError?: string;
 }
 
+/** One hunk of a PR's diff (`pr.review`). Lines keep their ` `/`+`/`-` mark. */
+export interface ReviewHunk {
+  id: string;
+  file: string;
+  status: "modified" | "added" | "deleted" | "renamed";
+  header: string;
+  oldStart: number;
+  newStart: number;
+  lines: string[];
+  add: number;
+  del: number;
+  /** Lines left out past the cap. */
+  cut?: number;
+  /** A file with no text hunk: "binary file", "no text changes". */
+  note?: string;
+  /** The moment (log index) of the edit that last wrote one of its lines. */
+  moment?: number;
+}
+
+/** A step of how the PR was built, from the session's log. `id` is the event's index. */
+export interface ReviewMoment {
+  id: number;
+  kind: "you" | "agent" | "commit" | "test" | "edit" | "attempt";
+  at: number;
+  label: string;
+  /** The message, for `you` and `agent`. Untrusted for `agent`: render as text. */
+  text?: string;
+  /** Hunks this edit wrote. */
+  hunks?: string[];
+  /** An attempt's lines that are not in the PR. */
+  dropped?: string[];
+  file?: string;
+  files?: string[];
+  sha?: string;
+  ok?: boolean;
+}
+
+export interface ReviewChapter {
+  title: string;
+  why: string;
+  kind: "main" | "tests" | "routine";
+  hunks: string[];
+  cites: number[];
+}
+
+export interface ReviewStory {
+  summary: string;
+  chapters: ReviewChapter[];
+  /** The PR head it was written for. */
+  head?: string;
+  model?: string;
+  at?: number;
+}
+
+/** Reply to `pr.review { sessionId }`. GitHub text is untrusted: render as text. */
+export interface ReviewData {
+  pr: PullRequest & { headSha: string; author?: string | null; additions?: number; deletions?: number };
+  ask: ReviewMoment | null;
+  hunks: ReviewHunk[];
+  moments: ReviewMoment[];
+  story: ReviewStory | null;
+  /** A story is being written right now. */
+  writing: boolean;
+}
+
 /** Reply to `git.branches { cwd, host? }`: where a new worktree can be cut from. */
 export interface BranchList {
   op: "git.branches";
