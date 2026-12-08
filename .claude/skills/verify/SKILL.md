@@ -20,7 +20,9 @@ Full help: `verify/yv help`.
 - Data is synthetic: repos, sessions and PRs are named `TEST-…`.
 - Real engines only with `iso up --engines real`, and then only Codex
   `gpt-5.6-luna` effort `low` (yv refuses other turns without `--allow-spend`).
-  No Claude turns.
+  No Claude turns. `iso up --engines real --scripted-claude` keeps Codex real
+  and runs the scripted Claude sidecar beside it, so a design check
+  (docs/VISUAL_TOOLS.md, W1) goes through the whole chain without a Claude turn.
 - Kill only what you started: `yv iso down` (or `--all` for this checkout's).
 
 ## Start the app

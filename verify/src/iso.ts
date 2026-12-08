@@ -20,6 +20,8 @@ export interface Iso {
   fake: string;
   work: string;
   engines: "fake" | "real";
+  /** Real engines, but Claude is the scripted sidecar (`--scripted-claude`). */
+  scriptedClaude?: boolean;
   /** What the daemon was built from. */
   build: Stamp;
   startedAt: string;
@@ -132,11 +134,29 @@ async function health(port: number): Promise<string | null> {
   }
 }
 
+/**
+ * A real-engine iso's scripted Claude (`--scripted-claude`): the fake sidecar,
+ * and a `claude` first on PATH so `auth status`/`auth login` answer without the
+ * real CLI. Codex stays real, so a design check (docs/VISUAL_TOOLS.md, W1) runs
+ * the whole chain without a real Claude turn.
+ */
+export function scriptedClaude(dir: string): { env: Record<string, string> } {
+  const bin = join(dir, "scripted-claude");
+  mkdirSync(bin, { recursive: true });
+  const shim = join(bin, "claude");
+  // The fake `claude` keeps its login state in FAKE_CODEX_DIR, as in fake mode.
+  writeFileSync(shim, `#!/bin/sh\nFAKE_CODEX_DIR="${dir}" exec "${join(TEST_FAKES, "claude")}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(join(dir, "claude-logged-in"), "");
+  return { env: { PATH: `${bin}:${process.env.PATH ?? ""}`, YARD_SIDECAR: join(TEST_FAKES, "yard-claude") } };
+}
+
 export async function isoUp(a: Args): Promise<Result> {
   const name = str(a, "name", DEFAULT_ISO)!;
   if (!/^[\w-]+$/.test(name)) throw new Usage("--name takes letters, digits, - and _");
   const engines = (str(a, "engines", "fake") as Iso["engines"]) ?? "fake";
   if (engines !== "fake" && engines !== "real") throw new Usage("--engines is fake or real");
+  const scripted = a.flags["scripted-claude"] === true;
+  if (scripted && engines !== "real") throw new Usage("--scripted-claude runs the scripted Claude engine beside real Codex: use --engines real");
   if (existsSync(isoFile(name))) {
     const old: Iso = readJson(isoFile(name));
     if (alive(old.pid)) fail("iso-exists", `isolated environment ${name} is already running on port ${old.port}`, `verify/yv iso down --name ${name}`, { iso: old });
@@ -203,6 +223,8 @@ export async function isoUp(a: Args): Promise<Result> {
     // Real engines need the real HOME for their logins; the data dir stays throwaway.
     env.YARD_SSH = join(OUR_FAKES, "ssh");
     env.YARD_WORKSPACE = dirs.work;
+    // Claude scripted, Codex real: the design chain without a Claude turn.
+    if (scripted) Object.assign(env, scriptedClaude(dirs.fake).env);
   }
   if (a.flags.pressure) env.YARD_FORCE_PRESSURE = "1";
   // The host's own load and swap would open overload episodes (and their
@@ -219,7 +241,7 @@ export async function isoUp(a: Args): Promise<Result> {
   }
 
   const { pid, body } = await startDaemon(root, dirs.data, port, env);
-  const iso: Iso = { name, port, pid, root, ...dirs, engines, build: stamp, startedAt: new Date().toISOString(), url: `http://127.0.0.1:${port}` };
+  const iso: Iso = { name, port, pid, root, ...dirs, engines, scriptedClaude: scripted, build: stamp, startedAt: new Date().toISOString(), url: `http://127.0.0.1:${port}` };
   ensureDir(join(ISO_DIR, name));
   writeJson(isoFile(name), iso);
   writeJson(join(ISO_DIR, name, "env.json"), env);
@@ -339,7 +361,7 @@ export function isoLs(): Result {
         .filter((n) => existsSync(isoFile(n)))
         .map((n) => {
           const iso: Iso = readJson(isoFile(n));
-          return { name: n, port: iso.port, pid: iso.pid, alive: alive(iso.pid), engines: iso.engines, build: iso.build.short + (iso.build.dirty ? "+dirty" : ""), url: iso.url };
+          return { name: n, port: iso.port, pid: iso.pid, alive: alive(iso.pid), engines: iso.engines, scriptedClaude: !!iso.scriptedClaude, build: iso.build.short + (iso.build.dirty ? "+dirty" : ""), url: iso.url };
         })
     : [];
   return { ok: true, isos: list };

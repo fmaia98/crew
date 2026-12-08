@@ -174,6 +174,19 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 
 ## Gotchas
 
+- Real-engine check: `verify/yv iso up --engines real --scripted-claude` (real
+  Codex, scripted Claude). A real Claude Design turn is still not verified: it
+  needs the real sidecar and the Work account, and no agent runs Claude turns.
+- A design with one direction and one size has a single round, so the review
+  shows no round switcher (R1 appears from the second round) and Pick A is the
+  only pick. That is by design; a recipe that waits for R1 on round one waits
+  forever.
+- On a phone the design does not open by itself (there is no workspace tab at
+  390 px): its artifact card's Open button opens the sheet
+  (`.artifact-sheet .design-frame`). At desktop width the session opens it.
+- `session.interrupt` answers nothing of its own (only `queue.returned` when
+  queued messages come back), so a script waits for the session to leave
+  `running` instead of for an ack; `yv api --wait` on it times out.
 - Not built yet: "Always do this for design" on the card and a mate's own
   design account; continuing out of usage does not carry review comments
   over. Review so far opens the design
