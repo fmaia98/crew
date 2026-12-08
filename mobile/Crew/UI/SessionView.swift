@@ -55,7 +55,8 @@ struct SessionView: View {
 
     var body: some View {
         let items = yard.items(id)
-        let rows = ThreadRow.build(items)
+        let matePaint = session.flatMap { yard.agentOf($0) }.map { MatePaint($0.color) }
+        let rows = ThreadRow.build(items, compactWork: matePaint != nil)
         let cue = VoiceRules.cue(items)
         let running = session?.status == .running || session?.status == .queued
 
@@ -66,7 +67,7 @@ struct SessionView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 }
                 ForEach(rows) { row in
-                    rowView(row)
+                    rowView(row, matePaint: matePaint)
                 }
                 if running, !streamingLast(items) {
                     WorkingIndicator(since: turnStart(items))
@@ -178,8 +179,10 @@ struct SessionView: View {
     }
 
     @ViewBuilder
-    private func rowView(_ row: ThreadRow) -> some View {
+    private func rowView(_ row: ThreadRow, matePaint: MatePaint?) -> some View {
         switch row {
+        case .activity(_, let entries):
+            ThreadActivityView(entries: entries)
         case .tools(_, let nodes):
             ToolGroupView(nodes: nodes)
         case .item(let item):
@@ -187,7 +190,7 @@ struct SessionView: View {
             case .user(_, let text, let attachments, let steered):
                 UserBubble(text: text, attachments: attachments, steered: steered, openAttachment: openAttachment)
             case .assistant(_, _, let text, let streaming):
-                AssistantText(text: text, streaming: streaming, matePaint: session.flatMap { yard.agentOf($0) }.map { MatePaint($0.color) })
+                AssistantText(text: text, streaming: streaming, matePaint: matePaint)
             case .reasoning(_, _, let text, let streaming):
                 ReasoningView(text: text, streaming: streaming)
             case .turn(_, let start, let end, let status):

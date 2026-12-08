@@ -1173,9 +1173,48 @@
     "at": 1799997000000
    },
    {
+    "type": "tool_started",
+    "itemId": "review-read",
+    "kind": "read",
+    "title": "Read sync.ts"
+   },
+   {
+    "type": "tool_completed",
+    "itemId": "review-read",
+    "ok": true
+   },
+   {
+    "type": "reasoning",
+    "itemId": "review-thought",
+    "text": "Check whether a retry still uses the same sync cursor."
+   },
+   {
+    "type": "tool_started",
+    "itemId": "review-test",
+    "kind": "command",
+    "title": "Ran sync tests"
+   },
+   {
+    "type": "tool_completed",
+    "itemId": "review-test",
+    "ok": true
+   },
+   {
+    "type": "tool_started",
+    "itemId": "review-settings",
+    "kind": "command",
+    "title": "Check retry settings"
+   },
+   {
+    "type": "tool_completed",
+    "itemId": "review-settings",
+    "ok": false,
+    "output": "retries.toml was not found."
+   },
+   {
     "type": "assistant_message",
     "itemId": "ra1",
-    "text": "PR #418 looks good. The tests pass and the migration is reversible.\n\nOne nit: the retry loop in `sync.ts` never backs off, so a dead host gets hammered. A `delay *= 2` with a cap would fix it."
+    "text": "PR #418 looks good. The tests pass and the migration is reversible.\n\nThe offline queue keeps items in the order they were submitted. It saves progress after each acknowledgement, so a restarted host can resume the queue without resending completed entries. The migration initializes the cursor for older installations and leaves existing pending entries available to process.\n\nOne nit: the retry loop in `sync.ts` never backs off, so an unreachable host receives repeated requests. A capped exponential delay would give the host time to recover.\n\nThe retry delay is the last follow-up."
    },
    {
     "type": "turn_completed",

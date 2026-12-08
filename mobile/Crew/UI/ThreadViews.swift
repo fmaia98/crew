@@ -5,15 +5,17 @@ import SwiftUI
 enum ThreadRow: Identifiable {
     case item(Item)
     case tools(key: String, nodes: [ToolNode])
+    case activity(key: String, entries: [ThreadActivity])
 
     var id: String {
         switch self {
         case .item(let it): it.id
         case .tools(let key, _): "tools-\(key)"
+        case .activity(let key, _): "activity-\(key)"
         }
     }
 
-    static func build(_ items: [Item]) -> [ThreadRow] {
+    static func build(_ items: [Item], compactWork: Bool = false) -> [ThreadRow] {
         // Steps under an Agent call are drawn inside it.
         var children: [String: [ToolItem]] = [:]
         var agents = Set<String>()
@@ -50,7 +52,36 @@ enum ThreadRow: Identifiable {
             }
         }
         close()
-        return rows
+        return compactWork ? collapseActivity(rows) : rows
+    }
+
+    private static func collapseActivity(_ rows: [ThreadRow]) -> [ThreadRow] {
+        var result: [ThreadRow] = []
+        var activity: [ThreadActivity] = []
+        func flush() {
+            if let first = activity.first { result.append(.activity(key: first.id, entries: activity)) }
+            activity.removeAll(keepingCapacity: true)
+        }
+        for row in rows {
+            switch row {
+            case .tools(_, let nodes):
+                for node in nodes {
+                    if node.succeeded {
+                        activity.append(.tool(node))
+                    } else {
+                        flush()
+                        result.append(.tools(key: node.id, nodes: [node]))
+                    }
+                }
+            case .item(.reasoning(let key, _, let text, false)):
+                activity.append(.thought(key: key, text: text))
+            default:
+                flush()
+                result.append(row)
+            }
+        }
+        flush()
+        return result
     }
 }
 
@@ -58,6 +89,19 @@ struct ToolNode: Identifiable {
     let tool: ToolItem
     let children: [ToolNode]
     var id: String { tool.key }
+    var succeeded: Bool { tool.state == .ok && children.allSatisfy(\.succeeded) }
+}
+
+enum ThreadActivity: Identifiable {
+    case tool(ToolNode)
+    case thought(key: String, text: String)
+
+    var id: String {
+        switch self {
+        case .tool(let node): node.id
+        case .thought(let key, _): key
+        }
+    }
 }
 
 // MARK: Messages
@@ -127,6 +171,7 @@ struct AssistantText: View {
     let text: String
     let streaming: Bool
     var matePaint: MatePaint?
+    @State private var expanded = false
 
     var body: some View {
         if let matePaint {
@@ -142,12 +187,39 @@ struct AssistantText: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MarkdownView(text: text, ink: matePaint?.ink)
+        VStack(alignment: .leading, spacing: 6) {
+            if let preview {
+                if expanded {
+                    MarkdownView(text: text, ink: matePaint?.ink)
+                } else {
+                    Text(MarkdownView.inline(preview, ink: matePaint?.ink))
+                        .lineLimit(4)
+                }
+                Button {
+                    expanded.toggle()
+                } label: {
+                    Text(expanded ? "Show less" : "Show full reply")
+                        .font(.footnote.weight(.semibold))
+                        .underline()
+                }
+                .buttonStyle(.plain)
+            } else {
+                MarkdownView(text: text, ink: matePaint?.ink)
+            }
             if streaming {
                 StreamingCaret().padding(.top, 4)
             }
         }
+    }
+
+    private var preview: String? {
+        guard matePaint != nil, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
+        let opening = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let paragraph = opening.range(of: "\n\n").map { opening[..<$0.lowerBound] } ?? opening[...]
+        if paragraph.count <= 300 { return String(paragraph) + " …" }
+        let prefix = paragraph.prefix(300)
+        let end = prefix.lastIndex(where: \.isWhitespace) ?? prefix.endIndex
+        return String(prefix[..<end]) + " …"
     }
 }
 
@@ -204,6 +276,36 @@ struct ReasoningView: View {
 }
 
 // MARK: Tools
+
+struct ThreadActivityView: View {
+    let entries: [ThreadActivity]
+    @State private var expanded = false
+
+    private var label: String {
+        let steps = entries.count(where: { if case .tool = $0 { return true }; return false })
+        return steps == 0 ? "Thought" : steps == 1 ? "1 step" : "\(steps) steps"
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(entries) { entry in
+                    switch entry {
+                    case .tool(let node): ToolRowView(node: node, depth: 0)
+                    case .thought(_, let text):
+                        Text(Markdown.inline(text))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+        } label: {
+            Text(label).font(.footnote.weight(.medium))
+        }
+        .tint(.secondary)
+    }
+}
 
 struct ToolGroupView: View {
     let nodes: [ToolNode]
