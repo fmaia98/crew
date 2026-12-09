@@ -1238,9 +1238,16 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 /* A 1440 x 900 frame shown at 112 px wide; a 390 x 844 one at 38 px. */
 .design-thumb-box iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform: scale(0.0778); transform-origin: 0 0; pointer-events: none; }
 .design-thumb.phone .design-thumb-box iframe { width: 390px; height: 844px; transform: scale(0.0974); }
-.design-review { display: grid; gap: 12px; padding: 12px; }
+.design-review { display: flex; flex: 1 1 0; flex-direction: column; gap: 12px; min-height: 0; padding: 12px; }
 .design-review-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .design-review-hint { margin: 0; }
+.design-board { position: relative; flex: 1 1 0; min-height: 240px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--side); cursor: grab; touch-action: none; user-select: none; }
+.design-board.panning { cursor: grabbing; }
+.design-board:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.design-board-canvas { padding: 12px; transform-origin: 0 0; }
+.design-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); box-shadow: var(--shadow-pop); }
+.design-zoom .btn { border: 0; }
+.design-board-zoom { min-width: 46px; font-variant-numeric: tabular-nums; }
 .design-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
 .design-direction { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .design-direction-title { margin: 0; font-size: 13px; font-weight: 600; }
@@ -1254,7 +1261,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .design-pin, .design-pin-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-claude); color: var(--on-brand); font-size: 11px; font-weight: 600; }
 .design-pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 .design-pin.sent, .design-comments li.sent .design-pin-n { background: var(--muted); }
-.design-pin.new { outline: 2px dashed var(--brand-claude); outline-offset: 2px; }
+.design-pin-draft { outline: 2px dashed var(--brand-claude); outline-offset: 2px; }
 .design-pin-n { flex: none; }
 .design-comment-form { display: grid; gap: 6px; }
 .design-comment-form textarea, .design-revise textarea { width: 100%; resize: vertical; }
