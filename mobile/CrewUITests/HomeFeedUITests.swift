@@ -2,7 +2,7 @@ import XCTest
 
 final class HomeFeedUITests: XCTestCase {
     @MainActor
-    func testMateReplyAndFinishedStepsCanBeExpanded() {
+    func testMateReplyAndActivityCanBeExpanded() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "session:a1"]
@@ -20,12 +20,13 @@ final class HomeFeedUITests: XCTestCase {
         let failed = app.buttons.containing(NSPredicate(
             format: "label CONTAINS %@ AND label ENDSWITH %@", "Check retry settings", "failed"
         )).firstMatch
-        XCTAssertTrue(failed.waitForExistence(timeout: 5))
+        XCTAssertFalse(failed.exists)
 
-        let steps = app.buttons["2 steps"]
+        let steps = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Activity · Failed step")).firstMatch
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
         steps.tap()
+        XCTAssertTrue(failed.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
         steps.tap()
 

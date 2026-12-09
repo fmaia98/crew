@@ -7,7 +7,7 @@ import * as thread from "./thread";
 const fold = (events: AgentEvent[]): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, i), [] as Item[]);
 const shape = (rows: ReturnType<typeof layout>) =>
   rows.map((r) =>
-    r.type === "item" ? r.item.kind : r.type === "work" ? `work(${r.entries.length}${r.live ? ",live" : ""})` : r.type === "widget" ? `widget(${r.tool.app?.id})` : r.type === "stopped" ? "stopped" : `fold(${r.summary})`,
+    r.type === "item" ? r.item.kind : r.type === "work" ? `work(${r.entries.length}${r.live ? ",live" : ""})` : r.type === "widget" ? `widget(${r.tool.app?.id})` : r.type === "stopped" ? "stopped" : r.type === "activity" ? "activity" : r.type === "artifacts" ? "artifacts" : `fold(${r.summary})`,
   );
 
 const turn: AgentEvent[] = [
@@ -123,6 +123,20 @@ describe("layout", () => {
     expect(shape(rows)).toEqual(["user", "fold(1 other step, read 1 file)", "widget(w1)", "assistant"]);
     const f = rows[1];
     expect(f.type === "fold" && shape(f.rows)).toEqual(["work(1)", "work(1)"]);
+    expect(shape(layout(done, false, true))).toEqual(["user", "widget(w1)", "assistant", "activity"]);
+  });
+
+  test("mate activity collects the coding details after visible replies and approvals", () => {
+    const items = fold([...turn, { type: "approval_request", requestId: "r1", kind: "command", title: "Proceed?", detail: "" }]);
+    items.push({ kind: "diff", key: "changes", files: [] });
+    for (const running of [true, false]) {
+      const rows = layout(items, running, true);
+      expect(shape(rows)).toEqual(["user", "assistant", "assistant", "approval", "activity"]);
+      const activity = rows.at(-1);
+      expect(activity?.type === "activity" && activity.failed).toBe(true);
+      expect(activity?.type === "activity" && activity.entries.map((entry) => entry.kind))
+        .toEqual(["reasoning", "tool", "tool", "tool", "diff"]);
+    }
   });
 
   test("a stopped turn with only text is marked stopped under its text, with its duration", () => {

@@ -5,12 +5,14 @@ import type { Item, SessionMeta, ToolItem } from "./protocol";
 
 export type { ToolItem };
 export type WorkItem = Extract<Item, { kind: "tool" | "reasoning" }>;
+type ActivityItem = WorkItem | Extract<Item, { kind: "diff" }>;
 
 export type Row =
   | { type: "item"; key: string; item: Item }
   | { type: "artifacts"; key: string; entries: Extract<Item, { kind: "artifact" }>[] }
   /** Consecutive tool calls and thinking. `live` while the turn is still adding to it. */
   | { type: "work"; key: string; entries: WorkItem[]; live: boolean }
+  | { type: "activity"; key: string; entries: ActivityItem[]; failed: boolean }
   /** Everything a finished turn did before its answer. `inline`: the turn
    *  wrote messages between its steps, which stay in view after this line,
    *  each run of steps folded to one line; this one only says how long and
@@ -24,6 +26,8 @@ export type Row =
   | { type: "stopped"; key: string; ms: number | null };
 
 const isWork = (it: Item): it is WorkItem => it.kind === "tool" || it.kind === "reasoning";
+const isActivity = (it: Item): it is ActivityItem => isWork(it) || it.kind === "diff";
+const failedTool = (it: ToolItem): boolean => it.state === "failed" || !!it.steps?.some(failedTool);
 
 /** An Agent call that is still going: it stays in view after its turn ends. */
 const goingOn = (it: Item) => it.kind === "tool" && !!it.agent && it.state === "running";
@@ -79,7 +83,7 @@ function group(items: Item[], liveTail: boolean): Row[] {
   return rows;
 }
 
-export function layout(items: Item[], running: boolean): Row[] {
+export function layout(items: Item[], running: boolean, mate = false): Row[] {
   const rows: Row[] = [];
   // Split at user messages; anything before the first is a prelude.
   const turns: Item[][] = [[]];
@@ -117,6 +121,18 @@ export function layout(items: Item[], running: boolean): Row[] {
     const ms = from != null && to != null ? to - from - waited(turn, from, to) : null;
     // Only the part that runs to the stop is marked, not each steered part.
     const stoppedMark = (): Row[] => (!live && marker && cut === undefined && marker.status === "interrupted" ? [{ type: "stopped", key: `stopped-${marker.key}`, ms }] : []);
+    if (mate) {
+      const activity = body.filter(isActivity);
+      // A widget is part of the answer even though it arrived on a tool call.
+      const visible = body.filter((it) => !isActivity(it) || (it.kind === "tool" && it.app));
+      rows.push(...group(visible, false).filter((row) => row.type !== "work"), ...stoppedMark());
+      const first = activity[0];
+      if (first) rows.push({
+        type: "activity", key: `activity-${first.key}`, entries: activity,
+        failed: activity.some((it) => it.kind === "tool" && failedTool(it)),
+      });
+      return;
+    }
     if (live || !body.some(isWork)) {
       rows.push(...group(body, live), ...stoppedMark());
       return;

@@ -57,7 +57,7 @@ struct AgentAvatar: View {
                     .colorMultiply(paint.avatarTint)
             } else {
                 Image(systemName: "face.smiling.fill").resizable().scaledToFit()
-                    .foregroundStyle(paint.fill)
+                    .foregroundStyle(paint.accent)
             }
         }
         .frame(width: size, height: size)

@@ -32,16 +32,18 @@ function agentRgb(color: AgentColor): RGB {
 
 export function matePaint(color: AgentColor) {
   const accent = agentRgb(color);
-  // Keep the preset hue in the bubble with enough lightness for black text.
-  const rgb = isCustomColor(color) ? accent : mix(accent, WHITE, 2 / 3);
-  const [red, green, blue] = rgb.map((channel) => {
+  const linear = (channel: number) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-  const onBlack = (luminance + 0.05) / 0.05;
-  const onWhite = 1.05 / (luminance + 0.05);
-  return { accent: hex(accent), fill: hex(rgb), ink: hex(onBlack >= onWhite ? BLACK : WHITE) };
+  };
+  let rgb = accent;
+  let strength = 1;
+  // Shade bright accents just enough to give white text at least 5:1 contrast.
+  while (0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]) > 0.16) {
+    strength *= 0.9;
+    rgb = mix(BLACK, accent, strength);
+  }
+  return { accent: hex(accent), fill: hex(rgb), ink: hex(WHITE) };
 }
 
 const WHITE: RGB = [255, 255, 255];

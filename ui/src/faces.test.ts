@@ -86,7 +86,7 @@ test("the named face colours match the native palette", () => {
   expect(Object.keys(AGENT_RGB).sort()).toEqual([...AGENT_COLORS].sort());
 });
 
-test("custom colour keeps its hex and selects readable text at the contrast crossover", () => {
+test("custom colour keeps its swatch and gives white bubble text at least 5:1 contrast", () => {
   const luminance = (rgb: string) => {
     const channels = rgb.slice(1).match(/../g)!.map((hex) => Number.parseInt(hex, 16) / 255);
     return channels.reduce((sum, value, i) => {
@@ -96,11 +96,12 @@ test("custom colour keeps its hex and selects readable text at the contrast cros
   const gray = Array.from({ length: 256 }, (_, n) => hex([n, n, n]) as AgentColor);
   const saturated: number[][] = [[170, 0, 255], [164, 192, 44], [0, 103, 105]];
   for (const color of [...gray, ...saturated.map(hex)] as AgentColor[]) {
-    const { ink, fill } = matePaint(color);
-    expect(fill).toBe(color);
+    const { ink, fill, accent } = matePaint(color);
+    expect(accent).toBe(color);
+    expect(ink).toBe(hex([255, 255, 255]));
     const a = luminance(fill);
     const b = luminance(ink);
-    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(5);
   }
   const custom = hex([81, 62, 112]);
   expect(avatarSvg({ color: custom.toUpperCase() as AgentColor, face: "bot" }, 88)).toContain(`stop-color="${custom}"`);

@@ -204,11 +204,12 @@ New agent opens no form: a new agent's conversation, greeting the user, with
 ideas to start from. Its first message carries an `update_setup` marker, so
 the scripted engine calls the real tool as a model would: the agent renames
 and restyles itself, a note says what changed, and what it may not give
-itself (more access, Slack) waits above the reply box. The note is a step of
-the turn, inside its "Worked for" fold. Giving it the access saves it.
+itself (more access, Slack) waits above the reply box. The setup note is
+visible in the conversation and the tool call is inside Activity. Giving
+it the access saves it.
 
 ```sh
-yv drive agents --viewport desktop --steps '[{"click":"role:button:New mate"},{"expect":"role:heading:Hi! What should I do?"},{"expect":"role:group:Ideas"},{"expect":"css:.agent-form","count":0},{"expect":"css:.agent-bar","text":"New-agent"},{"expect":"css:.agent-start-face .agent-avatar-xl"},{"shot":"new-agent"},{"fill":"label:Message","value":"TEST-help me ship [[tool update_setup {\"name\":\"TEST-Helper\",\"about\":\"TEST-ships releases\",\"face\":\"bot\",\"color\":\"teal\",\"permission\":\"acceptEdits\",\"connect\":\"slack\"}]]"},{"press":"Enter"},{"expect":"css:.agent-bar","text":"TEST-Helper"},{"click":{"css":".fold-row","hasText":"Worked for"}},{"expect":{"css":".note","hasText":"New-agent is set up as @TEST-Helper"}},{"expect":"role:group:TEST-Helper asks"},{"expect":{"css":".agent-request","hasText":"join Slack"}},{"shot":"set-up"},{"click":"role:button:Give Accept edits"},{"expect":{"css":".agent-request","hasText":"Accept edits"},"count":0},{"expect":{"css":".note","hasText":"Gave TEST-Helper accept edits"}},{"click":"role:button:Not now"},{"expect":"role:group:TEST-Helper asks","count":0}]'
+yv drive agents --viewport desktop --steps '[{"click":"role:button:New mate"},{"expect":"role:heading:Hi! What should I do?"},{"expect":"role:group:Ideas"},{"expect":"css:.agent-form","count":0},{"expect":"css:.agent-bar","text":"New-agent"},{"expect":"css:.agent-start-face .agent-avatar-xl"},{"shot":"new-agent"},{"fill":"label:Message","value":"TEST-help me ship [[tool update_setup {\"name\":\"TEST-Helper\",\"about\":\"TEST-ships releases\",\"face\":\"bot\",\"color\":\"teal\",\"permission\":\"acceptEdits\",\"connect\":\"slack\"}]]"},{"press":"Enter"},{"expect":"css:.agent-bar","text":"TEST-Helper"},{"expect":{"css":".note","hasText":"New-agent is set up as @TEST-Helper"}},{"expect":"role:button:Activity"},{"expect":"css:.tool-row","count":0},{"click":"role:button:Activity"},{"expect":"css:.tool-row"},{"click":"role:button:Activity"},{"expect":"role:group:TEST-Helper asks"},{"expect":{"css":".agent-request","hasText":"join Slack"}},{"shot":"set-up"},{"click":"role:button:Give Accept edits"},{"expect":{"css":".agent-request","hasText":"Accept edits"},"count":0},{"expect":{"css":".note","hasText":"Gave TEST-Helper accept edits"}},{"click":"role:button:Not now"},{"expect":"role:group:TEST-Helper asks","count":0}]'
 yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","agents":[{"name":"TEST-Helper","about":"TEST-ships releases","face":"bot","color":"teal","permission":"acceptEdits"}]}'
 ```
 
@@ -440,11 +441,9 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 
 ### a-mates-answers-are-bubbles-in-its-colour
 A mate's conversation reads as a chat, smaller than a coding session: each
-of its answers is a bubble on the left with a light tint of its avatar colour.
-Both amber and violet use dark text on a light shade. Inline code, code blocks and
-links stay readable inside it. Type is smaller than in a
-session (13 px against 14 px). The user's own message keeps its grey bubble
-on the right. A coding session's answers are unchanged: no bubble, 14 px. On
+of its answers is a neutral bubble on the left. Inline code, code blocks and
+links stay readable inside it. Type is smaller than in a session (13 px against
+14 px). The message on the right carries the mate’s accent with white text. A coding session's answers are unchanged: no bubble, 14 px. On
 a phone the bubbles fit the window.
 
 ```sh
@@ -452,20 +451,20 @@ yv api '{"op":"agent.save","agent":{"name":"TEST-Sunny","engine":"codex","model"
 yv api '{"op":"agent.save","agent":{"name":"TEST-Night","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save night=agent.id
 yv api '{"op":"agent.ask","agentId":"{{sunny}}","text":"TEST-sunny says hi, see \u0060npm test\u0060 and https://example.com/TEST\n\n\u0060\u0060\u0060\nTEST-block line\n\u0060\u0060\u0060\n\n[TEST missing file](TEST-mate-gone.csv)"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 yv api '{"op":"agent.ask","agentId":"{{night}}","text":"TEST-night says hi"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"#ffddaa|rgb(0, 0, 0)|13px|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(0, 0, 0)|true|rgb(243, 243, 243)|true"},{"shot":"light-mate"}]'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color].join(\"|\"); })()","equals":"#dac8ff|rgb(0, 0, 0)"},{"shot":"dark-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"#975a00|rgb(26, 26, 26)|13px|rgb(26, 26, 26)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(26, 26, 26)|true|rgb(151, 90, 0)|true"},{"shot":"light-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.getPropertyValue(\"--mate-bubble-fill\").trim(), s.color].join(\"|\"); })()","equals":"#7548ce|rgb(26, 26, 26)"},{"shot":"dark-mate"}]'
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.thread .prose"},{"expect":"css:.mate-bubble","count":0},{"eval":"getComputedStyle(document.querySelector(\".thread .prose\")).fontSize","equals":"14px"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi","inViewport":true},{"eval":"(() => { const r = document.querySelector(\".mate-bubble\").getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"light-mate"}]'
-yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi","inViewport":true},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble\")).color","equals":"rgb(0, 0, 0)"},{"shot":"dark-mate"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi","inViewport":true},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble\")).color","equals":"rgb(26, 26, 26)"},{"shot":"dark-mate"}]'
 # A missing file is an expected refusal. Its inline explanation must stay readable.
-yv drive agents --allow-errors --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"click":{"role":"button","name":"TEST missing file","exact":true}},{"expect":"css:.mate-bubble .file-link-error[role=alert]","text":"TEST-mate-gone.csv was not found"},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble .file-link-error\")).color","equals":"rgb(0, 0, 0)"},{"shot":"file-error"}]'
+yv drive agents --allow-errors --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"click":{"role":"button","name":"TEST missing file","exact":true}},{"expect":"css:.mate-bubble .file-link-error[role=alert]","text":"TEST-mate-gone.csv was not found"},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble .file-link-error\")).color","equals":"rgb(26, 26, 26)"},{"shot":"file-error"}]'
 ```
 
 ### every-mate-colour-is-readable
 
 Text, links and inline code in mate replies have at least 10:1 contrast over
-the bubble for every preset. Its light fill is tinted from the face’s base
-colour and uses black ink for all three kinds of text.
+the reply bubble with every preset. The user’s bubble is shaded from the
+face’s base colour and its white text has at least 5:1 contrast.
 
 ```sh
 check=$(cat <<'JS'
@@ -496,10 +495,15 @@ check=$(cat <<'JS'
   const ratios = [ratio(luminance(background), luminance(pixel(style.color))),
     ratio(luminance(background), luminance(pixel(link.color))),
     ratio(luminance(composedCode), luminance(pixel(code.color)))];
-  const tint = background.slice(0, 3).every((v, i) => v === Math.round(base[i] + (255 - base[i]) * 2 / 3) && v >= 164);
-  const black = [style.color, link.color, code.color].every(colour => pixel(colour).slice(0, 3).every(v => v === 0));
-  if (Math.min(...ratios) < 10 || !tint || !black || background[3] !== 255 || link.textDecorationLine !== "underline") {
-    throw new Error("Unreadable mate bubble: ratios " + ratios.map(v => v.toFixed(2)).join(", ") + ", fill " + background.join(", ") + ", tint " + tint);
+  const sent = getComputedStyle(document.querySelector(".mate-thread .bubble"));
+  const sentBackground = pixel(sent.backgroundColor);
+  const sentInk = pixel(sent.color);
+  const tint = Array.from({ length: 12 }, (_, power) => 0.9 ** power)
+    .some(strength => base.slice(0, 3).every((v, i) => Math.round(v * strength) === sentBackground[i]));
+  const white = sentInk.slice(0, 3).every(v => v === 255);
+  if (Math.min(...ratios) < 10 || !tint || !white || ratio(luminance(sentInk), luminance(sentBackground)) < 5 ||
+      background[3] !== 255 || sentBackground[3] !== 255 || link.textDecorationLine !== "underline") {
+    throw new Error("Unreadable mate chat: reply ratios " + ratios.map(v => v.toFixed(2)).join(", ") + ", sent fill " + sentBackground.join(", "));
   }
   return ratios.map(v => Number(v.toFixed(2)));
 })()
@@ -522,8 +526,8 @@ Slack-origin badge in `answer-in-the-slack-thread`.
 
 ### matching-custom-colours
 Viewports: both
-The sidebar shows the Grok Bot swatch and the reply uses a light tint of
-the same shade. A custom colour picked from the conversation is used as-is
+The sidebar shows the Grok Bot swatch and the outgoing bubble uses a
+darker shade of it. A custom colour picked from the conversation is used as-is
 and survives reload. Text, inline code and links meet 4.5:1 contrast.
 
 ```sh
@@ -536,10 +540,12 @@ CHECK=$(cat <<'JS'
   const background = getComputedStyle(bubble).backgroundColor;
   const base = document.querySelector(".agent-says .agent-avatar [id$=skin] stop:nth-child(2)").getAttribute("stop-color");
   const rgb = c => c.startsWith("#") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\d+/g).slice(0, 3).map(Number);
-  const expected = base === "#9159fe" ? rgb(base).map(n => Math.round(n + (255 - n) * 2 / 3)) : rgb(base);
+  const sent = getComputedStyle(document.querySelector(".mate-thread .bubble"));
+  const expected = base === "#9159fe" ? [117, 72, 206] : rgb(base);
   const luminance = c => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);
   const bg = luminance(background);
-  return expected.join() === rgb(background).join() && ["p", "a", "code"].every(selector => {
+  return expected.join() === rgb(sent.backgroundColor).join() &&
+    (luminance(sent.color) + 0.05) / (luminance(sent.backgroundColor) + 0.05) >= 5 && ["p", "a", "code"].every(selector => {
     const text = bubble.querySelector(selector);
     if (!text) return false;
     const ink = luminance(getComputedStyle(text).color);
@@ -558,7 +564,7 @@ STEPS=$(jq -nc --argjson drawer "$DRAWER" '$drawer + [
   {shot:"sidebar"},
   {eval:"[...document.querySelectorAll(\".agent-row\")].find(row => row.textContent.includes(\"TEST-Colour chat\")).querySelector(\"[id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\")",equals:"#9159fe"}]')
 yv drive agents --viewport "$vp" --out ".verify/mate-swatches-$vp" --steps "$STEPS"
-yv drive agents --viewport "$vp" --out ".verify/mate-colour-$vp" --steps "[$OPEN,{\"expect\":\"css:.mate-bubble\"},{\"shot\":\"preset\"},$MATCH,{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\\\d+/g).every(n => Number(n) > 145)\",\"equals\":true},{\"click\":\"role:button:Face and colour of TEST-Colour chat\"},{\"fill\":\"label:Custom colour\",\"value\":\"#513e70\"},{\"click\":\"role:button:Apply custom colour\"},{\"expect\":\"css:.mate-bubble\"},$MATCH,{\"shot\":\"custom-picker\"},{\"press\":\"Escape\"},{\"reload\":true},{\"expect\":\"css:.mate-bubble\"},{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor\",\"equals\":\"rgb(81, 62, 112)\"},$MATCH,{\"shot\":\"custom\"}]"
+yv drive agents --viewport "$vp" --out ".verify/mate-colour-$vp" --steps "[$OPEN,{\"expect\":\"css:.mate-bubble\"},{\"shot\":\"preset\"},$MATCH,{\"eval\":\"getComputedStyle(document.querySelector('.mate-thread .bubble')).backgroundColor === 'rgb(117, 72, 206)'\",\"equals\":true},{\"click\":\"role:button:Face and colour of TEST-Colour chat\"},{\"fill\":\"label:Custom colour\",\"value\":\"#513e70\"},{\"click\":\"role:button:Apply custom colour\"},{\"expect\":\"css:.mate-bubble\"},$MATCH,{\"shot\":\"custom-picker\"},{\"press\":\"Escape\"},{\"reload\":true},{\"expect\":\"css:.mate-bubble\"},{\"eval\":\"getComputedStyle(document.querySelector('.mate-thread .bubble')).backgroundColor\",\"equals\":\"rgb(81, 62, 112)\"},$MATCH,{\"shot\":\"custom\"}]"
 done
 ```
 
@@ -573,6 +579,42 @@ for vp in desktop mobile; do
   STEPS='[{"click":"role:button:Edit: TEST-Colour form"},{"fill":"label:Custom colour","value":"#526955"},{"click":"role:button:Save mate"},{"click":"role:button:Face and colour of TEST-Colour form"},{"expect":"label:Custom colour","value":"#526955"},{"click":"role:button:Colour: teal"},{"expect":"label:Custom colour","value":"#00bca6"},{"shot":"edit-colour"}]'
   yv drive agents --viewport "$vp" --steps "$STEPS"
 done
+```
+
+### mate-chat-keeps-coding-details-in-activity
+Viewports: both
+A mate chat puts the mate's accent on sent messages. Replies and approval
+cards stay in the conversation, and tool details open on demand.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Focused chat","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save focused=agent.id
+yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[edit] TEST-update the rollout"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv drive agents --out .verify/mate-focus --steps '[
+  {"click":"css:.agent-card[aria-label=\"TEST-Focused chat\"] .agent-message"},
+  {"expect": "css:.mate-bubble", "text":"Edited src/lib.rs."},
+  {"shot":"conversation"},
+  {"eval":"getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color","equals":"rgb(255, 255, 255)"},
+  {"expect":"css:.tool-row","count":0},
+  {"expect":"css:.diff","count":0},
+  {"click":"role:button:Activity"},
+  {"expect":"css:.diff"},
+  {"shot":"activity"}]'
+yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[chart] TEST-show the rollout chart"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[cmd] TEST-approve the rollout"}' --wait '{"op":"event","event":{"type":"approval_request"}}'
+# The fake chart probes the sandbox. Expect exactly its two CSP messages.
+yv drive agents --allow-errors --out .verify/mate-focus-cards --steps '[
+  {"click":"css:.agent-card[aria-label=\"TEST-Focused chat\"] .agent-message"},
+  {"expect":"css:.widget-frame"},
+  {"expect":"role:button:Allow once"},
+  {"expect":"css:.tool-row","count":0},
+  {"shot":"cards"},
+  {"click":{"css":".mate-activity button","hasText":"Activity","nth":1}},
+  {"expect":"css:.tool-row"},
+  {"expect":"css:.widget-frame"}]'
+jq -e '(.runs | length) == 2 and all(.runs[];
+  (.consoleErrors | length) == 2 and
+  (.consoleErrors | all(contains("https://example.com/") and contains("Content Security Policy"))) and
+  (.pageErrors + .failedApi + .httpFailures | length) == 0)' .verify/mate-focus-cards/drive.json
 ```
 
 ## Gotchas

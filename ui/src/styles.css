@@ -1555,11 +1555,13 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .agent-suggestions .btn-quiet:hover:not(:disabled) { color: var(--ink); background: var(--side); }
 .agent-suggestions .btn-quiet span:first-child { flex: 1 1 0; }
 .agent-says { display: flex; align-items: center; gap: 8px; margin: 4px 0 -4px; font-size: 13px; }
-/* Shade the mate's accent so white text stays readable even on amber. */
 .mate-thread { gap: 10px; }
+.mate-activity > .work-toggle { min-height: 32px; }
 .mate-thread .agent-says { margin: 2px 0 -4px; font-size: 12px; }
-.mate-thread .bubble { padding: 8px 12px; font-size: 13px; line-height: 1.5; }
-.mate-bubble { align-self: flex-start; min-width: 0; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; color: var(--mate-bubble-ink); background-color: var(--mate-bubble-fill); }
+.mate-thread .bubble { padding: 8px 12px; font-size: 13px; line-height: 1.5; color: var(--mate-bubble-ink); background: var(--mate-bubble-fill); border-end-end-radius: 5px; }
+.mate-thread .bubble :is(.bubble-toggle, .bubble-quote) { color: inherit; }
+.mate-thread .bubble-toggle:hover { background: transparent; text-decoration: underline; }
+.mate-bubble { align-self: flex-start; min-width: 0; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; color: var(--ink); background-color: var(--fill); }
 .mate-bubble .prose { gap: 6px; font-size: 13px; line-height: 1.5; }
 .mate-bubble .prose h3 { font-size: 13px; }
 .mate-bubble .prose code { background: transparent; outline: 1px solid currentColor; outline-offset: -1px; font-size: 12px; }

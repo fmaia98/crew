@@ -65,18 +65,18 @@ enum ThreadRow: Identifiable {
         for row in rows {
             switch row {
             case .tools(_, let nodes):
-                for node in nodes {
-                    if node.succeeded {
-                        activity.append(.tool(node))
-                    } else {
-                        flush()
-                        result.append(.tools(key: node.id, nodes: [node]))
-                    }
-                }
-            case .item(.reasoning(let key, _, let text, false)):
+                activity.append(contentsOf: nodes.map(ThreadActivity.tool))
+            case .item(.reasoning(let key, _, let text, _)):
                 activity.append(.thought(key: key, text: text))
-            default:
+            case .item(.diff(let key, let files)):
+                activity.append(.diff(key: key, files: files))
+            case .item(.turn(_, _, _, let status)):
                 flush()
+                if status == "failed" || status == "interrupted" { result.append(row) }
+            case .item(.user):
+                flush()
+                result.append(row)
+            default:
                 result.append(row)
             }
         }
@@ -89,17 +89,18 @@ struct ToolNode: Identifiable {
     let tool: ToolItem
     let children: [ToolNode]
     var id: String { tool.key }
-    var succeeded: Bool { tool.state == .ok && children.allSatisfy(\.succeeded) }
+    var failed: Bool { tool.state == .failed || children.contains(where: \.failed) }
 }
 
 enum ThreadActivity: Identifiable {
     case tool(ToolNode)
     case thought(key: String, text: String)
+    case diff(key: String, files: [ChangedFile])
 
     var id: String {
         switch self {
         case .tool(let node): node.id
-        case .thought(let key, _): key
+        case .thought(let key, _), .diff(let key, _): key
         }
     }
 }
@@ -110,6 +111,7 @@ struct UserBubble: View {
     let text: String
     let attachments: [Attachment]
     let steered: Bool
+    var paint: MatePaint?
     let openAttachment: (Attachment) -> Void
 
     var body: some View {
@@ -120,15 +122,15 @@ struct UserBubble: View {
                     FlowChips(attachments: attachments, open: openAttachment)
                 }
                 if !text.isEmpty {
-                    Text(Markdown.inline(text))
+                    Text(MarkdownView.inline(text, ink: paint?.ink))
                         .font(.body)
-                        .foregroundStyle(.primary)
-                        .tint(.primary)
+                        .foregroundStyle(paint?.ink ?? .primary)
+                        .tint(paint?.ink ?? .primary)
                         .textSelection(.enabled)
                         .accessibilityLabel("You: \(text)")
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
-                        .background(Color.yardBubble, in: .rect(cornerRadius: 22, style: .continuous))
+                        .background(paint?.fill ?? .yardBubble, in: .rect(cornerRadius: paint == nil ? 22 : 20, style: .continuous))
                 }
                 if steered {
                     Label("Sent while it worked", systemImage: "arrow.turn.down.right")
@@ -170,17 +172,19 @@ struct FlowChips: View {
 struct AssistantText: View {
     let text: String
     let streaming: Bool
-    var matePaint: MatePaint?
+    var mate = false
     @State private var expanded = false
 
     var body: some View {
-        if let matePaint {
-            content
-                .foregroundStyle(matePaint.ink)
-                .tint(matePaint.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(matePaint.fill, in: .rect(cornerRadius: 16))
+        if mate {
+            HStack(alignment: .top, spacing: 0) {
+                content
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.yardBubble, in: .rect(cornerRadius: 18, style: .continuous))
+                Spacer(minLength: 36)
+            }
         } else {
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -190,9 +194,9 @@ struct AssistantText: View {
         VStack(alignment: .leading, spacing: 6) {
             if let preview {
                 if expanded {
-                    MarkdownView(text: text, ink: matePaint?.ink)
+                    MarkdownView(text: text, ink: .primary)
                 } else {
-                    Text(MarkdownView.inline(preview, ink: matePaint?.ink))
+                    Text(MarkdownView.inline(preview, ink: .primary))
                         .lineLimit(4)
                 }
                 Button {
@@ -204,7 +208,7 @@ struct AssistantText: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                MarkdownView(text: text, ink: matePaint?.ink)
+                MarkdownView(text: text, ink: mate ? .primary : nil)
             }
             if streaming {
                 StreamingCaret().padding(.top, 4)
@@ -213,7 +217,7 @@ struct AssistantText: View {
     }
 
     private var preview: String? {
-        guard matePaint != nil, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
+        guard mate, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
         let opening = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let paragraph = opening.range(of: "\n\n").map { opening[..<$0.lowerBound] } ?? opening[...]
         if paragraph.count <= 300 { return String(paragraph) + " …" }
@@ -282,8 +286,8 @@ struct ThreadActivityView: View {
     @State private var expanded = false
 
     private var label: String {
-        let steps = entries.count(where: { if case .tool = $0 { return true }; return false })
-        return steps == 0 ? "Thought" : steps == 1 ? "1 step" : "\(steps) steps"
+        let failed = entries.contains { if case .tool(let node) = $0 { return node.failed }; return false }
+        return failed ? "Activity · Failed step" : "Activity"
     }
 
     var body: some View {
@@ -292,6 +296,7 @@ struct ThreadActivityView: View {
                 ForEach(entries) { entry in
                     switch entry {
                     case .tool(let node): ToolRowView(node: node, depth: 0)
+                    case .diff(_, let files): DiffCard(files: files)
                     case .thought(_, let text):
                         Text(Markdown.inline(text))
                             .font(.footnote)

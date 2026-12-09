@@ -44,19 +44,21 @@ final class AgentsAutomationsTests: XCTestCase {
         XCTAssertEqual(Schedule(["kind": "manual"]), .manual)
     }
 
-    func testMatePaintKeepsTheFillAndSelectsReadableInk() {
+    func testMatePaintShadesTheAccentForWhiteInk() {
         let amber = MatePaint("amber")
         XCTAssertEqual(MatePaint.hex(amber.avatarTint), "#ff9800")
-        XCTAssertEqual(MatePaint.hex(amber.fill), "#ffddaa")
-        XCTAssertEqual(MatePaint.hex(amber.ink), "#000000")
+        XCTAssertEqual(MatePaint.hex(amber.fill), "#975a00")
+        XCTAssertEqual(MatePaint.hex(amber.ink), "#ffffff")
 
         let darker = MatePaint("#757575")
-        XCTAssertEqual(MatePaint.hex(darker.fill), "#757575")
+        XCTAssertEqual(MatePaint.hex(darker.accent), "#757575")
+        XCTAssertEqual(MatePaint.hex(darker.fill), "#696969")
         XCTAssertEqual(MatePaint.hex(darker.ink), "#ffffff")
 
         let lighter = MatePaint("#767676")
-        XCTAssertEqual(MatePaint.hex(lighter.fill), "#767676")
-        XCTAssertEqual(MatePaint.hex(lighter.ink), "#000000")
+        XCTAssertEqual(MatePaint.hex(lighter.accent), "#767676")
+        XCTAssertEqual(MatePaint.hex(lighter.fill), "#6a6a6a")
+        XCTAssertEqual(MatePaint.hex(lighter.ink), "#ffffff")
     }
 
     func testAgentDecodesWhatTheFormEdits() throws {

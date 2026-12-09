@@ -60,21 +60,26 @@ struct MatePaint {
         let baseBlue = Double(rgb & 255)
         let accent = Color(red: baseRed / 255, green: baseGreen / 255, blue: baseBlue / 255)
         self.accent = accent
-        // Use the same light tint for preset bubbles as ui/src/faces.ts.
-        func bubbleChannel(_ value: Double) -> Double {
-            (custom == nil ? (value + (255 - value) * 2 / 3).rounded() : value) / 255
-        }
-        let red = bubbleChannel(baseRed)
-        let green = bubbleChannel(baseGreen)
-        let blue = bubbleChannel(baseBlue)
-        fill = Color(red: red, green: green, blue: blue)
         // On very dark custom colours, leave some light in the face's shading.
-        avatarTint = custom == nil ? accent : Color(red: max(red, 0.16), green: max(green, 0.16), blue: max(blue, 0.16))
+        avatarTint = custom == nil ? accent : Color(
+            red: max(baseRed / 255, 0.16), green: max(baseGreen / 255, 0.16), blue: max(baseBlue / 255, 0.16)
+        )
         func linear(_ value: Double) -> Double {
             value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
-        let lum = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-        ink = (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? .black : .white
+        var strength = 1.0
+        var red = baseRed / 255
+        var green = baseGreen / 255
+        var blue = baseBlue / 255
+        // Match the outgoing bubble shades in ui/src/faces.ts.
+        while 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue) > 0.16 {
+            strength *= 0.9
+            red = (baseRed * strength).rounded() / 255
+            green = (baseGreen * strength).rounded() / 255
+            blue = (baseBlue * strength).rounded() / 255
+        }
+        fill = Color(red: red, green: green, blue: blue)
+        ink = .white
     }
 
     static func hex(_ color: Color) -> String? {

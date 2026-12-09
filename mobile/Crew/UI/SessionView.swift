@@ -69,22 +69,23 @@ struct SessionView: View {
 
     var body: some View {
         let items = yard.items(id)
-        let matePaint = session.flatMap { yard.agentOf($0) }.map { MatePaint($0.color) }
+        let mate = session.flatMap { yard.agentOf($0) }
+        let matePaint = mate.map { MatePaint($0.color) }
         let rows = ThreadRow.build(items, compactWork: matePaint != nil)
         let cue = VoiceRules.cue(items)
         let running = session?.status == .running || session?.status == .queued
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                if let session { SessionHeader(session: session, yard: yard) }
+                if let session, mate == nil { SessionHeader(session: session, yard: yard) }
                 if !yard.loaded(id) {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 }
                 ForEach(rows) { row in
                     rowView(row, matePaint: matePaint)
                 }
-                if running, !streamingLast(items) {
-                    WorkingIndicator(since: turnStart(items))
+                if running, !streamingLast(items, mate: mate != nil) {
+                    WorkingIndicator(since: mate == nil ? turnStart(items) : nil)
                         .padding(.top, 2)
                 }
                 if session?.status == .queued, let reason = queuedReason(items) {
@@ -150,7 +151,7 @@ struct SessionView: View {
                 }
                 Composer(
                     text: draft, uploads: $uploads,
-                    placeholder: placeholder,
+                    placeholder: placeholder(mateName: mate?.name),
                     running: running,
                     skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
                     onSend: send,
@@ -222,10 +223,10 @@ struct SessionView: View {
         }
     }
 
-    private var placeholder: String {
+    private func placeholder(mateName: String?) -> String {
         guard let session else { return "Reply" }
         if session.status == .running { return session.engine.canSteer ? "Steer the agent" : "Queue a message" }
-        return "Reply to \(session.engine.name)"
+        return "Reply to \(mateName ?? session.engine.name)"
     }
 
     @ViewBuilder
@@ -238,9 +239,9 @@ struct SessionView: View {
         case .item(let item):
             switch item {
             case .user(_, let text, let attachments, let steered):
-                UserBubble(text: text, attachments: attachments, steered: steered, openAttachment: openAttachment)
+                UserBubble(text: text, attachments: attachments, steered: steered, paint: matePaint, openAttachment: openAttachment)
             case .assistant(_, _, let text, let streaming):
-                AssistantText(text: text, streaming: streaming, matePaint: matePaint)
+                AssistantText(text: text, streaming: streaming, mate: matePaint != nil)
             case .reasoning(_, _, let text, let streaming):
                 ReasoningView(text: text, streaming: streaming)
             case .turn(_, let start, let end, let status):
@@ -263,9 +264,9 @@ struct SessionView: View {
         }
     }
 
-    private func streamingLast(_ items: [Item]) -> Bool {
+    private func streamingLast(_ items: [Item], mate: Bool) -> Bool {
         if case .assistant(_, _, _, true)? = items.last { return true }
-        if case .reasoning(_, _, _, true)? = items.last { return true }
+        if !mate, case .reasoning(_, _, _, true)? = items.last { return true }
         if case .approval(let a)? = items.last, a.decision == nil { return true }
         return false
     }

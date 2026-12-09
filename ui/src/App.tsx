@@ -3,7 +3,7 @@ import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect,
 import { createPortal } from "react-dom";
 import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
-import type { AccountEntry, Agent, AgentColor, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
+import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
 import { NewSlackDm, SlackConversationPage } from "./SlackPage";
@@ -3658,7 +3658,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const voice = useMemo(() => ({ scope: meta.id, cue, approval }), [meta.id, cue, approval]);
 
   const running = meta.status === "running" || meta.status === "needs_approval";
-  const rows = useMemo(() => layout(items, running), [items, running]);
   const handoffs = useMemo(() => handoffLinks(items, meta, state.sessions), [items, meta, state.sessions]);
   const lastItem = items[items.length - 1];
   const working = meta.status === "running" && !(lastItem?.kind === "assistant" && lastItem.streaming);
@@ -3679,6 +3678,9 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
   const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
+  const mate = !!agent;
+  const rows = useMemo(() => layout(items, running, mate), [items, running, mate]);
+  const paint = agent && matePaint(agent.color);
   // A conversation an agent left behind when it moved: read, not answered.
   const sharedDm = agent?.chat === meta.id && state.slack?.agentApps?.[agent.id]?.ownerDmSync;
   // Its Slack DM is this conversation: seen here, it is read in his Slack too.
@@ -3851,7 +3853,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
       asker={ENGINE_NAME[meta.engine]}
       agents={state.agents}
       names={slackNames}
-      bubble={agent?.color}
+      mate={mate}
     />
     )}
     </Fragment>
@@ -3952,7 +3954,8 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
             lastTop.current = el.scrollTop;
           }}
         >
-          <div className={agent ? "column mate-thread" : "column"}>
+          <div className={mate ? "column mate-thread" : "column"}
+            style={paint ? { "--mate-bubble-fill": paint.fill, "--mate-bubble-ink": paint.ink } as CSSProperties : undefined}>
             {place && agent && !embedded && (
             <div className="note agent-earlier">
               {place.name}
@@ -3976,7 +3979,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
                 {online && <button className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>Cancel resume</button>}
               </div>
             )}
-            {working && <Working since={turnStart} />}
+            {working && <Working since={mate ? null : turnStart} />}
             {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
             {/* The turn is over but subagents it started still work (yardd's
                 `background`): said here, not only on the sidebar row. */}
@@ -4344,10 +4347,24 @@ function Working({ since, label = "Working" }: { since: number | null; label?: s
 function RowView({ row, render, widget }: { row: Row; render(item: Item): ReactNode; widget?(tool: ToolItem): ReactNode }) {
   if (row.type === "item") return <>{render(row.item)}</>;
   if (row.type === "artifacts") return null;
+  if (row.type === "activity") return <MateActivity row={row} render={render} />;
   if (row.type === "work") return <WorkGroup entries={row.entries} live={row.live} />;
   if (row.type === "widget") return <>{widget?.(row.tool) ?? null}</>;
   if (row.type === "stopped") return <div className="stopped-mark muted">{row.ms != null ? `Stopped after ${duration(row.ms)}` : "Stopped"}</div>;
   return <TurnFold row={row} render={render} />;
+}
+
+function MateActivity({ row, render }: { row: Extract<Row, { type: "activity" }>; render(item: Item): ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="work mate-activity">
+      <button className="work-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Activity{row.failed && <span> · Failed step</span>}
+        <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
+      </button>
+      {open && <div className="fold-body">{row.entries.map(render)}</div>}
+    </div>
+  );
 }
 
 /** A finished turn's work, folded above its answer. */
@@ -4756,8 +4773,7 @@ function ItemView(props: {
   agents: Agent[];
   /** Slack members by id: a mention in an answer or a notice reads as the person. */
   names?: Record<string, string>;
-  /** A mate's conversation: its answers are chat bubbles in its colour. */
-  bubble?: AgentColor;
+  mate?: boolean;
 }) {
   const { item, onDecide } = props;
   switch (item.kind) {
@@ -4804,10 +4820,9 @@ function ItemView(props: {
         </div>
       );
     case "assistant":
-      if (props.bubble) {
-        const { fill, ink } = matePaint(props.bubble);
+      if (props.mate) {
         return (
-          <div className="mate-bubble" style={{ "--mate-bubble-fill": fill, "--mate-bubble-ink": ink } as CSSProperties}>
+          <div className="mate-bubble">
             <Markdown text={item.text} quotable names={props.names} />
           </div>
         );
