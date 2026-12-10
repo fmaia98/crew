@@ -65,67 +65,6 @@ struct AgentAvatar: View {
     }
 }
 
-struct AgentRow: View {
-    let agent: AgentInfo
-    let status: AgentStatus
-    let chat: SessionMeta?
-    var showKind = false
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            AgentAvatar(agent: agent, size: 38)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(agent.name).font(.body.weight(.semibold)).lineLimit(1)
-                    if chat?.pinned == true {
-                        Image(systemName: "pin.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Pinned")
-                    }
-                    if agent.host != "local" {
-                        Image(systemName: "cloud").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    if let chat {
-                        Text(shortAge(chat.updated)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                }
-                HStack(spacing: 6) {
-                    if showKind { FeedKindLabel("Agent") }
-                    AgentStatusLine(status: status)
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct AgentStatusLine: View {
-    let status: AgentStatus
-
-    var body: some View {
-        HStack(spacing: 6) {
-            mark
-            Text(status.text).lineLimit(1)
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    @ViewBuilder private var mark: some View {
-        switch status.tone {
-        case .live: PulsingDot(color: .yardInfo)
-        case .approval, .needsYou: Image(systemName: "hand.raised.fill").foregroundStyle(Color.yardWarn)
-        case .bad: Image(systemName: "exclamationmark.circle").foregroundStyle(Color.yardBad)
-        case .offline: Image(systemName: "wifi.slash")
-        case .ok: Image(systemName: "checkmark.circle")
-        case .quiet: Image(systemName: "circle.dashed")
-        }
-    }
-}
-
 /// An agent with no conversation yet: its first message starts one.
 struct AgentStartView: View {
     let yard: Yard

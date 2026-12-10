@@ -44,11 +44,19 @@ final class AgentsAutomationsTests: XCTestCase {
         XCTAssertEqual(Schedule(["kind": "manual"]), .manual)
     }
 
-    func testMatePaintShadesTheAccentForWhiteInk() {
+    func testMatePaintUsesTheSwatchBubblesForWhiteInk() {
         let amber = MatePaint("amber")
-        XCTAssertEqual(MatePaint.hex(amber.avatarTint), "#ff9800")
-        XCTAssertEqual(MatePaint.hex(amber.fill), "#975a00")
+        XCTAssertEqual(MatePaint.hex(amber.avatarTint), "#ff9800", "the avatar keeps the exact colour")
+        XCTAssertEqual(MatePaint.hex(amber.fill), "#c27400", "the bubble is the swatches board's amber")
         XCTAssertEqual(MatePaint.hex(amber.ink), "#ffffff")
+
+        // Blue, rose and violet already carry white text; the rest are deepened.
+        let bubbles = ["blue": "#1084fe", "rose": "#ff309b", "violet": "#9159fe", "green": "#009b58",
+                       "amber": "#c27400", "teal": "#009684", "orange": "#e35c00", "slate": "#868686"]
+        for (name, hex) in bubbles {
+            XCTAssertEqual(MatePaint.hex(MatePaint(name).fill), hex, name)
+            XCTAssertEqual(MatePaint.hex(MatePaint(name).accent), MatePaint.hex(MatePaint(name).avatarTint), name)
+        }
 
         let darker = MatePaint("#757575")
         XCTAssertEqual(MatePaint.hex(darker.accent), "#757575")

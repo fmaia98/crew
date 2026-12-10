@@ -27,8 +27,14 @@ struct BugReportButton: View {
         }
     }
 
-    private func screenshot() -> UIImage? {
-        guard let window = anchor?.window, !window.bounds.isEmpty else { return nil }
+    private func screenshot() -> UIImage? { anchor?.windowScreenshot }
+}
+
+extension UIView {
+    /// What the owner sees right now, for a report sent from a menu rather than
+    /// the toolbar button (the home's header has no bar to hold one).
+    var windowScreenshot: UIImage? {
+        guard let window, !window.bounds.isEmpty else { return nil }
         let format = UIGraphicsImageRendererFormat()
         format.opaque = true
         format.preferredRange = .standard
@@ -49,13 +55,13 @@ struct ReportWindowAnchor: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Context) {}
 }
 
-private struct ReportDraft: Identifiable {
+struct ReportDraft: Identifiable {
     let id = UUID()
     let page: String
     let screenshot: UIImage?
 }
 
-private struct BugReportView: View {
+struct BugReportView: View {
     let yard: Yard
     let draft: ReportDraft
     let onSent: () -> Void

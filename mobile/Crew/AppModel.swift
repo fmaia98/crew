@@ -31,7 +31,6 @@ final class AppModel {
     var slackPath: [SlackRoute] = []
     /// Text the next Slack reply box opens with (the demo's screenshots).
     var slackDraft: String?
-    var feedFilter = FeedFilter.all
     var showAutomations = false
     var showSlackCompose = false
     /// The agent form: an agent's id, or `new`.
@@ -89,7 +88,6 @@ final class AppModel {
         yard?.stop()
         voice.turnOff()
         selection = nil
-        feedFilter = .all
         showAutomations = false
         let yard = Yard(host: url, transport: WebSocketTransport(host: url))
         yard.deviceName = UIDevice.current.name
@@ -130,7 +128,6 @@ final class AppModel {
         yard?.stop()
         yard = nil
         selection = nil
-        feedFilter = .all
         showAutomations = false
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
@@ -139,7 +136,6 @@ final class AppModel {
         voice.turnOff()
         yard?.stop()
         selection = nil
-        feedFilter = .all
         showAutomations = false
         let transport = DemoTransport()
         let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: transport, demo: true)
@@ -163,10 +159,9 @@ final class AppModel {
                 if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
             }
         }
-        // `agents`, `automations`; `agent-edit:<id>`, `automation-edit:<id>`, `agent-start:<id>`.
-        if let filter = FeedFilter(rawValue: screen) { feedFilter = filter }
+        // `home`, `agents` (the same mates home), `automations`; `agent-edit:<id>`,
+        // `automation-edit:<id>`, `agent-start:<id>`.
         let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-        if screen.hasPrefix("agent") { feedFilter = .agents }
         if screen.hasPrefix("automation") { showAutomations = true }
         // Forms read the record when they open: once the snapshot is in.
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }

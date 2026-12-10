@@ -67,7 +67,7 @@ struct MainView: View {
             if app.showAutomations {
                 AutomationsView(yard: yard)
             } else {
-                HomeFeedView(yard: yard)
+                MatesHomeView(yard: yard)
             }
         } detail: {
             detail

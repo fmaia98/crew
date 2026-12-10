@@ -43,6 +43,11 @@ final class HomeFeedUITests: XCTestCase {
         app.launchArguments = ["-demo", "-screen", "home"]
         app.launch()
 
+        // Sessions live under the bar's Sessions tab now.
+        let sessions = app.buttons["Sessions"]
+        XCTAssertTrue(sessions.waitForExistence(timeout: 15))
+        sessions.tap()
+
         let turn = app.descendants(matching: .any)["session-row-d1"].firstMatch
         let background = app.descendants(matching: .any)["session-row-d4"].firstMatch
         XCTAssertTrue(turn.waitForExistence(timeout: 15))
@@ -58,21 +63,39 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
-    func testAllPillHasRoomAtTheStartOfTheScroller() {
+    func testHomePutsMatesFirstAndTheBarSwitchesToSessions() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "home"]
         app.launch()
 
-        let all = app.buttons["All"]
-        XCTAssertTrue(all.waitForExistence(timeout: 15))
-        let scroller = app.scrollViews["home-feed-filters"]
-        XCTAssertTrue(scroller.exists)
-        XCTAssertGreaterThanOrEqual(all.frame.minX - scroller.frame.minX, 8)
-        XCTAssertEqual(scroller.frame.minX, app.frame.minX, accuracy: 2)
-        XCTAssertEqual(scroller.frame.maxX, app.frame.maxX, accuracy: 2)
-        all.tap()
-        XCTAssertFalse(app.buttons["Slack"].exists)
-        XCTAssertFalse(app.descendants(matching: .any)["slack-row-C01"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Mates"].waitForExistence(timeout: 15))
+        let mate = app.descendants(matching: .any).matching(identifier: "mate-row-reviewer").firstMatch
+        XCTAssertTrue(mate.waitForExistence(timeout: 15), "the home lists mates, not sessions")
+        XCTAssertFalse(app.descendants(matching: .any)["session-row-d1"].firstMatch.exists)
+
+        let bar = app.buttons["Mates"]
+        let sessions = app.buttons["Sessions"]
+        let automations = app.buttons["Automations"]
+        XCTAssertTrue(bar.exists && sessions.exists && automations.exists)
+        XCTAssertTrue(app.buttons["Search"].exists)
+        // The bar floats over the list, 16 pt from the screen edge, with the
+        // search button's own circle on the other side of it.
+        XCTAssertEqual(bar.frame.midY, sessions.frame.midY, accuracy: 1)
+        XCTAssertEqual(app.frame.maxX - app.buttons["Search"].frame.maxX, 16, accuracy: 2)
+        XCTAssertTrue(mate.label.contains("Needs you"), "the Reviewer asks to merge: \(mate.label)")
+
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Mates home on iPhone"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        sessions.tap()
+        XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["session-row-d1"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(mate.exists)
+
+        bar.tap()
+        XCTAssertTrue(mate.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -117,14 +140,15 @@ final class HomeFeedUITests: XCTestCase {
         let back = conversation.buttons["BackButton"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()
-        XCTAssertTrue(app.searchFields.firstMatch.exists || app.buttons["Search"].exists)
+        XCTAssertTrue(app.staticTexts["Mates"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Search"].exists)
 
         let compose = app.buttons["compose-menu"]
         XCTAssertTrue(compose.waitForExistence(timeout: 5))
         compose.tap()
         XCTAssertTrue(app.buttons["new-session"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Message in Slack"].exists)
-        XCTAssertTrue(app.buttons["new-agent"].exists)
+        XCTAssertTrue(app.buttons["Report a bug"].exists)
 
         app.buttons["new-session"].tap()
         XCTAssertTrue(app.navigationBars["New session"].waitForExistence(timeout: 5))

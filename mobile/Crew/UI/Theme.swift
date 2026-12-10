@@ -51,6 +51,14 @@ struct MatePaint {
     let ink: Color
     let avatarTint: Color
 
+    /// The bubble shades that carry white text, from the owner's swatches
+    /// (swatches-board.html): blue, rose and violet stay as they are; green, amber,
+    /// teal, orange and slate are deepened. Avatars keep the exact colour.
+    private static let bubbles: [String: UInt32] = [
+        "blue": 0x1084fe, "rose": 0xff309b, "violet": 0x9159fe, "green": 0x009b58,
+        "amber": 0xc27400, "teal": 0x009684, "orange": 0xe35c00, "slate": 0x868686
+    ]
+
     init(_ name: String) {
         let raw = name.dropFirst()
         let custom = name.hasPrefix("#") && raw.count == 6 ? UInt32(raw, radix: 16) : nil
@@ -64,6 +72,13 @@ struct MatePaint {
         avatarTint = custom == nil ? accent : Color(
             red: max(baseRed / 255, 0.16), green: max(baseGreen / 255, 0.16), blue: max(baseBlue / 255, 0.16)
         )
+        // A preset has its own bubble shade; a custom colour is deepened until
+        // white text reads on it.
+        if custom == nil, let bubble = Self.bubbles[name] {
+            fill = Color(red: Double((bubble >> 16) & 255) / 255, green: Double((bubble >> 8) & 255) / 255, blue: Double(bubble & 255) / 255)
+            ink = .white
+            return
+        }
         func linear(_ value: Double) -> Double {
             value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
