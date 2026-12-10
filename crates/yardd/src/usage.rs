@@ -144,9 +144,73 @@ pub fn grok_from_billing(answer: &Value) -> Option<Value> {
     Some(json!({ "windows": { key: { "utilization": percent / 100.0, "resetsAt": end, "label": label } } }))
 }
 
+/// Antigravity's quota from `agy usage --json`, the CLI's own report (agy
+/// 1.5.22 and later; no turn): per model group ("Gemini Models", "Claude and
+/// GPT models") a 5-hour and a weekly bucket, each as the fraction left and
+/// when it refills. A bucket not touched yet has no reset time (or the Unix
+/// epoch). None unless the report succeeded with at least one figure: a
+/// signed-out CLI answers without one, and a guess is never shown.
+pub fn antigravity_from_usage(answer: &Value) -> Option<Value> {
+    if answer["status"] != "SUCCESS" {
+        return None;
+    }
+    let mut windows = serde_json::Map::new();
+    for group in answer["command"]["data"]["groups"].as_array()? {
+        let name = group["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Antigravity");
+        // "Gemini Models" reads "Gemini" beside "5-hour".
+        let name = name.strip_suffix(" models").or_else(|| name.strip_suffix(" Models")).unwrap_or(name);
+        for bucket in group["buckets"].as_array().into_iter().flatten() {
+            let (Some(id), Some(left)) = (bucket["id"].as_str(), bucket["remaining_fraction"].as_f64().filter(|f| f.is_finite())) else { continue };
+            let window = match bucket["window"].as_str() {
+                Some("5h") => "5-hour",
+                Some("weekly") => "Week",
+                _ => bucket["name"].as_str().unwrap_or("Quota"),
+            };
+            let resets = bucket["reset_time"].as_str().and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).map(|t| t.timestamp()).filter(|t| *t > 0);
+            windows.insert(
+                id.to_string(),
+                json!({ "utilization": (1.0 - left).clamp(0.0, 1.0), "resetsAt": resets, "label": format!("{window} · {name}"), "order": windows.len() }),
+            );
+        }
+    }
+    (!windows.is_empty()).then(|| json!({ "windows": windows }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What agy 1.5.28 printed for a Google AI Ultra account on 2026-12-10,
+    /// descriptions trimmed and the last bucket made a used one whose reset
+    /// time is the epoch.
+    const AGY_USAGE: &str = r#"{"conversation_id":"","status":"SUCCESS","response":"…","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"total_tokens":0},"command":{"name":"usage","data":{"description":"…","groups":[{"name":"Gemini Models","description":"…","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.9974921345710754,"reset_time":"2026-12-17T13:22:11Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.9899688363075256,"reset_time":"2026-12-10T18:22:11Z"}]},{"name":"Claude and GPT models","description":"…","buckets":[{"id":"3p-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":1},{"id":"3p-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.4,"reset_time":"1970-01-01T00:00:00Z"}]}]}}}"#;
+
+    #[test]
+    fn antigravity_usage_reads_every_bucket_of_every_group() {
+        let usage = antigravity_from_usage(&serde_json::from_str(AGY_USAGE).unwrap()).unwrap();
+        let w = &usage["windows"];
+        assert_eq!(w.as_object().unwrap().len(), 4);
+        assert_eq!(w["gemini-5h"]["label"], "5-hour · Gemini");
+        assert_eq!(w["gemini-weekly"]["label"], "Week · Gemini");
+        assert_eq!(w["3p-5h"]["label"], "5-hour · Claude and GPT");
+        assert!((w["gemini-5h"]["utilization"].as_f64().unwrap() - 0.0100311636924744).abs() < 1e-9);
+        assert_eq!(w["gemini-5h"]["resetsAt"], 1_796_926_931);
+        assert_eq!(w["3p-weekly"]["utilization"], 0.0);
+        // Not started yet: no reset time, never the epoch.
+        assert_eq!(w["3p-weekly"]["resetsAt"], Value::Null);
+        assert_eq!(w["3p-5h"]["resetsAt"], Value::Null);
+        // The CLI's order, groups first: the UI lists them so.
+        let order: Vec<_> = ["gemini-weekly", "gemini-5h", "3p-weekly", "3p-5h"].iter().map(|k| w[k]["order"].as_u64().unwrap()).collect();
+        assert_eq!(order, [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn antigravity_usage_without_figures_is_none() {
+        // Signed out, an older agy, or an answer with no fraction: nothing is shown.
+        assert_eq!(antigravity_from_usage(&json!({ "status": "ERROR", "response": "Please sign in" })), None);
+        assert_eq!(antigravity_from_usage(&json!({ "status": "SUCCESS", "command": { "name": "usage", "data": { "groups": [{ "name": "Gemini Models", "buckets": [{ "id": "gemini-5h", "window": "5h" }] }] } } })), None);
+        assert_eq!(antigravity_from_usage(&json!({})), None);
+    }
 
     #[test]
     fn a_turn_keeps_the_windows_it_did_not_mention() {

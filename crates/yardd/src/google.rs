@@ -160,6 +160,57 @@ pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
     }
 }
 
+/// Read Antigravity's limits with `agy usage --json`, the CLI's own report
+/// (its `/usage`): no turn, and the CLI does the asking, as for every other
+/// engine. It takes no profile flags, so it reads only the default sign-in:
+/// an added account has no source for its limits.
+pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
+    if account != crate::accounts::DEFAULT {
+        bail!("Antigravity reports its limits only for its default sign-in");
+    }
+    let mut cmd = tokio::process::Command::new("agy");
+    cmd.args(["usage", "--json"]).env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
+    for var in crate::acp::AGY_CLEARED {
+        cmd.env_remove(var);
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        cmd.current_dir(home);
+    }
+    cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).kill_on_drop(true);
+    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output())
+        .await
+        .map_err(|_| anyhow::anyhow!("Antigravity did not report its limits within 30 s"))?
+        .context("could not start agy: is Antigravity installed here?")?;
+    let answer: Value = serde_json::from_slice(&out.stdout).map_err(|_| anyhow::anyhow!("agy printed no usage report: Antigravity 1.5.22 or newer reports its limits"))?;
+    let usage = crate::usage::antigravity_from_usage(&answer).with_context(|| match answer["response"].as_str().map(str::trim).filter(|r| !r.is_empty()) {
+        Some(why) => format!("Antigravity reported no limits: {why}"),
+        None => "Antigravity reported no limits".to_string(),
+    })?;
+    app.set_usage("antigravity", crate::accounts::DEFAULT, usage);
+    Ok(())
+}
+
+/// Antigravity's limits at start and every few minutes, like Grok's. Not
+/// installed or not signed in is normal here and says nothing.
+pub async fn run_usage_refresh(app: Arc<App>) {
+    let Some(every) = crate::claude::usage_every() else { return };
+    loop {
+        let _ = refresh_usage(&app, crate::accounts::DEFAULT).await;
+        tokio::time::sleep(every).await;
+    }
+}
+
+/// After a sign-in or a turn, unless the refresh is turned off.
+pub fn refresh_usage_soon(app: &Arc<App>) {
+    if crate::claude::usage_every().is_none() {
+        return;
+    }
+    let app = app.clone();
+    tokio::spawn(async move {
+        let _ = refresh_usage(&app, crate::accounts::DEFAULT).await;
+    });
+}
+
 fn binary(engine: &str) -> &'static str {
     match engine {
         "antigravity" => "agy",
@@ -197,6 +248,9 @@ pub async fn start(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
     let status = status(app, engine, account).await;
     if status["loggedIn"] == true {
         crate::acp::restart_when_idle(app, engine, account);
+        if engine == "antigravity" && account == crate::accounts::DEFAULT {
+            refresh_usage_soon(app);
+        }
         crate::login::report(app, engine, account, "done", json!({}));
         app.broadcast(crate::login::status(app).await);
         return Ok(());

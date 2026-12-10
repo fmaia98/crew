@@ -1034,6 +1034,10 @@ impl Client {
                 });
             }
         }
+        // And Antigravity's quota, which only the CLI's own report gives.
+        if self.engine == "antigravity" && self.account == crate::accounts::DEFAULT {
+            crate::google::refresh_usage_soon(app);
+        }
         if !ours {
             return;
         }

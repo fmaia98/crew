@@ -5,8 +5,14 @@ import type { AccountEntry, CodexLimit, Engine, LimitWindow, Usage } from "./pro
 import { ENGINES, ENGINE_NAME } from "./engines";
 
 /** Claude and Codex report their plan's windows, Grok its credit allowance;
- *  OpenCode Go its three windows; Gemini and Antigravity report none. */
-export const reportsLimits = (engine: Engine) => engine === "claude" || engine === "codex" || engine === "grok" || engine === "opencode";
+ *  OpenCode Go its three windows; Antigravity a 5-hour and a weekly window per
+ *  model group (`agy usage`); Gemini reports none. */
+export const reportsLimits = (engine: Engine) => engine === "claude" || engine === "codex" || engine === "grok" || engine === "opencode" || engine === "antigravity";
+
+/** Whether an added account can report its limits. `agy usage` reads only
+ *  Antigravity's default sign-in, so its added accounts never do, and a chip
+ *  of theirs would stay empty. */
+const addedAccountsReport = (engine: Engine) => engine !== "antigravity";
 
 /** The Subscriptions page's note on the engines it cannot show, derived from
  *  the engine list so a newly added engine is not left out of it. */
@@ -124,7 +130,16 @@ export function metersFor(engine: Engine, usage: Usage, now?: number): Meter[] {
     }
     return out;
   }
-  if (engine === "gemini" || engine === "antigravity") return [];
+  if (engine === "gemini") return [];
+  if (engine === "antigravity") {
+    // Named by yardd ("5-hour · Gemini"); each group's 5-hour, then its week.
+    const windows = Object.entries(usage.antigravity?.windows ?? {}).sort(([a, x], [b, y]) => (x.order ?? 0) - (y.order ?? 0) || a.localeCompare(b));
+    const groups = [...new Set(windows.map(([, w]) => groupOf(w)))];
+    return windows
+      .filter(([, w]) => w.utilization != null)
+      .sort(([, x], [, y]) => groups.indexOf(groupOf(x)) - groups.indexOf(groupOf(y)) || Number(!isFiveHour(x)) - Number(!isFiveHour(y)))
+      .map(([key, w]) => meter(key, w.label ?? key, w.utilization! * 100, toMs(w.resetsAt), now));
+  }
   const c = usage[engine];
   if (!c) return [];
   const windows: Record<string, LimitWindow> = { ...(c.windows ?? {}) };
@@ -161,6 +176,10 @@ export function metersFor(engine: Engine, usage: Usage, now?: number): Meter[] {
   }
   return out;
 }
+
+/** An Antigravity window's model group: its label after "5-hour · ". */
+const groupOf = (w: LimitWindow) => w.label?.split(" · ").slice(1).join(" · ") ?? "";
+const isFiveHour = (w: LimitWindow) => w.label?.startsWith("5-hour") ?? false;
 
 /** The free resets an engine grants that are still to use (Codex's "Full
  *  reset" credits): how many, and when the first of them expires. */
@@ -253,9 +272,10 @@ function freshness(engine: Engine, usage: Usage): { resets: (number | null)[]; u
     const c = usage.codex;
     return { resets: [toMs(c?.primary?.resetsAt), toMs(c?.secondary?.resetsAt)], used: (c?.primary?.usedPercent ?? 0) + (c?.secondary?.usedPercent ?? 0) };
   }
-  const w = (engine === "grok" ? usage.grok?.windows : usage.claude?.windows) ?? {};
-  if (engine === "grok") {
-    const all = Object.values(w);
+  const w = (engine === "grok" ? usage.grok?.windows : engine === "antigravity" ? usage.antigravity?.windows : usage.claude?.windows) ?? {};
+  if (engine === "grok" || engine === "antigravity") {
+    const all = Object.values(w).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    if (engine === "antigravity") return { resets: all.map((x) => toMs(x.resetsAt)), used: all.reduce((n, x) => n + (x?.utilization ?? 0), 0) };
     return { resets: [toMs(all[0]?.resetsAt)], used: all.reduce((n, x) => n + (x?.utilization ?? 0), 0) };
   }
   return {
@@ -308,7 +328,7 @@ export function stripGroups(sources: UsageSource[], engines: Engine[]): StripGro
   // to them: with two accounts, the one missing must not look like the only one.
   for (const { host, accounts } of sources) {
     for (const a of accounts) {
-      if (!engines.includes(a.engine)) continue;
+      if (!engines.includes(a.engine) || !addedAccountsReport(a.engine)) continue;
       const key = `${a.engine}\0${a.name.toLowerCase()}`;
       if (!found.has(key)) found.set(key, { engine: a.engine, account: a.name, host, usage: {} as Usage, reported: false });
       if (!found.has(`${a.engine}\0`)) found.set(`${a.engine}\0`, { engine: a.engine, account: null, host, usage: {} as Usage, reported: false });

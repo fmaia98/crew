@@ -228,6 +228,6 @@ describe("Grok and the engines without limits", () => {
     const go = subscriptionRows([withGo], now).find((r) => r.engine === "opencode")!;
     expect(go.meters.map((m) => [m.label, m.percent])).toEqual([["5-hour", 93], ["Week", 42], ["Month", 25]]);
     expect(chipMeter(go)?.resetsAt).toBe(at(now + HOUR) * 1000);
-    expect(noLimitsNote()).toBe("Gemini and Antigravity don't report subscription limits.");
+    expect(noLimitsNote()).toBe("Gemini doesn't report subscription limits.");
   });
 });

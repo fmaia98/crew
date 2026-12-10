@@ -188,11 +188,13 @@ function shortReason(reason: string): string {
 
 /** Which usage limits can skip a run of an engine, and the form's words for
  *  them. yardd reads the same figures (`automations::usage_reason`): Grok has
- *  one credit allowance and no 5-hour window; OpenCode Go is display-only.
+ *  one credit allowance and no 5-hour window; OpenCode Go and Antigravity are
+ *  display-only.
  *  `reported`: the host has the engine's usage figures. */
 export function usageCaps(engine: Engine, reported: boolean): { fiveHour: boolean; week: boolean; weekLabel: string; note: string } {
   const name = ENGINE_NAME[engine];
   if (engine === "opencode") return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it." };
+  if (engine === "antigravity") return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it." };
   if (!reportsLimits(engine)) return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: `${name} doesn't report usage limits, so these can't skip its runs.` };
   const applies = "Applies to scheduled runs; Run now always starts one.";
   if (engine === "grok") {

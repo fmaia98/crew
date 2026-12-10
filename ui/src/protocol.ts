@@ -573,6 +573,8 @@ export interface LimitWindow {
   resetsAt: number | null;
   /** The meter's name, for a window the UI has no name of its own for. */
   label?: string;
+  /** Antigravity: the window's place in `agy usage`'s report. */
+  order?: number;
 }
 
 /** One Codex limit: primary is the short window (5 hours), secondary the week. */
@@ -627,6 +629,8 @@ export interface Usage {
   grok?: { windows?: Record<string, LimitWindow> };
   /** OpenCode Go’s 5-hour, weekly and monthly limits. */
   opencode?: { windows?: Record<string, LimitWindow> };
+  /** Antigravity's 5-hour and weekly windows per model group, by `agy usage`'s bucket id ("gemini-5h"). */
+  antigravity?: { windows?: Record<string, LimitWindow> };
   /** Added accounts' limits by account id, in the same shape as their engine's above. */
   accounts?: Record<string, any>;
 }

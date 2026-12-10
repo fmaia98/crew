@@ -1910,7 +1910,8 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 /* One grid for every row, so the label column is as wide as the longest label. */
 .usage-card-limits { display: grid; grid-template-columns: minmax(0, max-content) minmax(48px, 1fr) 34px max-content; grid-auto-rows: minmax(28px, auto); align-items: center; gap: 0 8px; padding: 0 4px; font-variant-numeric: tabular-nums; }
 .usage-card-limit { display: contents; }
-.usage-card-label { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Two lines, not an ellipsis: "Week · Claude and GPT" (Antigravity) must keep its group. */
+.usage-card-label { max-width: 128px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .usage-card-limit .bar-track { background: var(--usage-track); }
 .usage-card-limit .usage-percent { font-weight: 600; }
 .usage-card-limit .usage-reset { font-size: 12px; text-align: right; white-space: nowrap; }

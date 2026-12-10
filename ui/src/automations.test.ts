@@ -291,7 +291,7 @@ describe("usage limits name the engine's figures, or say they cannot apply", () 
     expect(usageCaps("grok", false).note).toContain("It has not reported it yet, so until it does the limit skips nothing.");
   });
 
-  test("OpenCode Go usage is display-only and Gemini has no usage figures", () => {
+  test("OpenCode Go and Antigravity usage is display-only and Gemini has no usage figures", () => {
     expect(usageCaps("opencode", true)).toMatchObject({
       fiveHour: false, week: false, note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it.",
     });
@@ -299,7 +299,7 @@ describe("usage limits name the engine's figures, or say they cannot apply", () 
       fiveHour: false, week: false, note: "Gemini doesn't report usage limits, so these can't skip its runs.",
     });
     expect(usageCaps("antigravity", false)).toMatchObject({
-      fiveHour: false, week: false, note: "Antigravity doesn't report usage limits, so these can't skip its runs.",
+      fiveHour: false, week: false, note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
     });
   });
 });
