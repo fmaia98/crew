@@ -198,10 +198,8 @@ pub const BILLING: &str = "_x.ai/billing";
 /// for this and stopped after, like Claude's usage report: a running agent
 /// may hold a login from before the last sign-in.
 pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
-    let mut cmd = crate::acp::agent_command("grok")?;
-    if let Some(dir) = app.accounts.config_dir("grok", account)? {
-        cmd.env(crate::accounts::env_var("grok"), dir);
-    }
+    let dir = app.accounts.config_dir("grok", account)?;
+    let mut cmd = crate::acp::agent_command("grok", dir.as_deref())?;
     if let Ok(home) = std::env::var("HOME") {
         cmd.current_dir(home);
     }

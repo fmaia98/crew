@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// A scripted stand-in for Google's Antigravity CLI (`agy`), for yardd's tests
+// and verify/yv's isolated environments. No turn reaches a model.
+//
+//   agy acp                  the ACP agent in acp-agent.mjs on the user's own
+//                            sign-in: models per effort beside the model
+//                            option, modes default/accept-edits/plan, and
+//                            session/new answering -32000 "Authentication
+//                            required" while logged out, as agy 1.5 does
+//   agy acp --gemini-dir D --app-data-dir antigravity-acp
+//                            the same on an added account's profile D; it
+//                            refuses to start without the variables that keep
+//                            agy's sign-in in D (GEMINI_HOME, file storage, SSH)
+//   ... --login              signs that profile in and exits
+//   agy login                signs the default profile in
+//
+// Every launch refuses an environment that could sign agy in some other way
+// (an API key, a Cloud project) or update it under a running session. The
+// login is a `logged-in` file in the profile; Default also counts as logged in
+// with FAKE_CODEX_DIR/antigravity-logged-in, which `yv iso up` writes.
+
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
+import { runAgent } from "./acp-agent.mjs";
+
+const dir = process.env.FAKE_CODEX_DIR ?? "/tmp";
+const args = process.argv.slice(2);
+const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const profile = flag("--gemini-dir");
+const account = profile ? basename(profile) : "default";
+const state = profile ? `${profile}/${flag("--app-data-dir")}` : `${dir}/antigravity-default`;
+const fail = (why) => {
+  console.error(`fake agy: ${why}`);
+  process.exit(2);
+};
+appendFileSync(`${dir}/agy.log`, `run ${args.join(" ")} account=${account}\n`);
+
+if (args[0] === "--version") {
+  console.log("1.5.28-fake");
+} else if (args[0] === "acp") {
+  if (process.env.AGY_CLI_DISABLE_AUTO_UPDATE !== "true") fail("auto-update must be off");
+  for (const k of ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT", "GOOGLE_GENAI_USE_VERTEXAI"]) {
+    if (process.env[k] !== undefined) fail(`${k} must not reach agy`);
+  }
+  if (profile) {
+    if (flag("--app-data-dir") !== "antigravity-acp") fail("an added profile needs --app-data-dir antigravity-acp");
+    if (process.env.GEMINI_HOME !== profile) fail("GEMINI_HOME must name the profile");
+    if (process.env.AGY_ACP_FORCE_FILE_STORAGE !== "1") fail("an added profile keeps its sign-in in files");
+    if (!process.env.SSH_CONNECTION) fail("without SSH_CONNECTION agy 1.5 shares one keyring sign-in");
+  } else if (process.env.GEMINI_HOME !== undefined) {
+    fail("Default must not get another profile's GEMINI_HOME");
+  }
+  mkdirSync(state, { recursive: true });
+  if (args.includes("--login")) {
+    console.log("Open this link in a browser to log in with Google:\n\n  https://accounts.google.com/o/oauth2/auth?fake=1\n");
+    writeFileSync(`${state}/logged-in`, "");
+    process.exit(0);
+  }
+  const loggedIn = () => existsSync(`${state}/logged-in`) || (!profile && existsSync(`${dir}/antigravity-logged-in`));
+  runAgent({ engine: "antigravity", state: process.cwd().endsWith("/antigravity-probe") ? `${state}/probe` : state, account, loggedIn });
+} else if (args[0] === "login") {
+  mkdirSync(state, { recursive: true });
+  writeFileSync(`${state}/logged-in`, "");
+  console.log("Logged in.");
+} else {
+  fail(`${args.join(" ")} is not implemented`);
+}

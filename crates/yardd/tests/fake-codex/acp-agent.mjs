@@ -15,6 +15,9 @@
 //   [exit]   the agent process exits mid-turn
 //   [steps]  a thought, three commands 400 ms apart, then "Echo: " and,
 //            600 ms later, the prompt's first line
+//   [question] (antigravity) a question asked like agy asks one, through
+//            session/request_permission with an `interaction_` call:
+//            "Picked <option id>" or "No answer"
 //   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
 //            `crew` server in the session's `mcpServers` (see
 //            agent-tools.mjs): a `crew_NAME` tool call that asks
@@ -68,12 +71,17 @@ export function runAgent({ engine, state, account, loggedIn }) {
     ? ["opencode/fake-free", "fakeprov/fake-pro", ...(process.env.YARD_TEST_CODEX_LONG_CATALOG === "1" ? opencodeLong : [])]
     : MODELS.map((m) => m.modelId);
   if (engine === "opencode" && process.env.YARD_TEST_OPENCODE_V2 === "1") modelIds.push("opencode-go/fake-go");
-  const effortId = engine === "opencode" ? "effort" : "reasoning_effort";
+  const effortId = engine === "opencode" ? "effort" : engine === "antigravity" ? "thought_level" : "reasoning_effort";
+  // agy lists every level, whichever the model; `availableModels` says which a model takes.
+  const efforts = engine === "antigravity" ? ["low", "medium", "high", "xhigh"] : ["default", "low", "high"];
   const configOptions = (s) => {
     const list = [
       { id: "model", name: "Model", category: "model", type: "select", currentValue: s.model, options: modelIds.map((v) => ({ value: v, name: v })) },
-      { id: effortId, name: "Effort", category: "thought_level", type: "select", currentValue: s.effort, options: ["default", "low", "high"].map((v) => ({ value: v, name: v })) },
+      { id: effortId, name: "Effort", category: "thought_level", type: "select", currentValue: s.effort, options: efforts.map((v) => ({ value: v, name: v })) },
     ];
+    if (engine === "antigravity") {
+      list.push({ id: "mode", name: "Mode", category: "mode", type: "select", currentValue: s.mode, options: ["default", "accept-edits", "plan"].map((v) => ({ value: v, name: v })) });
+    }
     if (engine === "opencode") {
       list.push({ id: "mode", name: "Session Mode", category: "mode", type: "select", currentValue: s.mode, options: [{ value: "build", name: "build" }, { value: "plan", name: "plan" }] });
     }
@@ -84,10 +92,24 @@ export function runAgent({ engine, state, account, loggedIn }) {
       ? { currentModeId: s.mode, availableModes: ["default", "auto_edit", "yolo"].map((id) => ({ id, name: id })) }
       : engine === "grok"
       ? { currentModeId: s.mode, availableModes: ["default", "acceptEdits", "plan", "bypassPermissions"].map((id) => ({ id, name: id })) }
+      : engine === "antigravity"
+      ? { currentModeId: s.mode, availableModes: ["default", "accept-edits", "plan"].map((id) => ({ id, name: id })) }
       : undefined;
+  // agy's session/new: one id per model and effort beside the model option, and the plan's tier.
+  const antigravity = (s) => ({
+    models: {
+      currentModelId: `${s.model}-${s.effort}`,
+      availableModels: MODELS.flatMap((m) => (m.efforts.length ? m.efforts.map((e) => ({ modelId: `${m.modelId}-${e}`, name: `${m.name} (${e})` })) : [{ modelId: m.modelId, name: m.name }])),
+    },
+    _meta: { antigravity: { tier: { name: "Google AI Fake", id: "fake-tier" } } },
+  });
   const opened = (id) => {
     const s = sessions.get(id);
-    return { ...(engine === "gemini" ? { models: { currentModelId: s.model, availableModels: MODELS.map(({ modelId, name }) => ({ modelId, name })) } } : { configOptions: configOptions(s) }), ...(modes(s) ? { modes: modes(s) } : {}) };
+    return {
+      ...(engine === "gemini" ? { models: { currentModelId: s.model, availableModels: MODELS.map(({ modelId, name }) => ({ modelId, name })) } } : { configOptions: configOptions(s) }),
+      ...(engine === "antigravity" ? antigravity(s) : {}),
+      ...(modes(s) ? { modes: modes(s) } : {}),
+    };
   };
 
   async function prompt(id, params) {
@@ -149,6 +171,19 @@ export function runAgent({ engine, state, account, loggedIn }) {
       update(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Weighing it. " } });
       update(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Decided." } });
       await say("Thought it through.");
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
+    if (text.includes("[question]") && engine === "antigravity") {
+      const toolCall = { toolCallId: `interaction_${++n}`, title: "Which colour?", kind: "other", status: "pending" };
+      const answer = await ask("session/request_permission", {
+        sessionId: sid,
+        toolCall,
+        options: [
+          { optionId: "q-red", kind: "allow_once", name: "Red" },
+          { optionId: "q-blue", kind: "allow_once", name: "Blue" },
+        ],
+      });
+      await say(answer?.outcome?.outcome === "selected" ? `Picked ${answer.outcome.optionId}` : "No answer");
       return write({ id, result: { stopReason: "end_turn" } });
     }
     if (text.includes("[cmd]")) {
@@ -278,7 +313,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
       case "session/new": {
         if (!loggedIn()) return write({ id: msg.id, error: { code: -32000, message: "Authentication required", data: "no auth method id provided" } });
         const sid = `${engine}-ses-${process.pid}-${++n}`;
-        sessions.set(sid, { cwd: p.cwd, model: modelIds[0], effort: "default", mode: engine === "opencode" ? "build" : "default" });
+        sessions.set(sid, { cwd: p.cwd, model: modelIds[0], effort: engine === "antigravity" ? "high" : "default", mode: engine === "opencode" ? "build" : "default" });
         save();
         keepTools(sid, p.mcpServers);
         log(`mcpServers ${(p.mcpServers ?? []).map((s) => s.name).join(",")}`);

@@ -1,4 +1,4 @@
-//! The ACP engines (OpenCode, Grok, Gemini) end to end: the built daemon with the
+//! The ACP engines (OpenCode, Grok, Gemini, Antigravity) end to end: the built daemon with the
 //! scripted `opencode` and `grok` in `tests/fake-codex` first on PATH. No
 //! turn reaches a model and no real login is used.
 
@@ -646,4 +646,133 @@ async fn grok_reports_its_credit_allowance_and_when_it_resets() {
     assert_eq!(week["label"], "Week", "{usage}");
     let left = week["resetsAt"].as_f64().unwrap() - std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
     assert!((5.0 * 86400.0..5.2 * 86400.0).contains(&left), "{usage}");
+}
+
+/// What a launch must never pass to agy: other ways to sign in, and another
+/// profile. The fake `agy` refuses to start when it sees any of them.
+const LEAKS: [(&str, &str); 4] = [("GEMINI_API_KEY", "leak"), ("GOOGLE_CLOUD_PROJECT", "leak"), ("GOOGLE_GENAI_USE_VERTEXAI", "true"), ("GEMINI_HOME", "/leak")];
+
+#[tokio::test]
+async fn antigravity_lists_models_with_their_efforts_and_follows_the_permission_mode() {
+    let sb = Sandbox::new("agy-modes");
+    fs::write(sb.fake_state().join("antigravity-logged-in"), "").unwrap();
+    let d = sb.start_with(&LEAKS);
+    let mut c = d.client().await;
+    let models = c.wait_for("Antigravity models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["antigravity"].as_array().is_some_and(|l| l.len() == 2)).await;
+    assert_eq!(
+        models["models"]["antigravity"],
+        json!([
+            { "id": "fake-small", "name": "fake-small", "efforts": ["low", "high"], "isDefault": true, "defaultEffort": "high" },
+            { "id": "fake-large", "name": "fake-large", "efforts": [], "isDefault": false },
+        ])
+    );
+    c.send(json!({ "op": "engines.status" })).await;
+    let st = c.wait_for("Antigravity status", |m| m["op"] == "engines" && m["engines"]["antigravity"]["installed"] == true).await;
+    assert_eq!(st["engines"]["antigravity"], json!({ "installed": true, "loggedIn": true, "plan": "Google AI Fake" }));
+
+    let cwd = sb.folder("proj");
+    let sid = c.create(&cwd, "[edit] accept", json!({ "engine": "antigravity", "model": "fake-small", "effort": "low", "permission": "acceptEdits" })).await;
+    c.wait_turn_done(&sid, 0).await;
+    c.wait_status(&sid, "idle").await;
+    assert_eq!(prompts(&sb)[0]["mode"], "accept-edits");
+    assert_eq!(prompts(&sb)[0]["effort"], "low");
+    assert!(acp_log(&sb).contains("antigravity req session/set_config_option thought_level=\"low\""), "{}", acp_log(&sb));
+    assert!(!c.events(&sid).iter().any(|e| e["type"] == "approval_request"));
+
+    // Full access: agy has no bypass mode, so it stays in default and yardd allows what it asks.
+    let next = c.next_seq(&sid);
+    c.send(json!({ "op": "session.setPermission", "sessionId": sid, "permission": "full" })).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[cmd] full" })).await;
+    c.wait_turn_done(&sid, next).await;
+    c.wait_status(&sid, "idle").await;
+    assert_eq!(prompts(&sb)[1]["mode"], "default");
+    assert!(c.events(&sid).iter().any(|e| e["type"] == "assistant_message" && e["text"] == "Ran it."));
+    assert!(!c.events(&sid).iter().any(|e| e["type"] == "approval_request"));
+
+    let next = c.next_seq(&sid);
+    c.send(json!({ "op": "session.setPermission", "sessionId": sid, "permission": "plan" })).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[edit] plan" })).await;
+    c.wait_turn_done(&sid, next).await;
+    c.wait_status(&sid, "idle").await;
+    assert_eq!(prompts(&sb)[2]["mode"], "plan");
+    assert!(c.events(&sid).iter().any(|e| e["type"] == "assistant_message" && e["text"] == "Left it alone."));
+
+    // A restarted yardd reopens the session with session/resume.
+    drop(c);
+    d.stop();
+    let d = sb.start_with(&LEAKS);
+    let mut c = d.client().await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "after restart" })).await;
+    c.wait_turn_done(&sid, 0).await;
+    assert!(acp_log(&sb).contains("antigravity req session/resume"));
+    assert_eq!(prompts(&sb)[3]["sessionId"], prompts(&sb)[0]["sessionId"]);
+}
+
+#[tokio::test]
+async fn antigravity_questions_are_asked_even_in_full_access() {
+    let sb = Sandbox::new("agy-question");
+    fs::write(sb.fake_state().join("antigravity-logged-in"), "").unwrap();
+    let d = sb.start();
+    let mut c = d.client().await;
+    let sid = c.create(&sb.folder("proj"), "[question] pick", json!({ "engine": "antigravity", "model": "fake-small", "effort": "high", "permission": "full" })).await;
+    let req = c.wait_event(&sid, "approval_request", 0).await;
+    assert_eq!(req["kind"], "question");
+    assert_eq!(req["questions"][0]["question"], "Which colour?");
+    assert_eq!(req["questions"][0]["options"], json!([{ "label": "Red", "description": "" }, { "label": "Blue", "description": "" }]));
+    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow", "answers": { "Which colour?": "Blue" } })).await;
+    c.wait_turn_done(&sid, 0).await;
+    let events = c.events(&sid);
+    assert!(events.iter().any(|e| e["type"] == "assistant_message" && e["text"] == "Picked q-blue"), "{events:?}");
+    assert!(events.iter().any(|e| e["type"] == "approval_resolved" && e["answers"]["Which colour?"] == "Blue"));
+}
+
+#[tokio::test]
+async fn antigravity_logged_out_offers_terminal_login_and_added_accounts_get_their_own_profile() {
+    let sb = Sandbox::new("agy-accounts");
+    let d = sb.start_with(&LEAKS);
+    let mut c = d.client().await;
+    c.send(json!({ "op": "engines.status" })).await;
+    let status = c.wait_for("Antigravity logged out", |m| m["op"] == "engines" && m["engines"]["antigravity"]["installed"] == true).await;
+    assert_eq!(status["engines"]["antigravity"]["loggedIn"], false, "{status}");
+    assert_eq!(status["engines"]["antigravity"]["error"], "Authentication required");
+    c.send(json!({ "op": "login.start", "engine": "antigravity" })).await;
+    let login = login_state(&mut c, 0, "antigravity", "terminal").await;
+    assert_eq!(login["command"], "agy login");
+
+    c.send(json!({ "op": "account.add", "engine": "antigravity", "name": "Work" })).await;
+    let accounts = c.wait_for("Antigravity account", |m| m["op"] == "accounts").await;
+    let id = accounts["accounts"][0]["id"].as_str().unwrap().to_string();
+    let profile = sb.data().join("accounts").join(&id);
+    let mark = c.mark();
+    c.send(json!({ "op": "login.start", "engine": "antigravity", "account": id })).await;
+    let login = login_state(&mut c, mark, "antigravity", "terminal").await;
+    let p = profile.display().to_string();
+    assert_eq!(
+        login["command"],
+        format!("GEMINI_HOME='{p}' AGY_ACP_FORCE_FILE_STORAGE=1 SSH_CONNECTION='127.0.0.1 0 127.0.0.1 0' agy acp --gemini-dir '{p}' --app-data-dir antigravity-acp --login")
+    );
+    // What that command does, as the user would run it in a terminal.
+    let out = std::process::Command::new(fake_bin().join("agy"))
+        .args(["acp", "--gemini-dir", &p, "--app-data-dir", "antigravity-acp", "--login"])
+        .env("GEMINI_HOME", &p)
+        .env("AGY_ACP_FORCE_FILE_STORAGE", "1")
+        .env("SSH_CONNECTION", "127.0.0.1 0 127.0.0.1 0")
+        .env("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
+        .env("FAKE_CODEX_DIR", sb.fake_state())
+        .env_remove("GEMINI_API_KEY")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let mark = c.mark();
+    c.send(json!({ "op": "login.start", "engine": "antigravity", "account": id })).await;
+    login_state(&mut c, mark, "antigravity", "done").await;
+    let sid = c.create(&sb.folder("proj"), "work account", json!({ "engine": "antigravity", "model": "fake-small", "effort": "high", "account": id })).await;
+    c.wait_turn_done(&sid, 0).await;
+    assert_eq!(prompts(&sb)[0]["account"], id);
+    assert!(profile.join("antigravity-acp").join("acp-sessions.json").exists(), "the session lives in the account's profile");
+    let mark = c.mark();
+    c.send(json!({ "op": "engines.status" })).await;
+    let status = c.wait_after(mark, "Default still logged out", |m| m["op"] == "engines").await;
+    assert_eq!(status["engines"]["antigravity"]["loggedIn"], false);
+    assert_eq!(status["accounts"][&id]["loggedIn"], true);
 }

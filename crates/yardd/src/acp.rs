@@ -1,6 +1,6 @@
 //! Engines that speak ACP (the Agent Client Protocol: JSON-RPC over stdio):
-//! OpenCode (`opencode acp`), Grok (`grok agent stdio`) and Gemini
-//! (`gemini --acp`). One agent process per engine and account, started on first use like Codex's app-server, holds
+//! OpenCode (`opencode acp`), Grok (`grok agent stdio`), Gemini
+//! (`gemini --acp`) and Antigravity (`agy acp`). One agent process per engine and account, started on first use like Codex's app-server, holds
 //! all of that account's sessions. Its `session/update` notifications are
 //! normalized into session events here; `session/request_permission` becomes
 //! an approval, answered by the user or by the session's permission mode.
@@ -11,6 +11,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
+    path::Path,
     process::Stdio,
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -43,8 +44,35 @@ const ID_BLOCK: u64 = 1000;
 /// Tool output kept per call; a `cat` of a large file should not fill the log.
 const MAX_OUTPUT: usize = 50_000;
 
-/// The command that runs an engine's ACP agent.
-pub(crate) fn agent_command(engine: &str) -> Result<Command> {
+/// `agy`'s folder for its app data inside an added account's folder, as
+/// t3code runs it.
+pub(crate) const AGY_APP_DATA_DIR: &str = "antigravity-acp";
+
+/// agy 1.5 keeps every profile's Google sign-in in one OS keyring entry
+/// unless it believes it runs over SSH, where it uses files in the profile.
+pub(crate) const AGY_SSH_CONNECTION: &str = "127.0.0.1 0 127.0.0.1 0";
+
+/// Variables that would sign agy in some other way than the account's Google
+/// login (an API key, a Vertex or Cloud project), or point it at another
+/// profile. A launch never passes them on.
+pub(crate) const AGY_CLEARED: [&str; 12] = [
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "GOOGLE_CLOUD_PROJECT",
+    "GOOGLE_CLOUD_LOCATION",
+    "GOOGLE_CLOUD_QUOTA_PROJECT",
+    "GOOGLE_GENAI_USE_VERTEXAI",
+    "GCLOUD_PROJECT",
+    "CLOUDSDK_CORE_PROJECT",
+    "AGY_ACP_CCPA_PROJECT",
+    "AGY_ACP_ENABLE_OAUTH",
+    "GEMINI_HOME",
+];
+
+/// The command that runs an engine's ACP agent, for an added account's
+/// folder (`account`) or Default's own login (`None`).
+pub(crate) fn agent_command(engine: &str, account: Option<&Path>) -> Result<Command> {
     let mut cmd = match engine {
         "opencode" => {
             let mut cmd = Command::new("opencode");
@@ -62,10 +90,54 @@ pub(crate) fn agent_command(engine: &str) -> Result<Command> {
             cmd.args(["--acp", "--approval-mode", "default"]).env("NO_BROWSER", "true");
             cmd
         }
+        "antigravity" => {
+            let mut cmd = Command::new("agy");
+            cmd.arg("acp");
+            // The binary must not change under a running session.
+            cmd.env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
+            for var in AGY_CLEARED {
+                cmd.env_remove(var);
+            }
+            // GEMINI_HOME alone still uses the default sign-in: the profile
+            // takes the flags, and file storage to keep its login apart.
+            if let Some(dir) = account {
+                cmd.arg("--gemini-dir").arg(dir).args(["--app-data-dir", AGY_APP_DATA_DIR]);
+                cmd.env("GEMINI_HOME", dir).env("AGY_ACP_FORCE_FILE_STORAGE", "1");
+                if std::env::var_os("SSH_CONNECTION").is_none() {
+                    cmd.env("SSH_CONNECTION", AGY_SSH_CONNECTION);
+                }
+            }
+            cmd
+        }
         other => bail!("{other} does not speak ACP"),
     };
+    if let Some(dir) = account.filter(|_| engine != "antigravity") {
+        cmd.env(crate::accounts::env_var(engine), dir);
+    }
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
     Ok(cmd)
+}
+
+/// The agent modes a permission mode wants, best first; the first one the
+/// session offers is set. What a mode does not enforce, `policy` does.
+pub fn wanted_modes(engine: &str, permission: &str) -> &'static [&'static str] {
+    match (engine, permission) {
+        // Plan is optional in Gemini. Fall back to default (even after
+        // yolo), with edit refusals enforced by yardd's policy.
+        ("gemini", "plan") => &["plan", "default"],
+        ("gemini", "full") => &["yolo"],
+        ("gemini", "acceptEdits") => &["auto_edit"],
+        ("gemini", _) => &["default"],
+        // Antigravity has no mode that skips approvals: in Full access
+        // yardd's policy allows every request it asks.
+        ("antigravity", "plan") => &["plan", "default"],
+        ("antigravity", "acceptEdits") => &["accept-edits", "default"],
+        ("antigravity", _) => &["default"],
+        (_, "plan") => &["plan"],
+        (_, "full") => &["bypassPermissions", "build", "default"],
+        (_, "acceptEdits") => &["acceptEdits", "build", "default"],
+        _ => &["build", "default"],
+    }
 }
 
 struct Approval {
@@ -73,6 +145,9 @@ struct Approval {
     id: Value,
     sid: String,
     options: Vec<Value>,
+    /// Set when the request is a question (Antigravity's): its text, which
+    /// the card answers by.
+    question: Option<String>,
 }
 
 /// One session's open stream: the text and thought items being built, and
@@ -122,10 +197,8 @@ pub fn key(engine: &str, account: &str) -> String {
 
 impl Client {
     async fn start(app: Arc<App>, engine: String, account: String) -> Result<Arc<Client>> {
-        let mut cmd = agent_command(&engine)?;
-        if let Some(dir) = app.accounts.config_dir(&engine, &account)? {
-            cmd.env(crate::accounts::env_var(&engine), dir);
-        }
+        let dir = app.accounts.config_dir(&engine, &account)?;
+        let mut cmd = agent_command(&engine, dir.as_deref())?;
         if engine == "opencode" {
             crate::opencode::configure_agent(&app, &account, &mut cmd).await?;
         }
@@ -444,6 +517,10 @@ impl Client {
             self.reply(id, json!({ "outcome": answer(&options, "allow") }));
             return;
         }
+        if let Some(question) = question_of(&self.engine, call) {
+            self.ask(app, &sid, id, call, question, options);
+            return;
+        }
         let permission = app.meta(&sid).map(|m| crate::origins::turn_permission(&m.permission, &m.answering)).unwrap_or_default();
         if let Some(decision) = policy(&permission, approval_kind) {
             self.reply(id, json!({ "outcome": answer(&options, decision) }));
@@ -452,7 +529,7 @@ impl Client {
         let request_id = format!("acp-{}", self.take_id());
         // Kept for a yardd that adopts this agent, so the owner can still answer.
         self.proc.save(app, &format!("acp-appr:{request_id}"), Some(json!({ "id": id, "sid": sid, "options": options })));
-        self.approvals.lock().unwrap().insert(request_id.clone(), Approval { id: id.clone(), sid: sid.clone(), options });
+        self.approvals.lock().unwrap().insert(request_id.clone(), Approval { id: id.clone(), sid: sid.clone(), options, question: None });
         let (title, detail) = match approval_kind {
             "command" => (detail, String::new()),
             _ => (call["title"].as_str().map(str::to_string).unwrap_or(title.to_string()), detail),
@@ -463,13 +540,40 @@ impl Client {
         );
     }
 
+    /// A question the agent asks through the permission method: the same
+    /// card as Codex's and Claude's, its choices the offered options. No
+    /// permission mode answers it, since any choice would be a guess.
+    fn ask(&self, app: &Arc<App>, sid: &str, id: &Value, call: &Value, question: String, options: Vec<Value>) {
+        let request_id = format!("acp-{}", self.take_id());
+        self.proc.save(app, &format!("acp-appr:{request_id}"), Some(json!({ "id": id, "sid": sid, "options": options, "question": question })));
+        let choices: Vec<Value> = options.iter().map(|o| json!({ "label": choice_label(o), "description": "" })).collect();
+        let title = format!("Asked {}", question.chars().take(200).collect::<String>());
+        let questions = json!([{ "question": question, "header": "Question", "multiSelect": false, "options": choices, "other": false }]);
+        self.approvals.lock().unwrap().insert(request_id.clone(), Approval { id: id.clone(), sid: sid.to_string(), options, question: Some(question) });
+        app.emit(
+            sid,
+            json!({ "type": "approval_request", "requestId": request_id, "kind": "question", "title": title, "detail": "", "itemId": call["toolCallId"], "questions": questions }),
+        );
+    }
+
     /// `resolved` is logged before the agent hears the answer, so nothing it
-    /// does next can come first in the log.
-    pub fn approve(&self, request_id: &str, decision: &str, resolved: impl FnOnce()) -> Result<()> {
+    /// does next can come first in the log. It gets a question's answer.
+    pub fn approve(&self, request_id: &str, decision: &str, answers: Option<&Value>, resolved: impl FnOnce(Option<Value>)) -> Result<()> {
         let a = self.approvals.lock().unwrap().remove(request_id).context("approval is no longer pending")?;
-        resolved();
+        let outcome = match &a.question {
+            Some(question) => {
+                // Skip (deny) answers nothing.
+                let given = answers.filter(|_| decision != "deny").and_then(|g| g[question.as_str()].as_str());
+                resolved(given.map(|g| json!({ question.as_str(): g })));
+                chosen(&a.options, given)
+            }
+            None => {
+                resolved(None);
+                answer(&a.options, decision)
+            }
+        };
         self.proc.save(&self.app, &format!("acp-appr:{request_id}"), None);
-        self.reply(&a.id, json!({ "outcome": answer(&a.options, decision) }));
+        self.reply(&a.id, json!({ "outcome": outcome }));
         Ok(())
     }
 
@@ -501,8 +605,8 @@ impl Client {
         self.sessions.lock().unwrap().insert(acp_sid.to_string(), sid.to_string());
         self.options.lock().unwrap().insert(acp_sid.to_string(), json!({ "configOptions": answer["configOptions"], "modes": answer["modes"] }));
         self.save_session(acp_sid);
-        if self.engine == "gemini" && self.account == crate::accounts::DEFAULT {
-            crate::gemini::publish_models(app, answer);
+        if matches!(self.engine.as_str(), "gemini" | "antigravity") && self.account == crate::accounts::DEFAULT {
+            crate::google::publish_models(app, &self.engine, answer);
         }
         app.set_engine_ref(sid, acp_sid);
         if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
@@ -571,18 +675,7 @@ impl Client {
                 }
             }
         }
-        let wanted: &[&str] = match (self.engine.as_str(), permission) {
-            // Plan is optional in Gemini. Fall back to default (even after
-            // yolo), with edit refusals enforced by yardd's policy.
-            ("gemini", "plan") => &["plan", "default"],
-            ("gemini", "full") => &["yolo"],
-            ("gemini", "acceptEdits") => &["auto_edit"],
-            ("gemini", _) => &["default"],
-            (_, "plan") => &["plan"],
-            (_, "full") => &["bypassPermissions", "build", "default"],
-            (_, "acceptEdits") => &["acceptEdits", "build", "default"],
-            _ => &["build", "default"],
-        };
+        let wanted = wanted_modes(&self.engine, permission);
         if let Some(o) = config("mode") {
             let offered = values(&o);
             if let Some(mode) = wanted.iter().find(|m| offered.iter().any(|v| v == *m)) {
@@ -651,6 +744,29 @@ pub fn answer(options: &[Value], decision: &str) -> Value {
         }
     }
     json!({ "outcome": "cancelled" })
+}
+
+/// The question in a permission request, if it is one: Antigravity asks its
+/// own questions this way, marking the call `interaction_…`.
+fn question_of(engine: &str, call: &Value) -> Option<String> {
+    if engine != "antigravity" || !call["toolCallId"].as_str().is_some_and(|t| t.starts_with("interaction_")) {
+        return None;
+    }
+    Some(call["title"].as_str().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("Choose an option.").to_string())
+}
+
+fn choice_label(option: &Value) -> &str {
+    option["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).or(option["optionId"].as_str()).unwrap_or("")
+}
+
+/// The option a question's answer names, by label or id; anything else
+/// (no answer, typed text) cancels the question.
+fn chosen(options: &[Value], given: Option<&str>) -> Value {
+    let pick = given.and_then(|g| options.iter().find(|o| choice_label(o) == g || o["optionId"] == g));
+    match pick.and_then(|o| o["optionId"].as_str()) {
+        Some(id) => json!({ "outcome": "selected", "optionId": id }),
+        None => json!({ "outcome": "cancelled" }),
+    }
 }
 
 /// A tool call as the thread shows it: kind, title, detail.
@@ -997,7 +1113,8 @@ pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc:
     for (request_id, a) in approvals {
         let Some(sid) = a["sid"].as_str().map(str::to_string) else { continue };
         let options = a["options"].as_array().cloned().unwrap_or_default();
-        c.approvals.lock().unwrap().insert(request_id, Approval { id: a["id"].clone(), sid, options });
+        let question = a["question"].as_str().map(str::to_string);
+        c.approvals.lock().unwrap().insert(request_id, Approval { id: a["id"].clone(), sid, options, question });
     }
     let cell = app.acp.lock().unwrap().entry(key(engine, account)).or_default().clone();
     if cell.set(c.clone()).is_err() {
@@ -1094,9 +1211,15 @@ pub fn end_turn_here(app: &Arc<App>, sid: &str) {
     }
 }
 
-pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str) -> Result<()> {
+pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str, answers: Option<&Value>) -> Result<()> {
     let (c, _) = current(app, sid)?;
-    c.approve(request_id, decision, || crate::sessions::approval_resolved(app, sid, request_id, decision))
+    c.approve(request_id, decision, answers, |logged| {
+        let mut ev = json!({ "type": "approval_resolved", "requestId": request_id, "decision": decision });
+        if let Some(logged) = logged {
+            ev["answers"] = logged;
+        }
+        app.emit(sid, ev);
+    })
 }
 
 /// A session being deleted: stop its turn and drop its mapping.
@@ -1147,6 +1270,72 @@ mod tests {
         let edit = json!({ "kind": "edit", "title": "Edit", "locations": [{ "path": "/w/p/src/a.rs" }] });
         assert_eq!(describe(&edit, cwd), ("edit", "Edited", "src/a.rs".to_string()));
         assert_eq!(describe(&json!({ "kind": "think", "title": "todo" }), cwd), ("other", "Called", "todo".to_string()));
+    }
+
+    #[test]
+    fn antigravity_modes_are_its_own() {
+        assert_eq!(wanted_modes("antigravity", "plan"), ["plan", "default"]);
+        assert_eq!(wanted_modes("antigravity", "acceptEdits"), ["accept-edits", "default"]);
+        // No bypass mode: `policy` allows every request in Full access.
+        assert_eq!(wanted_modes("antigravity", "full"), ["default"]);
+        assert_eq!(policy("full", "command"), Some("allow"));
+        assert_eq!(wanted_modes("antigravity", "ask"), ["default"]);
+        // The others are unchanged.
+        assert_eq!(wanted_modes("gemini", "full"), ["yolo"]);
+        assert_eq!(wanted_modes("grok", "full"), ["bypassPermissions", "build", "default"]);
+    }
+
+    fn launch(cmd: &Command) -> (Vec<String>, HashMap<String, Option<String>>) {
+        let std = cmd.as_std();
+        let args = std.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        let env = std.get_envs().map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned()))).collect();
+        (args, env)
+    }
+
+    #[test]
+    fn antigravity_default_uses_the_users_own_sign_in() {
+        let cmd = agent_command("antigravity", None).unwrap();
+        assert_eq!(cmd.as_std().get_program(), "agy");
+        let (args, env) = launch(&cmd);
+        assert_eq!(args, ["acp"]);
+        assert_eq!(env["AGY_CLI_DISABLE_AUTO_UPDATE"].as_deref(), Some("true"));
+        for var in AGY_CLEARED {
+            assert_eq!(env.get(var), Some(&None), "{var} is removed");
+        }
+        assert!(!env.contains_key("AGY_ACP_FORCE_FILE_STORAGE"));
+    }
+
+    #[test]
+    fn an_added_antigravity_account_gets_its_own_profile() {
+        let dir = Path::new("/data/accounts/a1");
+        let (args, env) = launch(&agent_command("antigravity", Some(dir)).unwrap());
+        assert_eq!(args, ["acp", "--gemini-dir", "/data/accounts/a1", "--app-data-dir", "antigravity-acp"]);
+        assert_eq!(env["GEMINI_HOME"].as_deref(), Some("/data/accounts/a1"));
+        assert_eq!(env["AGY_ACP_FORCE_FILE_STORAGE"].as_deref(), Some("1"));
+        assert_eq!(env["AGY_CLI_DISABLE_AUTO_UPDATE"].as_deref(), Some("true"));
+        assert_eq!(env.get("GEMINI_API_KEY"), Some(&None));
+        // Set unless yardd already runs over SSH, whose value it keeps.
+        match std::env::var("SSH_CONNECTION") {
+            Ok(_) => assert!(!env.contains_key("SSH_CONNECTION")),
+            Err(_) => assert_eq!(env["SSH_CONNECTION"].as_deref(), Some(AGY_SSH_CONNECTION)),
+        }
+        // Gemini's added account is still one variable.
+        let (args, env) = launch(&agent_command("gemini", Some(dir)).unwrap());
+        assert_eq!(args, ["--acp", "--approval-mode", "default"]);
+        assert_eq!(env["GEMINI_CLI_HOME"].as_deref(), Some("/data/accounts/a1"));
+        assert!(!env.contains_key("GEMINI_API_KEY"));
+    }
+
+    #[test]
+    fn an_antigravity_question_is_answered_with_the_chosen_option() {
+        let call = json!({ "toolCallId": "interaction_7", "title": "Which file?" });
+        assert_eq!(question_of("antigravity", &call).as_deref(), Some("Which file?"));
+        assert_eq!(question_of("gemini", &call), None);
+        assert_eq!(question_of("antigravity", &json!({ "toolCallId": "call_1", "title": "Run ls?" })), None);
+        let options = vec![json!({ "optionId": "o1", "name": "a.rs", "kind": "allow_once" }), json!({ "optionId": "o2", "name": "b.rs", "kind": "allow_once" })];
+        assert_eq!(chosen(&options, Some("b.rs")), json!({ "outcome": "selected", "optionId": "o2" }));
+        assert_eq!(chosen(&options, Some("something else")), json!({ "outcome": "cancelled" }));
+        assert_eq!(chosen(&options, None), json!({ "outcome": "cancelled" }));
     }
 
     #[test]

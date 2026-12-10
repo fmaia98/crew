@@ -1,7 +1,7 @@
 // The Connectors page: one card per service (Linear, Sentry, ...) across every
 // engine account on a host, whether it works there, and a way to sign it in.
 // Each account's MCP servers (claude.ai connectors, plugins, config files,
-// ChatGPT apps, and the set Crew holds for OpenCode, Grok and Gemini)
+// ChatGPT apps, and the set Crew holds for OpenCode, Grok, Gemini and Antigravity)
 // are merged by service in connectors.ts. Opening the page asks yardd to list
 // them; for Claude that starts Claude Code with no prompt, so it spends no usage.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -31,7 +31,7 @@ const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 /** Engines that run their own MCP sign-ins; each account has its own list. */
 const OWN: Engine[] = ["claude", "codex"];
 /** Engines Crew holds connectors for: one set per host. */
-const HELD: Engine[] = ["opencode", "grok", "gemini"];
+const HELD: Engine[] = ["opencode", "grok", "gemini", "antigravity"];
 
 /** A service a session on the host asked for and still waits on (`request_connector`). */
 interface Ask {

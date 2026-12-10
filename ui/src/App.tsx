@@ -85,6 +85,7 @@ export const PERMISSIONS: ({ id: Permission; label: string } & Record<Engine, st
     opencode: "Asks before commands, edits and web fetches",
     grok: "Asks before commands and edits",
     gemini: "Asks before commands and edits",
+    antigravity: "Asks before commands and edits",
   },
   {
     id: "acceptEdits",
@@ -94,6 +95,7 @@ export const PERMISSIONS: ({ id: Permission; label: string } & Record<Engine, st
     opencode: "Edits files freely, asks before commands",
     grok: "Edits files freely, asks before commands",
     gemini: "Edits files freely, asks before commands",
+    antigravity: "Edits files freely, asks before commands",
   },
   {
     id: "plan",
@@ -103,8 +105,9 @@ export const PERMISSIONS: ({ id: Permission; label: string } & Record<Engine, st
     opencode: "OpenCode's plan agent: edits are refused",
     grok: "Grok's plan mode: edits are refused",
     gemini: "Edits are refused; commands ask for approval",
+    antigravity: "Antigravity's plan mode: edits are refused",
   },
-  { id: "full", label: "Full access", claude: "Never asks. Runs anything", codex: "No sandbox, never asks", opencode: "Never asks. Runs anything", grok: "Never asks. Runs anything", gemini: "Never asks. Runs anything" },
+  { id: "full", label: "Full access", claude: "Never asks. Runs anything", codex: "No sandbox, never asks", opencode: "Never asks. Runs anything", grok: "Never asks. Runs anything", gemini: "Never asks. Runs anything", antigravity: "Never asks. Runs anything" },
 ];
 export const STATUS_LABEL: Record<Status, string> = {
   idle: "Idle",
@@ -5324,13 +5327,13 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
   } else if (login.state === "terminal") {
     body = (
       <>
-        <p>Run this in a terminal on {machine}, then choose Log in with Google:</p>
+        <p>{engine === "antigravity" ? `Run this in a terminal on ${machine} and sign in with Google:` : `Run this in a terminal on ${machine}, then choose Log in with Google:`}</p>
         <div className="login-code login-command">
           <code>{login.command}</code>
-          <button className="btn" onClick={() => copy(login.command ?? "gemini")}>{copied ? "Copied" : "Copy"}</button>
+          <button className="btn" onClick={() => copy(login.command ?? ENGINE_LOGIN[engine])}>{copied ? "Copied" : "Copy"}</button>
         </div>
         {login.instructions && <p className="muted small">{login.instructions}</p>}
-        <p className="muted small">Gemini CLI keeps the login on that machine. After signing in, check it here.</p>
+        <p className="muted small">{engine === "antigravity" ? "Antigravity CLI" : "Gemini CLI"} keeps the login on that machine. After signing in, check it here.</p>
         {checkedFrom && checkedFrom !== login && (
           <p className="small warn" role="status">
             Still not logged in on {machine}. Finish signing in there, then check again.

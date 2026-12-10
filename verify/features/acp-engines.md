@@ -1,12 +1,12 @@
-# OpenCode, Grok and Gemini
+# OpenCode, Grok, Gemini and Antigravity
 
-OpenCode (`opencode acp`), Grok (`grok agent stdio`) and Gemini (`gemini --acp`) run through yardd's
+OpenCode (`opencode acp`), Grok (`grok agent stdio`), Gemini (`gemini --acp`) and Antigravity (`agy acp`) run through yardd's
 ACP driver. Where their CLI is installed, the account picker lists its identities and the separate model picker lists its models; a session on either streams its reply,
 asks before commands and edits (Ask first), and takes the approval like the
 other engines. Messages sent mid-turn wait for the next turn: neither engine
 takes input inside a running one. The scripted `opencode` and `grok` in
 `crates/yardd/tests/fake-codex` stand in for these engines; `[cmd]`, `[edit]`,
-`[think]`, `[slow]`, `[stuck]`, `[fail]` work as for the fake Codex. Gemini exposes models and modes on session/new instead of configOptions.
+`[think]`, `[slow]`, `[stuck]`, `[fail]` work as for the fake Codex. Gemini exposes models and modes on session/new instead of configOptions. Antigravity lists each model once per effort on session/new; the picker shows one model with its efforts. Its fake `agy` also answers `[question]` with a question asked through the permission method, as agy does.
 
 ## Setup
 
@@ -109,9 +109,34 @@ yv api '{"op":"account.add","engine":"gemini","name":"TEST-Gemini Work"}' --wait
 yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Gemini Work"}},{"click":"role:button:Log in TEST-Gemini Work"},{"expect":"css:.login-command","text":"GEMINI_CLI_HOME="},{"expect":"role:button:Check login"},{"shot":"gemini-login"},{"click":"role:button:Close"}]'
 ```
 
+### antigravity-picker-effort-and-question
+Expect at both viewports: Antigravity lists its models with their efforts
+(Fake Small takes Low and High), and a question it asks shows as a question
+card whose answer reaches the agent (the daemon suite checks that Full access
+does not answer it).
+
+```sh
+PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Antigravity · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"fake-small"}}]'
+REST='[{"fill":"label:Message","value":"[question] TEST-pick with Antigravity"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Which colour?","timeout":15000},{"click":"role:radio:Blue"},{"shot":"antigravity-question"},{"click":"role:button:Send answer"},{"expect":"css:.thread","text":"Picked q-blue","timeout":15000}]'
+yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + [{"expect":"css:button[aria-label^=\"Effort \"]"}] + $b + [{"shot":"antigravity-reply"}]')"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '[{"click":"role:button:Session setup"}] + $a + [{"press":"Escape"}] + $b + [{"shot":"antigravity-reply"}]')"
+```
+
+### antigravity-separate-account-terminal-login
+Expect at both viewports: an added Antigravity account is logged out and
+offers its own terminal command, which signs agy in to that account's
+profile (`--gemini-dir`), and Check login. Closing it returns to Hosts
+without starting a model turn.
+
+```sh
+yv api '{"op":"account.add","engine":"antigravity","name":"TEST-Antigravity Work"}' --wait '{"op":"accounts"}'
+yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Antigravity Work"}},{"click":"role:button:Log in TEST-Antigravity Work"},{"expect":"css:.login-command","text":"--gemini-dir"},{"expect":"role:button:Check login"},{"shot":"antigravity-login"},{"click":"role:button:Close"}]'
+```
+
 ## Gotchas
-- OpenCode Go reports three usage windows. The bottom bar and Subscriptions show them, while scheduled runs do not use these figures. Gemini has no plan meters. Grok reports its credit allowance (`_x.ai/billing`), which the usage bar, Subscriptions and scheduled runs can read.
+- OpenCode Go reports three usage windows. The bottom bar and Subscriptions show them, while scheduled runs do not use these figures. Gemini and Antigravity have no plan meters. Grok reports its credit allowance (`_x.ai/billing`), which the usage bar, Subscriptions and scheduled runs can read.
 - The fake's OpenCode lists one model until a provider (`fakeprov`) is logged in; the logins area adds one.
 
 - Gemini uses `gemini --acp`, its models come from session/new, and its scripted login is pre-seeded by iso up. Fresh Google login runs in a terminal on the selected host; the app checks it without a model turn.
+- Antigravity's Default runs plain `agy acp` on the user's own sign-in; an added account runs `agy acp --gemini-dir <folder> --app-data-dir antigravity-acp` with `GEMINI_HOME`, `AGY_ACP_FORCE_FILE_STORAGE=1` and `SSH_CONNECTION`, or agy 1.5 would share one keyring sign-in. The fake `agy` refuses to start without them, or with an API key or Cloud project in its environment. Full access stays in agy's `default` mode (it has no bypass) and yardd allows what it asks; questions are never answered for the user.
 - Below 700 px the account, model, effort and permission pickers fold into one `Session setup` chip (#290): a recipe that picks a model at mobile opens it first (`role:button:Session setup`), and closes it (`Escape`) before Send, which the open sheet covers. The four picker recipes ran one step list at both viewports and failed at mobile from 2026-11-19 until this was split per viewport.

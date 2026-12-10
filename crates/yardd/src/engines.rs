@@ -3,7 +3,7 @@
 //! assuming there are two.
 
 /// Every engine, in the order the UI lists them.
-pub const ALL: [&str; 5] = ["claude", "codex", "opencode", "grok", "gemini"];
+pub const ALL: [&str; 6] = ["claude", "codex", "opencode", "grok", "gemini", "antigravity"];
 
 pub fn is_engine(engine: &str) -> bool {
     ALL.contains(&engine)
@@ -17,6 +17,7 @@ pub fn name(engine: &str) -> &'static str {
         "opencode" => "OpenCode",
         "grok" => "Grok",
         "gemini" => "Gemini",
+        "antigravity" => "Antigravity",
         _ => "an unknown engine",
     }
 }

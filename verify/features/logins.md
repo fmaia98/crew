@@ -7,8 +7,9 @@ shared app-server; Claude Code runs `claude auth login` in a PTY and takes the
 pasted code. Grok runs `grok login --device-auth` in a PTY and shows its link
 and code. OpenCode works with its free models alone, so it is never "logged
 out": its **Add provider** runs a short-lived `opencode serve` and offers its
-providers, then an API key or the provider's sign-in. This area starts with
-the fakes logged out.
+providers, then an API key or the provider's sign-in. Gemini and Antigravity
+sign in from a terminal on the host; the dialog shows the command and checks
+again without a model turn. This area starts with the fakes logged out.
 
 ## Setup
 
@@ -127,6 +128,16 @@ exactly as it did before the click.
 
 ```sh
 yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engine-block:has-text(\"Gemini\") .engine-login"},{"expect":"role:dialog","text":"Run this in a terminal"},{"click":"role:button:Check login"},{"expect":"role:dialog","text":"Still not logged in on iso-host","timeout":15000},{"expect":"role:button:Check login"},{"shot":"gemini-still-logged-out"}]'
+```
+
+### antigravity-check-login-says-still-logged-out
+Viewports: both
+Antigravity logs in from a terminal on the host (`agy login`). **Check login**
+in its dialog runs the prompt-free check again; while it is still logged out
+the dialog says so.
+
+```sh
+yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engine-block:has-text(\"Antigravity\") .engine-login"},{"expect":"role:dialog","text":"agy login"},{"click":"role:button:Check login"},{"expect":"role:dialog","text":"Still not logged in on iso-host","timeout":15000},{"expect":"role:button:Check login"},{"shot":"antigravity-still-logged-out"}]'
 ```
 
 ### opencode-api-key

@@ -1,6 +1,6 @@
 // Shapes shared with yardd (crates/yardd). Keep the two in step.
 
-export type Engine = "claude" | "codex" | "opencode" | "grok" | "gemini";
+export type Engine = "claude" | "codex" | "opencode" | "grok" | "gemini" | "antigravity";
 export type Status = "idle" | "queued" | "running" | "needs_approval" | "error";
 export type Decision = "allow" | "allow_always" | "deny";
 
@@ -1167,7 +1167,7 @@ export interface McpServer {
 }
 
 /** Whose connectors: an engine account's, or `crew`: the set yardd
- *  holds itself (sign-in and tokens) for OpenCode, Grok and Gemini, one per host. */
+ *  holds itself (sign-in and tokens) for OpenCode, Grok, Gemini and Antigravity, one per host. */
 export type ConnectorEngine = Engine | "crew";
 
 /** `mcp` broadcast: the servers of an engine account on a host. */

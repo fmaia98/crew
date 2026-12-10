@@ -47,8 +47,12 @@ describe("engines", () => {
 });
 
 
-test("Gemini is offered on hosts that have it and queues messages for the next turn", () => {
+test("Gemini and Antigravity are offered on hosts that have them and queue messages for the next turn", () => {
   expect(ENGINES).toContain("gemini");
+  expect(ENGINES.at(-1)).toBe("antigravity");
+  expect(pickerEngines({ antigravity: [m("gemini-4-neon")] })).toEqual(["claude", "codex", "antigravity"]);
+  expect(queuedHint("antigravity")).toBe("sent when the current turn ends");
+  expect(reviewEngine("antigravity", { claude: [m("c")] })).toBe("claude");
   expect(pickerEngines({ gemini: [m("auto")] })).toEqual(["claude", "codex", "gemini"]);
   expect(queuedHint("gemini")).toBe("sent when the current turn ends");
   expect(reviewEngine("gemini", { claude: [m("c")] })).toBe("claude");

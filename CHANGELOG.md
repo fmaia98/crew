@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.35.0 (2026-12-10)
+
+- Antigravity is a new engine: Crew drives Google's official Antigravity CLI (`agy acp`) like Gemini, on your own Google sign-in. It lists its models with their efforts, follows Ask first, Accept edits, Plan and Full access, shows the questions it asks as a question card, and resumes its sessions after a restart. Sign in from a terminal on the host (`agy login`); added accounts get their own Antigravity profile and their own sign-in command. Install it with `curl -fsSL https://antigravity.google/cli/install.sh | bash`.
+
 ## 0.34.0 (2026-12-10)
 
 - The iPhone home is mates first: a glass header with the host and the new-mate and more pills, the mates that need you above the rest, a 56 px animated face per mate showing its state (idle, thinking, working, waiting on you, blocked, done), the line it said last, and a floating glass bar for Mates, Sessions and Automations with search beside it. Sessions that need you keep the top of the home, pinning still puts a session or a mate first, and the palette row is the phone drawer's.

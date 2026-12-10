@@ -5,7 +5,7 @@ import type { AccountEntry, CodexLimit, Engine, LimitWindow, Usage } from "./pro
 import { ENGINES, ENGINE_NAME } from "./engines";
 
 /** Claude and Codex report their plan's windows, Grok its credit allowance;
- *  OpenCode Go its three windows, and Gemini reports none. */
+ *  OpenCode Go its three windows; Gemini and Antigravity report none. */
 export const reportsLimits = (engine: Engine) => engine === "claude" || engine === "codex" || engine === "grok" || engine === "opencode";
 
 /** The Subscriptions page's note on the engines it cannot show, derived from
@@ -124,7 +124,7 @@ export function metersFor(engine: Engine, usage: Usage, now?: number): Meter[] {
     }
     return out;
   }
-  if (engine === "gemini") return [];
+  if (engine === "gemini" || engine === "antigravity") return [];
   const c = usage[engine];
   if (!c) return [];
   const windows: Record<string, LimitWindow> = { ...(c.windows ?? {}) };

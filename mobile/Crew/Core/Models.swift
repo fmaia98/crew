@@ -3,7 +3,7 @@ import Foundation
 // Shapes from ui/src/protocol.ts, read leniently from JSON.
 
 enum Engine: String, CaseIterable, Identifiable, Sendable {
-    case claude, codex, opencode, grok, gemini
+    case claude, codex, opencode, grok, gemini, antigravity
     var id: String { rawValue }
 
     var name: String {
@@ -13,6 +13,7 @@ enum Engine: String, CaseIterable, Identifiable, Sendable {
         case .opencode: "OpenCode"
         case .grok: "Grok"
         case .gemini: "Gemini"
+        case .antigravity: "Antigravity"
         }
     }
 

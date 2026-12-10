@@ -298,5 +298,8 @@ describe("usage limits name the engine's figures, or say they cannot apply", () 
     expect(usageCaps("gemini", false)).toMatchObject({
       fiveHour: false, week: false, note: "Gemini doesn't report usage limits, so these can't skip its runs.",
     });
+    expect(usageCaps("antigravity", false)).toMatchObject({
+      fiveHour: false, week: false, note: "Antigravity doesn't report usage limits, so these can't skip its runs.",
+    });
   });
 });

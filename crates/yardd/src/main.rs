@@ -16,8 +16,8 @@ mod design;
 mod codex;
 mod engines;
 mod files;
-mod gemini;
 mod git;
+mod google;
 mod grok;
 mod handoff;
 mod held;
@@ -208,11 +208,13 @@ async fn main() -> anyhow::Result<()> {
             eprintln!("yardd: opencode unavailable: {e:#}");
         }
     });
-    // Gemini lists its models when a prompt-free session opens.
-    let boot = app.clone();
-    tokio::spawn(async move {
-        let _ = gemini::status(&boot, crate::accounts::DEFAULT).await;
-    });
+    // Gemini and Antigravity list their models when a prompt-free session opens.
+    for engine in ["gemini", "antigravity"] {
+        let boot = app.clone();
+        tokio::spawn(async move {
+            let _ = google::status(&boot, engine, crate::accounts::DEFAULT).await;
+        });
+    }
     // Grok lists its models when its agent starts, logged in or not.
     let boot = app.clone();
     tokio::spawn(async move {

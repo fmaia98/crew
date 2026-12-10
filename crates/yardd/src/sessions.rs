@@ -195,7 +195,7 @@ pub async fn start_engine(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
     let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
     match engine.as_str() {
         "codex" => codex::create(app, sid).await,
-        "opencode" | "grok" | "gemini" => acp::create(app, sid).await,
+        "opencode" | "grok" | "gemini" | "antigravity" => acp::create(app, sid).await,
         _ => claude::create(app, sid).await,
     }
 }
@@ -432,7 +432,7 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
 async fn send_to(app: &Arc<App>, sid: &str, engine: &str, text: &str, attachments: &[Value]) -> anyhow::Result<()> {
     match engine {
         "codex" => codex::send(app, sid, text, attachments).await,
-        "opencode" | "grok" | "gemini" => acp::send(app, sid, text, attachments).await,
+        "opencode" | "grok" | "gemini" | "antigravity" => acp::send(app, sid, text, attachments).await,
         _ => claude::send(app, sid, text, attachments).await,
     }
 }
@@ -444,7 +444,7 @@ pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
     match meta.engine.as_str() {
         "codex" => crate::codex::approve(app, sid, request_id, decision, answers).await,
-        "opencode" | "grok" | "gemini" => crate::acp::approve(app, sid, request_id, decision).await,
+        "opencode" | "grok" | "gemini" | "antigravity" => crate::acp::approve(app, sid, request_id, decision, answers).await,
         _ => crate::claude::approve(app, sid, request_id, decision, answers),
     }
 }
@@ -487,7 +487,7 @@ pub async fn interrupt(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
             Ok(r) => r,
             Err(_) => Err(anyhow::anyhow!("Codex did not answer turn/interrupt")),
         },
-        "opencode" | "grok" | "gemini" => acp::interrupt(app, sid),
+        "opencode" | "grok" | "gemini" | "antigravity" => acp::interrupt(app, sid),
         _ => claude::interrupt(app, sid),
     };
     if let Err(e) = &asked {

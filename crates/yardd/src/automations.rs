@@ -266,7 +266,7 @@ fn local_ms<Tz: TimeZone>(naive: NaiveDateTime, tz: &Tz) -> Option<u64> {
 /// Why a run should not start on usage grounds, from yardd's usage figures.
 /// Claude and Grok report fractions, Codex percentages. A window that has
 /// already reset is stale (yardd refreshes usage only now and then), not a
-/// reason. OpenCode and Gemini report no limits, so nothing skips their runs:
+/// reason. OpenCode, Gemini and Antigravity report no limits, so nothing skips their runs:
 /// another engine's figures are not theirs.
 pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option<f64>, now_secs: u64) -> Option<String> {
     // Grok's period end is seconds with a fraction.
@@ -948,12 +948,12 @@ mod tests {
 
     #[test]
     fn engines_without_limits_never_skip_on_usage() {
-        // OpenCode and Gemini report no plan usage; another engine's is not theirs.
+        // OpenCode, Gemini and Antigravity report no plan usage; another engine's is not theirs.
         let usage = json!({
             "claude": { "windows": { "five_hour": { "utilization": 0.9, "resetsAt": 9000 }, "seven_day": { "utilization": 0.9, "resetsAt": 9000 } } },
             "codex": { "primary": { "usedPercent": 90, "resetsAt": 9000 }, "secondary": { "usedPercent": 90, "resetsAt": 9000 } },
         });
-        for engine in ["opencode", "gemini"] {
+        for engine in ["opencode", "gemini", "antigravity"] {
             assert_eq!(usage_reason(&usage, engine, Some(1.0), Some(1.0), 1000), None, "{engine}");
         }
     }

@@ -4,7 +4,9 @@
 //! under `<data dir>/accounts/<id>`: `CLAUDE_CONFIG_DIR` for Claude Code,
 //! `CODEX_HOME` for Codex, `XDG_DATA_HOME` for OpenCode (its logins and
 //! sessions live in `opencode/` there; its config stays the user's), `GROK_HOME`
-//! for Grok, and `GEMINI_CLI_HOME` for Gemini (`.gemini/` inside). yardd never reads what is in those folders; the
+//! for Grok, `GEMINI_CLI_HOME` for Gemini (`.gemini/` inside), and for
+//! Antigravity `GEMINI_HOME` plus `agy acp --gemini-dir` (see
+//! `acp::agent_command`). yardd never reads what is in those folders; the
 //! CLIs keep their own login files there. Saved in `accounts.json`.
 
 use std::{
@@ -69,6 +71,9 @@ pub fn env_var(engine: &str) -> &'static str {
         "opencode" => "XDG_DATA_HOME",
         "grok" => "GROK_HOME",
         "gemini" => "GEMINI_CLI_HOME",
+        // Not enough alone: agy also takes the folder as flags
+        // (`acp::agent_command`).
+        "antigravity" => "GEMINI_HOME",
         _ => "CLAUDE_CONFIG_DIR",
     }
 }

@@ -1042,7 +1042,7 @@ pub async fn delete_session(app: &Arc<App>, sid: &str, meta: &crate::state::Meta
     app.guard.forget(sid);
     match meta.engine.as_str() {
         "codex" => codex::forget(app, sid).await,
-        "opencode" | "grok" | "gemini" => crate::acp::forget(app, sid),
+        "opencode" | "grok" | "gemini" | "antigravity" => crate::acp::forget(app, sid),
         _ => {}
     }
     pty::close_session(app, sid);

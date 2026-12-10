@@ -2,13 +2,13 @@
 import type { Engine, ModelInfo, Models } from "./protocol";
 
 /** Every engine, in the order pickers and the Hosts page list them. */
-export const ENGINES: Engine[] = ["claude", "codex", "opencode", "grok", "gemini"];
+export const ENGINES: Engine[] = ["claude", "codex", "opencode", "grok", "gemini", "antigravity"];
 
 /** Short names: "Hand off to Codex". */
-export const ENGINE_NAME: Record<Engine, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode", grok: "Grok", gemini: "Gemini" };
+export const ENGINE_NAME: Record<Engine, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode", grok: "Grok", gemini: "Gemini", antigravity: "Antigravity" };
 
 /** Product names, for logins and the Hosts page. */
-export const ENGINE_LABEL: Record<Engine, string> = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode", grok: "Grok", gemini: "Gemini" };
+export const ENGINE_LABEL: Record<Engine, string> = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode", grok: "Grok", gemini: "Gemini", antigravity: "Antigravity" };
 
 /** How to install each CLI on a host. */
 export const ENGINE_INSTALL: Record<Engine, string> = {
@@ -17,6 +17,8 @@ export const ENGINE_INSTALL: Record<Engine, string> = {
   opencode: "npm i -g opencode-ai",
   grok: "npm i -g @xai-official/grok",
   gemini: "npm i -g @google/gemini-cli",
+  // Google's installer, as t3code offers it; it puts `agy` in ~/.local/bin.
+  antigravity: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
 };
 
 /** How to log each CLI in from a terminal, for a host the app cannot reach yet. */
@@ -26,10 +28,11 @@ export const ENGINE_LOGIN: Record<Engine, string> = {
   opencode: "opencode auth login",
   grok: "grok login --device-auth",
   gemini: "gemini",
+  antigravity: "agy login",
 };
 
 /** Where a device-code login signs in, for "sign in with your … account". */
-export const ENGINE_ACCOUNT: Partial<Record<Engine, string>> = { codex: "ChatGPT", grok: "Grok (x.ai)", claude: "Claude", gemini: "Google" };
+export const ENGINE_ACCOUNT: Partial<Record<Engine, string>> = { codex: "ChatGPT", grok: "Grok (x.ai)", claude: "Claude", gemini: "Google", antigravity: "Google" };
 
 /** OpenCode runs on providers, each logged in on its own: its Log in adds one. */
 export const addsProviders = (engine: Engine) => engine === "opencode";
@@ -68,7 +71,7 @@ export function reviewEngine(engine: Engine, models: Models): Engine | null {
 }
 
 /** The effort a session shows: none when its model takes no effort (some
- *  OpenCode, Grok and Gemini ones), whatever the choice still carries from
+ *  OpenCode, Grok, Gemini and Antigravity ones), whatever the choice still carries from
  *  the model picked before. Matches EffortPicker, which then has no chip. */
 export function shownEffort(models: Models, engine: Engine, model: string, effort: string): string {
   const efforts = models[engine]?.find((m) => m.id === model)?.efforts ?? [];

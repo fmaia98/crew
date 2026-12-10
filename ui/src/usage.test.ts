@@ -256,8 +256,8 @@ test("OpenCode and Grok accounts are listed with or without reports", () => {
   ] }], ["claude", "codex", "opencode", "grok", "gemini"]).map((g) => `${g.engine}:${g.account ?? "Default"}:${g.reported}`)).toEqual(["opencode:Default:false", "opencode:Work:false", "grok:Default:false", "grok:Work:false"]);
 });
 
-test("the Subscriptions note names every engine without plan limits, Gemini included", () => {
-  expect(noLimitsNote()).toBe("Gemini doesn't report subscription limits.");
+test("the Subscriptions note names every engine without plan limits, Gemini and Antigravity included", () => {
+  expect(noLimitsNote()).toBe("Gemini and Antigravity don't report subscription limits.");
   expect(noLimitsNote(["claude", "codex", "gemini"])).toBe("Gemini doesn't report subscription limits.");
   expect(noLimitsNote(["claude", "codex"])).toBe("");
 });

@@ -220,6 +220,7 @@ export async function isoUp(a: Args): Promise<Result> {
       writeFileSync(join(dirs.fake, "claude-logged-in"), "");
       writeFileSync(join(dirs.fake, "grok-logged-in"), "");
       writeFileSync(join(dirs.fake, "gemini-logged-in"), "");
+      writeFileSync(join(dirs.fake, "antigravity-logged-in"), "");
     }
   } else {
     // Real engines need the real HOME for their logins; the data dir stays throwaway.
