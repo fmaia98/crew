@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.34.0 (2026-12-10)
+
+- The iPhone home is mates first: a glass header with the host and the new-mate and more pills, the mates that need you above the rest, a 56 px animated face per mate showing its state (idle, thinking, working, waiting on you, blocked, done), the line it said last, and a floating glass bar for Mates, Sessions and Automations with search beside it. Sessions that need you keep the top of the home, pinning still puts a session or a mate first, and the palette row is the phone drawer's.
+- The sidebar is the mates and sessions alone: its heading keeps the name and the collapse button, the back and forward arrows are gone (⌘[ and ⌘] still walk the history, and a phone's page bar keeps its arrows), and the collapsed rail's button sits at the left.
+
 ## 0.33.9 (2026-12-08)
 
 - Pin a mate’s Slack thread or DM from its Slack sessions list and reopen it from Pinned in the sidebar.

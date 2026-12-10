@@ -1,6 +1,6 @@
 [package]
 name = "yardd"
-version = "0.33.9"
+version = "0.34.0"
 edition = "2021"
 
 [dependencies]
