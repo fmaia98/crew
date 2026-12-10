@@ -22,6 +22,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
+- The sidebar is the mates and sessions alone: its heading keeps the name and the collapse button, the back and forward arrows are gone (⌘[ and ⌘] still walk the history, and a phone's page bar keeps its arrows), the search row is the phone drawer's, and the collapsed rail's button sits at the left.
 - The iPhone home is mates first: a glass header, the mates that need you above the rest, a 56 px animated face per mate with its state (idle, thinking, working, waiting on you, blocked, done), the line it said last, and a floating glass bar for Mates, Sessions and Automations with search beside it.
 - Open and update Canvas checklists on iPhone. The active plan stays above the composer while the agent works.
 - Open architecture boards in the iPhone and iPad app. Pan and zoom, switch between Sketch and Clean, review earlier turns, and edit or export the board.

@@ -68,7 +68,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"resize":{"width":900,"height":600}},
   {"expect":"css:.sidebar .titlebar-drag[data-tauri-drag-region]","inViewport":true},
   {"eval":"(() => { const drag = document.querySelector(\".sidebar .titlebar-drag\").getBoundingClientRect(); const heading = document.querySelector(\".sidebar-heading\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && heading.top >= drag.bottom && document.querySelector(\".main .bar\").getBoundingClientRect().top === 0; })()","equals":true},
-  {"expect":"role:button:Go to session or page","inViewport":true},
+  {"expect":"css:.command-button","visible":false},
   {"click":"role:button:Collapse sessions sidebar"},
   {"expect":"css:.sidebar-rail .titlebar-drag[data-tauri-drag-region]","inViewport":true},
   {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()","equals":true},

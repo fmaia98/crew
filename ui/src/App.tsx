@@ -463,9 +463,6 @@ export function App() {
             <button ref={sidebarExpandButton} className="btn-icon" aria-label="Expand sessions sidebar" title="Expand sessions sidebar" aria-controls="sidebar" aria-expanded={false} onClick={toggleSidebar}>
               <Icon d={LEFT_PANEL} size={18} />
             </button>
-            {/* The heading is gone with the sidebar: the rail keeps its arrows
-                at the left, under the button that brings it back. */}
-            <HistoryControls stacked />
           </div>
         ) : (
           <Resizer
@@ -585,21 +582,21 @@ export function MenuButton() {
       <button className="btn-icon menu-button" aria-label="Open sessions" aria-controls="sidebar" aria-expanded={open} onClick={(event) => show(event.currentTarget)}>
         <Icon d={MENU} size={18} />
       </button>
-      <HistoryControls inBar />
+      <HistoryControls />
     </div>
   );
 }
 
 const HistoryContext = createContext<{ back: boolean; forward: boolean }>({ back: false, forward: false });
 
-/** Back and forward, in the sidebar's heading on a wide window (the page keeps
- *  the top of the window) and in each page's bar on a narrow one, where the
- *  sidebar is a drawer. */
-export function HistoryControls({ inBar, stacked }: { inBar?: boolean; stacked?: boolean }) {
+/** Back and forward in each page's bar, on a narrow window, where the sidebar
+ *  is a drawer. A wide window has the keyboard's ⌘[ and ⌘] alone: the
+ *  owner's sidebar keeps its heading for the name and the collapse button. */
+export function HistoryControls() {
   const navigation = useContext(HistoryContext);
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <nav className={`history-controls${inBar ? " history-bar" : " history-side"}${stacked ? " history-stacked" : ""}`} aria-label="Navigation history">
+    <nav className="history-controls history-bar" aria-label="Navigation history">
       <button className="btn-icon" aria-label="Go back" title={`Go back (${mac ? "⌘[" : "Ctrl ["})`} aria-keyshortcuts={mac ? "Meta+[" : "Control+["} disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
       <button className="btn-icon" aria-label="Go forward" title={`Go forward (${mac ? "⌘]" : "Ctrl ]"})`} aria-keyshortcuts={mac ? "Meta+]" : "Control+]"} disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
     </nav>
@@ -1553,7 +1550,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
       <div className="titlebar-drag" data-tauri-drag-region="" aria-hidden="true" />
       <div className="sidebar-heading">
-        <HistoryControls />
         <span className="brand">Crew</span>
         <span className="spacer" />
         {collapseControl}

@@ -128,28 +128,29 @@ for vp in desktop:sid_fail mobile:sid_think; do
 done
 ```
 
-### shortcut-hint-only-with-a-keyboard
+### the-palette-row-is-the-drawer-s
 Viewports: both
-The sidebar's "Crew" row names the palette's shortcut (⌘K, or Ctrl K off
-Apple platforms) where there is a mouse and keyboard. On a touch phone there is
-no key to press, so the drawer shows no hint, and tapping the row still opens
-the palette. (Patrol finding #536: the phone drawer read "Crew Ctrl K".)
+A wide window's sidebar is the mates and the sessions alone: no search row, and
+⌘K (Ctrl K off Apple platforms) opens the palette from the keyboard. The drawer
+keeps the row, because a touch phone has no key to press; there it shows no
+shortcut hint. (Patrol finding #536 kept the hint off a phone; this round took
+the row off the wide sidebar.)
 
 ```sh
-yv drive new --viewport desktop --steps '[{"expect":"role:button:Go to session or page","text":"K"},{"expect":"css:.command-button kbd"},{"shot":"hint-desktop"}]'
+yv drive new --viewport desktop --steps '[{"expect":"css:.command-button","visible":false},{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":"role:combobox:Search sessions, pages and Slack"},{"shot":"palette-from-the-key"},{"press":"Escape"},{"expect":"role:dialog:Go to session or page","visible":false}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Go to session or page"},{"expect":"css:.command-button kbd","visible":false},{"shot":"no-hint-mobile"},{"click":"role:button:Go to session or page"},{"expect":"role:dialog:Go to session or page"}]'
 ```
 
-### back-and-forward-live-in-the-sidebar
+### back-and-forward-live-in-the-page-bar
 Viewports: both
-Back and forward sit at the left, in the sidebar's heading, before the app's
-name: no strip stands over the page, and a page keeps the top of the window. A
-narrow window's sidebar is a drawer, so there they are in the page's own bar,
-beside the sessions button; a collapsed sidebar keeps them in its rail, under
-the button that brings it back. They stay in reach in every state.
+Back and forward are in each page's bar, beside the sessions button, on a narrow
+window whose sidebar is a drawer. A wide window's sidebar has no arrows: its
+heading keeps the name and the collapse button, and ⌘[ / ⌘] walk the history.
+A collapsed sidebar's rail holds the button that brings it back, at the left,
+and nothing else.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":{"css":".sidebar-heading [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".sidebar-heading [aria-label=\"Go forward\"]"},"visible":true},{"eval":"(() => { const h = document.querySelector(\".sidebar-heading\"); const a = h.querySelector(\"[aria-label=\\\"Go back\\\"]\").getBoundingClientRect(); const b = h.querySelector(\".brand\").getBoundingClientRect(); return a.right <= b.left + 1; })()","equals":true},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-desktop"},{"click":"role:button:Collapse sessions sidebar"},{"expect":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-rail [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".sidebar-rail [aria-label=\"Go forward\"]"},"visible":true},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-collapsed"},{"click":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-heading [aria-label=\"Go back\"]"},"visible":true}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.sidebar-heading [aria-label=\"Go back\"]","count":0},{"expect":"css:.sidebar-heading [aria-label=\"Go forward\"]","count":0},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"no-arrows-desktop"},{"click":"role:button:Collapse sessions sidebar"},{"expect":"role:button:Expand sessions sidebar"},{"expect":"css:.sidebar-rail [aria-label=\"Go back\"]","count":0},{"eval":"(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); return button.left - rail.left <= 12; })()","equals":true},{"shot":"arrows-collapsed"},{"click":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-heading .brand"},"text":"Crew"}]'
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"css":".bar-lead [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".bar-lead [aria-label=\"Go forward\"]"},"visible":true},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-mobile"}]'
 ```
 
@@ -162,7 +163,7 @@ Cancel, and tapping it closes the palette. (Patrol finding #538, a verifier
 note on #537.)
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"role:button:Go to session or page"},{"expect":"role:dialog:Go to session or page"},{"expect":"css:.navigation-footer","text":"Enter to open"},{"eval":"document.querySelector(\".navigation-palette button[aria-label=Close]\").innerText.trim()","equals":"Esc"},{"shot":"hints-desktop"},{"click":{"css":".navigation-palette button","hasText":"Esc"}},{"expect":"role:dialog:Go to session or page","visible":false}]'
+yv drive new --viewport desktop --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":"css:.navigation-footer","text":"Enter to open"},{"eval":"document.querySelector(\".navigation-palette button[aria-label=Close]\").innerText.trim()","equals":"Esc"},{"shot":"hints-desktop"},{"click":{"css":".navigation-palette button","hasText":"Esc"}},{"expect":"role:dialog:Go to session or page","visible":false}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Go to session or page"},{"expect":"role:dialog:Go to session or page"},{"expect":"css:.navigation-footer","visible":false},{"eval":"document.querySelector(\".navigation-palette button[aria-label=Close]\").innerText.trim()","equals":"Cancel"},{"shot":"no-hints-mobile"},{"click":{"css":".navigation-palette button","hasText":"Cancel"}},{"expect":"role:dialog:Go to session or page","visible":false}]'
 ```
 
@@ -175,7 +176,7 @@ open from Go to), while Settings, Import and Go to remain accessible through
 the menu bridge.
 
 ```sh
-yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim())","equals":["New session","Automations","Connectors"]},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
+yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"(() => { const t = [...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim()); return [\"New session\", \"Automations\", \"Connectors\"].every((x) => t.includes(x)) && !t.some((x) => x.startsWith(\"Settings\") || x.startsWith(\"Import\")); })()","equals":true},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
 ```
 
 ### history-and-sent-file
@@ -185,7 +186,7 @@ Forward through pages. A reload on an earlier entry keeps Forward available.
 
 ```sh
 printf 'TEST-preview contents\n' > "$(v work)/TEST-preview.txt"
-yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/TEST-preview.txt"]},{"fill":"label:Message","value":"TEST-preview the file"},{"click":"role:button:Send"},{"click":"role:button:Open TEST-preview.txt"},{"expect":"role:dialog:TEST-preview.txt","text":"TEST-preview contents"},{"expect":"role:button:Download"},{"shot":"sent-file"},{"press":"Escape"},{"expect":"role:dialog:TEST-preview.txt","count":0},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"click":"role:button:Go back"},{"expect":"role:button:Open TEST-preview.txt"},{"reload":true},{"click":"role:button:Go forward"},{"expect":"role:heading:Settings"},{"shot":"history-forward"}]'
+yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/TEST-preview.txt"]},{"fill":"label:Message","value":"TEST-preview the file"},{"click":"role:button:Send"},{"click":"role:button:Open TEST-preview.txt"},{"expect":"role:dialog:TEST-preview.txt","text":"TEST-preview contents"},{"expect":"role:button:Download"},{"shot":"sent-file"},{"press":"Escape"},{"expect":"role:dialog:TEST-preview.txt","count":0},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+BracketLeft"},{"expect":"role:button:Open TEST-preview.txt"},{"reload":true},{"press":"Meta+BracketRight"},{"expect":"role:heading:Settings"},{"shot":"history-forward"}]'
 ```
 
 ### bracket-keys-walk-history
@@ -196,8 +197,8 @@ does nothing and is not left to the browser (it is default-prevented), whose own
 Back would leave the app: the app keeps its own history. A terminal keeps Ctrl-[, its Escape.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"label:Message","value":"TEST-bracket draft"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+BracketLeft"},{"expect":"label:Message","value":"TEST-bracket draft"},{"expect":"role:heading:Settings","count":0},{"click":"label:Message"},{"press":"Meta+BracketRight"},{"expect":"role:heading:Settings"},{"shot":"forward"},{"press":"Control+BracketLeft"},{"expect":"label:Message","value":"TEST-bracket draft"},{"shot":"back"},{"press":"Meta+BracketLeft"},{"expect":"role:button:Go back","enabled":false},{"eval":"(() => { window.__href = location.href; const e = new KeyboardEvent(\"keydown\", { key: \"[\", code: \"BracketLeft\", metaKey: true, bubbles: true, cancelable: true }); document.querySelector(\"textarea\").dispatchEvent(e); return e.defaultPrevented; })()","equals":true},{"press":"Meta+BracketLeft"},{"wait":500},{"eval":"location.href === window.__href","equals":true},{"expect":"role:button:Go forward","enabled":true}]'
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-say hello"},{"press":"Enter"},{"expect":"role:button:Go back","enabled":true},{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"click":"label:Terminal input"},{"press":"Control+BracketLeft"},{"wait":500},{"expect":"role:heading:Settings","count":0},{"expect":"label:Terminal input"},{"shot":"terminal-keeps-ctrl-bracket"}]'
+yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"label:Message","value":"TEST-bracket draft"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+BracketLeft"},{"expect":"label:Message","value":"TEST-bracket draft"},{"expect":"role:heading:Settings","count":0},{"click":"label:Message"},{"press":"Meta+BracketRight"},{"expect":"role:heading:Settings"},{"shot":"forward"},{"press":"Control+BracketLeft"},{"expect":"label:Message","value":"TEST-bracket draft"},{"shot":"back"},{"press":"Meta+BracketLeft"},{"eval":"(() => { window.__href = location.href; const e = new KeyboardEvent(\"keydown\", { key: \"[\", code: \"BracketLeft\", metaKey: true, bubbles: true, cancelable: true }); document.querySelector(\"textarea\").dispatchEvent(e); return e.defaultPrevented; })()","equals":true},{"press":"Meta+BracketLeft"},{"wait":500},{"eval":"location.href === window.__href","equals":true}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-say hello"},{"press":"Enter"},{"expect":"css:.thread"},{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"click":"label:Terminal input"},{"press":"Control+BracketLeft"},{"wait":500},{"expect":"role:heading:Settings","count":0},{"expect":"label:Terminal input"},{"shot":"terminal-keeps-ctrl-bracket"}]'
 ```
 
 ### cross-harness-skills

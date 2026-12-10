@@ -365,9 +365,17 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 
 ## Sidebar
 
+- **History:** back and forward are the keyboard's Cmd-[ and Cmd-], from
+  anywhere, with the draft kept. A narrow window also has them in each page's
+  bar, beside the sessions button; the wide sidebar's heading keeps only the
+  name and the collapse button, and the collapsed rail only the button that
+  brings it back, at the left (2026-12-10).
 - **Go to** (`ui/src/NavigationPalette.tsx`, search in `navigation.ts`): Cmd-K
   opens a session and page palette from anywhere, including the composer and
-  terminal (Ctrl-K on non-Mac platforms). The Crew heading opens it too.
+  terminal (Ctrl-K on non-Mac platforms). A wide sidebar shows no search row —
+  it is the mates and sessions alone (the owner's design, 2026-12-10) — and the
+  shortcut is the way in; the phone drawer keeps the row, since it has no key,
+  and opens it from there.
   Search matches title, engine, host, folder, branch and group, including
   archived sessions and automation runs; an empty search shows the eight most
   recent sessions the sidebar lists (no archived sessions or runs) and the

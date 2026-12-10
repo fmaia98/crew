@@ -118,9 +118,8 @@ html.glass .main { background: var(--bg); }
 html.glass .sidebar,
 html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, transparent); }
 
-/* Back and forward sit in the sidebar's heading on a wide window, so the page
-   keeps the top of the window; a narrow one, whose sidebar is a drawer, draws
-   them in each page's bar instead (see .bar-lead below). */
+/* Back and forward live in each page's bar on a narrow window, whose sidebar is
+   a drawer (see .bar-lead below). A wide window has the keys alone. */
 .history-controls { display: flex; flex: none; align-items: center; gap: 2px; }
 .history-controls .btn-icon { width: 22px; height: 22px; color: var(--muted); }
 .history-controls .btn-icon:hover:not(:disabled) { color: var(--ink); }
@@ -145,19 +144,22 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .sidebar[hidden], .pane[hidden] { display: none; }
 .sidebar-heading { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0 8px; }
 .sidebar-collapse { flex: none; }
-.sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; background: var(--side); border-right: 1px solid var(--line); }
+.sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
 /* The overlay puts the native window controls over this space. The collapsed
    rail spans them too, so every page can use its full height beside it. */
 .titlebar-drag { display: none; }
 html.mac-overlay .titlebar-drag { display: block; flex: 0 0 38px; align-self: stretch; }
 html.mac-overlay .sidebar-rail { flex-basis: 82px; padding-top: 0; }
-.history-stacked { flex-direction: column; }
-.sidebar-heading .history-controls { margin-right: 2px; }
+/* The rail's one button sits where the sidebar's heading starts, not centred. */
+.sidebar-rail > .btn-icon { flex: none; margin-left: 8px; }
 .brand { padding: 0 2px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
 .sidebar-heading .brand { flex: 0 0 auto; }
 /* The command palette, as a field people can find: its own full-width row
-   under the name, with the shortcut at its end. */
+   under the name, with the shortcut at its end. A wide window drops the row —
+   the design's sidebar is the mates and sessions alone — and keeps ⌘K; the
+   drawer keeps it, because a phone has no key to press. */
 .command-button { display: flex; align-items: center; gap: 7px; width: 100%; height: 30px; margin: 2px 0 8px; padding: 0 9px; border: 0; border-radius: 8px; background: var(--fill); color: var(--muted); font-size: 12.5px; text-align: left; }
+@media (min-width: 701px) { .command-button { display: none; } }
 .command-button:hover { background: var(--fill-strong); color: var(--ink); }
 .command-button .command-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .command-button kbd { flex: none; color: var(--muted); font: 11px/1.5 var(--mono); font-weight: 400; }
@@ -1383,7 +1385,6 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 @media (max-width: 700px) {
   .menu-button { display: flex; flex: none; margin-left: -4px; color: var(--ink); }
   .bar-lead { display: flex; align-items: center; gap: 4px; flex: none; }
-  .history-side { display: none; }
   .history-bar { display: flex; }
   .bar-narrow { display: flex; }
   .label-narrow { display: inline; }
