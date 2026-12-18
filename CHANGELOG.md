@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.35.2 (2026-12-18)
+
+- Engines installed or signed into outside Crew after the daemon started (Codex, OpenCode, Grok) now load their model list automatically when Crew checks engine status, so their accounts unlock in the picker without restarting the host daemon.
+
 ## 0.35.1 (2026-12-10)
 
 - Antigravity has a chip in the usage bar: its 5-hour and weekly limits for each model group (Gemini models, and Claude and GPT models), with when each resets, read from the Antigravity CLI's own `agy usage` without spending a turn. They show on its card and on Subscriptions, and Refresh reads them again. It needs Antigravity CLI 1.5.22 or newer and covers its default sign-in; added Antigravity accounts can't report limits yet. Gemini still reports none.
