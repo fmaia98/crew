@@ -117,11 +117,17 @@ async fn codex_status(app: &Arc<App>, account: &str) -> Value {
     };
     match client.request("account/read", json!({})).await {
         Ok(res) => {
-            let account = &res["account"];
+            let info = &res["account"];
+            let logged_in = !info.is_null();
+            // Codex may have been installed or signed in after yardd's
+            // startup probe failed, leaving its model list empty.
+            if (account == DEFAULT || logged_in) && !app.has_models("codex") {
+                let _ = crate::codex::load_models(app, account).await;
+            }
             json!({
                 "installed": true,
-                "loggedIn": !account.is_null(),
-                "account": account["email"].as_str(),
+                "loggedIn": logged_in,
+                "account": info["email"].as_str(),
             })
         }
         Err(e) => json!({ "installed": true, "loggedIn": null, "error": format!("{e:#}") }),

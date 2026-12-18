@@ -708,6 +708,9 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     let answer = client(app, account).await?.request("account/rateLimits/read", json!({})).await?;
     let limits = crate::usage::codex_from_read(&answer).context("no subscription limits reported")?;
     app.set_usage("codex", account, limits);
+    if !app.has_models("codex") {
+        let _ = load_models(app, account).await;
+    }
     Ok(())
 }
 
@@ -729,7 +732,7 @@ pub async fn reset(app: &Arc<App>, account: &str, id: Option<&str>) -> Result<Va
 /// accounts share the list; they differ in limits, which load per account.
 pub async fn load_models(app: &Arc<App>, account: &str) -> Result<()> {
     let c = client(app, account).await?;
-    if account != crate::accounts::DEFAULT {
+    if account != crate::accounts::DEFAULT && app.has_models("codex") {
         if let Some(limits) = c.request("account/rateLimits/read", json!({})).await.ok().as_ref().and_then(crate::usage::codex_from_read) {
             app.set_usage("codex", account, limits);
         }
@@ -760,12 +763,14 @@ pub async fn load_models(app: &Arc<App>, account: &str) -> Result<()> {
                 .collect()
         })
         .unwrap_or_default();
-    let all = {
-        let mut current = app.models.lock().unwrap();
-        current["codex"] = json!(models);
-        current.clone()
-    };
-    app.broadcast(json!({ "op": "models", "models": all }));
+    if account == crate::accounts::DEFAULT || !models.is_empty() {
+        let all = {
+            let mut current = app.models.lock().unwrap();
+            current["codex"] = json!(models);
+            current.clone()
+        };
+        app.broadcast(json!({ "op": "models", "models": all }));
+    }
 
     if let Some(limits) = c.request("account/rateLimits/read", json!({})).await.ok().as_ref().and_then(crate::usage::codex_from_read) {
         app.set_usage("codex", account, limits);

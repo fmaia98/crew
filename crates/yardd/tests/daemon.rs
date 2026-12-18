@@ -3474,3 +3474,54 @@ async fn a_claude_turn_keeps_the_windows_it_did_not_report() {
     assert_eq!(windows["seven_day_sonnet"]["utilization"], 0.08, "{windows}");
     assert_eq!(windows["seven_day_fable"]["utilization"], 0.04, "{windows}");
 }
+
+#[tokio::test]
+async fn engines_installed_after_startup_load_models_on_status() {
+    // When a CLI is installed (or signed in outside Crew) after yardd's startup
+    // probe failed, engines.status sees it as installed and logged in; it must
+    // also load the missing model list so the picker unlocks without a restart.
+    let sb = Sandbox::new("late-install-models");
+    let bin = sb.root.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let bun = std::env::var_os("PATH")
+        .and_then(|paths| std::env::split_paths(&paths).map(|p| p.join("bun")).find(|p| p.is_file()))
+        .expect("bun must be on PATH");
+    std::os::unix::fs::symlink(&bun, bin.join("bun")).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let d = sb.start_with(&[("PATH", &path)]);
+    let mut c = d.client().await;
+
+    let from = c.mark();
+    c.send(json!({ "op": "engines.status" })).await;
+    let before = c.wait_after(from, "status before install", |m| m["op"] == "engines").await;
+    assert_eq!(before["engines"]["codex"]["installed"], false, "{before}");
+    assert_eq!(before["engines"]["opencode"]["installed"], false, "{before}");
+    assert_eq!(before["engines"]["grok"]["installed"], false, "{before}");
+    assert_eq!(c.log[0]["models"]["codex"], json!([]));
+    assert!(c.log[0]["models"]["opencode"].as_array().is_none_or(|l| l.is_empty()));
+    assert!(c.log[0]["models"]["grok"].as_array().is_none_or(|l| l.is_empty()));
+
+    // Install all three and sign into Codex outside Crew while yardd is running.
+    for name in ["codex", "opencode", "grok"] {
+        std::os::unix::fs::symlink(fake_bin().join(name), bin.join(name)).unwrap();
+    }
+    fs::write(sb.fake_state().join("codex-logged-in"), "").unwrap();
+
+    let from = c.mark();
+    c.send(json!({ "op": "engines.status" })).await;
+    let after = c.wait_after(from, "status after install", |m| m["op"] == "engines").await;
+    assert_eq!(after["engines"]["codex"]["installed"], true, "{after}");
+    assert_eq!(after["engines"]["codex"]["loggedIn"], true, "{after}");
+    assert_eq!(after["engines"]["opencode"]["installed"], true, "{after}");
+    assert_eq!(after["engines"]["grok"]["installed"], true, "{after}");
+
+    // Models were broadcast and persist in fresh snapshots without restarting yardd.
+    let snap = d.client().await.log[0].clone();
+    assert!(snap["models"]["codex"].as_array().is_some_and(|l| !l.is_empty()), "codex models: {snap}");
+    assert!(snap["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()), "opencode models: {snap}");
+    assert!(snap["models"]["grok"].as_array().is_some_and(|l| !l.is_empty()), "grok models: {snap}");
+    assert!(
+        c.log[from..].iter().any(|m| m["op"] == "models" && m["models"]["codex"].as_array().is_some_and(|l| !l.is_empty())),
+        "codex models were broadcast"
+    );
+}
