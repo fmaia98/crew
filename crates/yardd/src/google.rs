@@ -144,7 +144,7 @@ pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
                 // The picker can offer Gemini and its login before it is
                 // authenticated: its Auto model is valid on any account.
                 // Antigravity has no such id, so it waits for a sign-in.
-                if engine == "gemini" && needs_login && app.models.lock().unwrap()["gemini"].as_array().is_none_or(|l| l.is_empty()) {
+                if engine == "gemini" && needs_login && !app.has_models("gemini") {
                     publish_models(app, engine, &json!({ "models": { "currentModelId": "auto", "availableModels": [{ "modelId": "auto", "name": "Auto (Gemini)" }] } }));
                 }
                 return json!({ "installed": true, "loggedIn": if needs_login { json!(false) } else { Value::Null }, "error": message });

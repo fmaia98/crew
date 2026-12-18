@@ -333,6 +333,10 @@ pub async fn status(app: &Arc<App>, account: &str) -> Value {
                     }
                 }
             }
+            // OpenCode may have been installed or given a provider after yardd started.
+            if account == DEFAULT && !providers.is_empty() && !app.has_models("opencode") {
+                let _ = load_models(app).await;
+            }
             json!({ "installed": true, "loggedIn": !providers.is_empty(), "providers": providers })
         }
     }

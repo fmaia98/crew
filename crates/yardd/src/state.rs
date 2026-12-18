@@ -549,6 +549,10 @@ impl App {
         self.codex.lock().unwrap().get(account).and_then(|c| c.get().cloned())
     }
 
+    pub fn has_models(&self, engine: &str) -> bool {
+        self.models.lock().unwrap()[engine].as_array().is_some_and(|l| !l.is_empty())
+    }
+
     pub fn broadcast_accounts(&self) {
         self.broadcast(json!({ "op": "accounts", "accounts": self.accounts.list() }));
     }

@@ -96,7 +96,13 @@ pub async fn status(app: &Arc<App>, account: &str) -> Value {
         Err(_) => json!({ "installed": true, "loggedIn": null, "error": "`grok models` did not answer" }),
         Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => json!({ "installed": false, "loggedIn": false }),
         Ok(Err(e)) => json!({ "installed": true, "loggedIn": null, "error": e.to_string() }),
-        Ok(Ok(out)) => login_line(&String::from_utf8_lossy(&out.stdout)),
+        Ok(Ok(out)) => {
+            // Grok may have been installed after yardd's startup probe failed.
+            if account == DEFAULT && !app.has_models("grok") {
+                let _ = load_models(app).await;
+            }
+            login_line(&String::from_utf8_lossy(&out.stdout))
+        }
     }
 }
 
