@@ -691,8 +691,7 @@ export function AgentBar({ state, agent, actions, host = agentHost(agent), busy 
       {host !== "local" && (
         <span className="muted small bar-host">
           <Cloud size={13} />
-          {hostName(state, host)}
-          {!hostOnline(state, host) && " · offline"}
+          <span title={hostName(state, host)}>{hostName(state, host)}{!hostOnline(state, host) && " · offline"}</span>
         </span>
       )}
       <span className="spacer" />

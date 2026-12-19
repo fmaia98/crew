@@ -904,13 +904,41 @@ export interface VoiceText {
   code?: "no-transcriber";
 }
 
-/** Reply to `voice.status { ref, host? }`: whether that host turns speech
- *  into words, and with which model and language. */
+/** A whisper model on a host, or one it can fetch (yardd's voice.rs
+ *  `CATALOGUE`). All are free and run on the host. */
+export interface VoiceModel {
+  /** The file name, `ggml-small-q5_1.bin`. */
+  file: string;
+  name: string;
+  sizeMb: number;
+  /** How it trades speed for accuracy, for catalogue models. */
+  hint?: string;
+  /** Hears English alone: hidden unless the language is English. */
+  englishOnly: boolean;
+  installed: boolean;
+}
+
+/** Reply to `voice.status { ref, host? }`, `voice.configure { ref, host?,
+ *  language?, model? }` and `voice.model.get { ref, host?, model }` (the
+ *  last two answer once saved or started, with `error` when refused):
+ *  whether that host turns speech into words, with which model and spoken
+ *  language (`auto` detects it), the models it has and can fetch, a download
+ *  in progress or the last failed one, and which settings an environment
+ *  variable fixes. */
 export interface VoiceStatus {
   op: "voice.status";
   ref?: string;
-  voice: { available: true; model: string; language: string } | { available: false; missing: string[] };
+  error?: string;
+  voice: VoiceInfo;
 }
+
+export type VoiceInfo = ({ available: true; model: string } | { available: false; missing: string[] }) & {
+  language: string;
+  models: VoiceModel[];
+  fixed: { language: boolean; model: boolean };
+  download?: { file: string; received: number; total: number | null };
+  downloadError?: { file: string; error: string };
+};
 
 /** Largest file `attach.put` takes. Keep in step with `attachments::MAX_BYTES`. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
