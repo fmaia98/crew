@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "1d30af4185583b7e750e8f74011e559cf7158e8f",
+    "short": "1d30af4",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:47:38.076Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-ship-711/.verify/drives/2026-12-19T22-47-39-903Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6264,
+      "steps": 18,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-ship-711/.verify/drives/2026-12-19T22-47-39-903Z/voice-settings-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const v=(name,lang,local)=>({voiceURI:\"uri:\"+name,name,lang,localService:local});const list=[v(\"Samantha\",\"en-US\",true),v(\"Google português do Brasil\",\"pt-BR\",false),v(\"Luciana\",\"pt-BR\",true),v(\"Monica\",\"es-ES\",true)];Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash=\"#/settings\";return 1})()",
+          "value": 1
+        },
+        {
+          "step": 14,
+          "eval": "[...document.querySelectorAll(\"[role=menuitemradio]\")].map(e=>e.textContent).join(\"|\")",
+          "value": "Browser default|Luciana (pt-BR)|Google português do Brasil (pt-BR) · online"
+        },
+        {
+          "step": 16,
+          "eval": "localStorage.getItem(\"yard.voice.reading\")",
+          "value": "{\"lang\":\"pt\",\"voice\":\"uri:Luciana\"}"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
