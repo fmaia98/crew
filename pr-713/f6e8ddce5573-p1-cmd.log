@@ -1,0 +1,33 @@
+$ verify/yv map run agents --recipe opencode-mate-bounds-history
+# exit 1 after 15631 ms at bba48379939565ccf2ae61db397c182dec1178bf
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:49:28.669Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "opencode-mate-bounds-history",
+          "status": "fail",
+          "ms": 4549,
+          "tail": "\nrunning 1 test\ntest opencode_mate_refreshes_a_large_context_between_turns ... FAILED\n\nfailures:\n\n---- opencode_mate_refreshes_a_large_context_between_turns stdout ----\n\nthread 'opencode_mate_refreshes_a_large_context_between_turns' (401326) panicked at crates/yardd/tests/agents.rs:231:5:\nassertion `left != right` failed\n  left: String(\"opencode-ses-401510-1\")\n right: String(\"opencode-ses-401510-1\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nkept /tmp/yardd-test-401309-agents-opencode-context-0 for inspection\n\n\nfailures:\n    opencode_mate_refreshes_a_large_context_between_turns\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.44s\n\n   Compiling yardd v0.35.2 (/home/giovani/.yard/wt/switchyard/fix-deepseek-history/crates/yardd)\n    Finished `test` profile [unoptimized] target(s) in 4.03s\n     Running tests/agents.rs (target/debug/build/yardd/60dbb01cb0c5337e/out/agents-60dbb01cb0c5337e)\nerror: test failed, to rerun pass `-p yardd --test agents`\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/opencode-mate-bounds-history",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

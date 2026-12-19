@@ -1,0 +1,28 @@
+$ cargo test -p yardd --test agents opencode_mate_refreshes
+# exit 101 after 750 ms at bba48379939565ccf2ae61db397c182dec1178bf
+
+
+running 1 test
+test opencode_mate_refreshes_a_large_context_between_turns ... FAILED
+
+failures:
+
+---- opencode_mate_refreshes_a_large_context_between_turns stdout ----
+
+thread 'opencode_mate_refreshes_a_large_context_between_turns' (402053) panicked at crates/yardd/tests/agents.rs:231:5:
+assertion `left != right` failed
+  left: String("opencode-ses-402211-1")
+ right: String("opencode-ses-402211-1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-402051-agents-opencode-context-0 for inspection
+
+
+failures:
+    opencode_mate_refreshes_a_large_context_between_turns
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.43s
+
+
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running tests/agents.rs (target/debug/build/yardd/60dbb01cb0c5337e/out/agents-60dbb01cb0c5337e)
+error: test failed, to rerun pass `-p yardd --test agents`
