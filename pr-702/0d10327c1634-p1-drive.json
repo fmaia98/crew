@@ -1,0 +1,68 @@
+{
+  "ok": false,
+  "route": "new",
+  "build": {
+    "sha": "b3a8a39130d596977f02276c7d635f49e7cf5494",
+    "short": "b3a8a39",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:46:16.899Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-46-17-994Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 14519,
+      "steps": 9,
+      "failed": {
+        "step": 5,
+        "action": {
+          "expect": "css:.origin-badge.origin-slack",
+          "text": "From TEST-Owner on Slack · #general"
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-46-17-994Z/fail-desktop-step5.png",
+        "aria": "- navigation \"Sessions\":\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n    - button \"#general · thread · TEST-from its own app\"\n  - text: No sessions yet.\n- separator \"Resize the sessions sidebar\"\n- text: no such conversation\n- button \"Dismiss\"\n- banner:\n  - heading \"Slack\" [level=1]\n- paragraph: Connect your Slack under Connectors to see your direct messages here.\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 24%\": iso-host 0% · 24%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-46-17-994Z/nested-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "error",
+          "for": "slack.inbox.messages",
+          "message": "no such conversation"
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 5 {\"expect\":\"css:.origin-badge.origin-slack\",\"text\":\"From TEST-Owner on Slack · #general\"}: for: Timeout 10000ms exceeded.",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-46-17-994Z/fail-desktop-step5.png and the aria snapshot"
+    },
+    {
+      "code": "errors",
+      "msg": "desktop: 0 console, 0 page, 1 API, 0 HTTP errors"
+    }
+  ]
+}

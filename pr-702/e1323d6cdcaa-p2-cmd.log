@@ -1,0 +1,36 @@
+$ cd ui && bun test src/mateThreads.test.ts
+# exit 1 after 15 ms at b3a8a39130d596977f02276c7d635f49e7cf5494
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/mateThreads.test.ts:
+(pass) a mate's threads are its places, newest first [0.56ms]
+10 |   expect(mateThreads(places, "nobody")).toEqual([]);
+11 |   expect(mateThreads(undefined, "oncall")).toEqual([]);
+12 | });
+13 | 
+14 | test("a place opens its Slack thread, and reads as one", () => {
+15 |   expect(placeRoute(place("T1/C1/1.1", "oncall", 1))).toEqual({ page: "session", id: "s-T1/C1/1.1" });
+                                                           ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "id": "s-T1/C1/1.1",
+-   "page": "session",
++   "channel": "C1",
++   "page": "slack",
++   "team": "T1",
++   "thread": "1.1",
+  }
+
+- Expected  - 2
++ Received  + 4
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/fix-ship-702/ui/src/mateThreads.test.ts:15:55)
+(fail) a place opens its Slack thread, and reads as one [3.05ms]
+
+ 1 pass
+ 1 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [9.00ms]

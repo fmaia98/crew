@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "269d93dbfe3842354b39255f9b75c49680723df1",
+    "short": "269d93d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:47:03.626Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-47-05-002Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4505,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-47-05-002Z/nested-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-ship-702/.verify/drives/2026-12-19T22-47-05-002Z/opened-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

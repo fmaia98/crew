@@ -1,0 +1,168 @@
+{
+  "v": 1,
+  "claim": "Nested Slack rows open a mate's conversation without requiring the owner's personal inbox",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-ship-702",
+  "base": "c905cf14e66feb8eeab616ec13fab377f3bab495",
+  "head": "269d93dbfe3842354b39255f9b75c49680723df1",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/mateThreads.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/mateThreads.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-19T22:46:54.027Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b3a8a39130d596977f02276c7d635f49e7cf5494",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "0d10327c1634fbea0d0e4029dcf7944c68802197d5ac0ffe44462bedde9ed18b"
+        },
+        {
+          "path": "p1-nested-desktop.png",
+          "sha256": "9f8a52b7ba3272c6afc47dc6d7e0c093182adb60a36c07d41c49c36a6f10bd62"
+        },
+        {
+          "path": "p1-fail-desktop-step5.png",
+          "sha256": "a966532b8e2f28d4b5dd96772c33b2494f0dfa6855678ee8daf80f69a194c660"
+        }
+      ],
+      "addedAt": "2026-12-19T22:46:54.095Z",
+      "failedApi": [
+        "slack.inbox.messages: no such conversation"
+      ]
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "b3a8a39130d596977f02276c7d635f49e7cf5494",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "e1323d6cdcaa22f30d77319005198317a7e3c42c3a6b28cc022150128e04f4ac"
+        }
+      ],
+      "addedAt": "2026-12-19T22:46:54.147Z",
+      "cmd": "cd ui && bun test src/mateThreads.test.ts",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "269d93dbfe3842354b39255f9b75c49680723df1",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "0c4d2249b0a3787298e1c388ff7ef3f6b38951753a51f2fa48722c41ea5742e0"
+        },
+        {
+          "path": "p3-nested-mobile.png",
+          "sha256": "4dc4aa085510c307137c833cbb6fdd696b298f70c9813aed77a8579bd8943a93"
+        },
+        {
+          "path": "p3-opened-mobile.png",
+          "sha256": "07be3d5c6c90cea3345af9e8af5564c9ff248051f87477a83b87ed7d5490e557"
+        }
+      ],
+      "addedAt": "2026-12-19T22:47:14.876Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "269d93dbfe3842354b39255f9b75c49680723df1",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "b631b77bcbb99612dc3ae2d744935110c1e288f3db208a5c1338bbec25b437c3"
+        },
+        {
+          "path": "p4-nested-desktop.png",
+          "sha256": "6f10f479d8549744493f95463c56a90d475186a4840cc1f9a729a203f7154560"
+        },
+        {
+          "path": "p4-opened-desktop.png",
+          "sha256": "a5ce144d3aecc97d79920a8d71ab38a7895aa4a96dc943f48a793080a44f0fa1"
+        }
+      ],
+      "addedAt": "2026-12-19T22:47:14.921Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "269d93dbfe3842354b39255f9b75c49680723df1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "b407a9d78120e913d40dd8d2eb186908bd9117ac39a8a249de762dc434782cb3"
+        }
+      ],
+      "addedAt": "2026-12-19T22:47:14.962Z",
+      "cmd": "verify/yv design-check --base c905cf14e66f",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "269d93dbfe3842354b39255f9b75c49680723df1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "77722889fd678da33383e75f25381277053377e10229aa0e52b5f90a6d88463b"
+        }
+      ],
+      "addedAt": "2026-12-19T22:47:15.055Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    }
+  ]
+}
