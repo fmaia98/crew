@@ -486,6 +486,7 @@ impl Slack {
             "allowed": cfg.allowed,
             "places": cfg.places,
             "workspaces": cfg.workspaces.iter().map(|w| json!({ "teamId": w.team_id, "teamName": if w.team_name.is_empty() { &w.team_id } else { &w.team_name } })).collect::<Vec<_>>(),
+            "personalInbox": std::env::var("YARD_PERSONAL_SLACK").as_deref() == Ok("1"),
             "agentApps": self.apps_view(&cfg),
             "ownerPost": cfg.owner_post.as_ref().map(|o| json!({ "teamId": o.team_id, "userId": o.user_id, "token": hint(&o.token) })),
             "ownerPostError": cfg.owner_post_error,

@@ -6,7 +6,7 @@ import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
-import { NewSlackDm, SlackConversationPage } from "./SlackPage";
+import { SlackConversationPage } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
@@ -24,7 +24,7 @@ import { queueWait, size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { BugReporter } from "./BugReporterButton";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
-import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, slackMe, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
+import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
@@ -227,7 +227,6 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 }
 
 /** An at sign: agents, which a message names as @Name. */
-const SLACK_DM = "M4 5h16v11H9l-5 4V5Z";
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
 /** A plug: the Connectors page. */
@@ -259,14 +258,19 @@ const DrawerContext = createContext<{ open: boolean; show(trigger: HTMLButtonEle
 export function App() {
   const { state: yardState, actions, navigation } = useYard();
   const muted = useMutedSlackChannels();
-  const inboxOnline = yardState.connected && (!yardState.slackFrom || hostOnline(yardState, yardState.slackFrom));
+  const personal = yardState.slack?.personalInbox === true;
+  const inboxOnline = personal && yardState.connected && (!yardState.slackFrom || hostOnline(yardState, yardState.slackFrom));
   useEffect(() => {
     if (!inboxOnline || !muted.size) return;
     for (const c of yardState.slackInbox) {
       if (c.muted === null && slackChannelMuted(c, muted)) actions.slackMute(c.team, c.id, true, true);
     }
   }, [actions, inboxOnline, muted, yardState.slackInbox]);
-  const state = { ...yardState, slackInbox: slackInboxWithMutes(yardState.slackInbox, muted) };
+  // Keep the mate’s mirrored DM so opening its chat can mark it read on Slack.
+  const slackInbox = personal
+    ? slackInboxWithMutes(yardState.slackInbox, muted)
+    : yardState.slackInbox.filter((c) => mateOfDm(c, yardState.agents, yardState.slack?.agentApps));
+  const state = { ...yardState, slackInbox };
   const { route } = state;
   const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
   const sidebarSessions = Object.values(state.sessions).filter((s) => {
@@ -555,7 +559,8 @@ export function App() {
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
-          {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
+          {route.page === "slack" && !personal && state.slack && <button className="btn" onClick={() => actions.go({ page: "agents" })}>Open mates</button>}
+          {route.page === "slack" && personal && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
@@ -1339,32 +1344,26 @@ function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
 
 function NewSessionButton({ state, actions, mark }: { state: State; actions: Actions; mark?: "approval" | "working" | null }) {
   const anchor = useRef<HTMLButtonElement>(null);
-  const [menu, setMenu] = useState<"create" | "dm" | null>(null);
-  const close = () => setMenu(null);
+  const [menu, setMenu] = useState(false);
+  const close = () => setMenu(false);
   const active = state.route.page === "new";
-  useEffect(() => setMenu(null), [state.route]);
+  useEffect(() => setMenu(false), [state.route]);
   return (
     <div className={`sidebar-create ${active ? "active" : ""}`}>
       <button className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
         <Icon d={PLUS} />New session
       </button>
-      <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "create")}>
+      <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(!menu)}>
         <Icon d={CHEVRON_DOWN} size={14} />
         {!menu && state.route.page !== "archivedSessions" && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />}
       </button>
-      {menu === "create" && (
+      {menu && (
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
           <div className="choice-menu" role="menu" aria-label="New conversation">
-            <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New mate</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage mates</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "archivedSessions" }); }}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
           </div>
-        </AnchoredPopover>
-      )}
-      {menu === "dm" && (
-        <AnchoredPopover anchor={anchor} label="New Slack DM" variant="select-panel" onClose={close}>
-          <NewSlackDm state={state} actions={actions} onClose={close} />
         </AnchoredPopover>
       )}
     </div>

@@ -2034,3 +2034,7 @@ its engine framing and one arm in `origins::reply`.
   to another (the fake takes it), and whether a configuration token copied
   to the host and rotated by one yardd leaves the other's needing a new one
   (by Slack's docs it does).
+
+### Personal Slack compatibility
+
+The default Crew interface shows Slack bots, their permissions and their threads. It leaves stored accounts and sync jobs intact. Set `YARD_PERSONAL_SLACK=1` on the hub to expose the legacy personal inbox in web search and Connectors, including its disconnect controls. There is no new-DM action in either mode.
