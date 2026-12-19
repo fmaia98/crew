@@ -1,0 +1,29 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test voice
+# exit 101 after 878 ms at d70afdf1d899f60d8350c8fc66619db21c6208bd
+
+
+running 1 test
+test the_language_and_model_are_chosen_per_host_and_a_model_is_fetched ... FAILED
+
+failures:
+
+---- the_language_and_model_are_chosen_per_host_and_a_model_is_fetched stdout ----
+
+thread 'the_language_and_model_are_chosen_per_host_and_a_model_is_fetched' (44122) panicked at crates/yardd/tests/voice.rs:64:5:
+assertion `left == right` failed: {"op":"voice.status","ref":"s1","voice":{"available":false,"missing":["whisper-cli"]}}
+  left: Null
+ right: "en"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-44121-voice-0 for inspection
+
+
+failures:
+    the_language_and_model_are_chosen_per_host_and_a_model_is_fetched
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+   Compiling yardd v0.35.2 (/home/giovani/.yard/wt/switchyard/voice-settings/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+     Running tests/voice.rs (target/debug/build/yardd/bb8266dd92e02aea/out/voice-bb8266dd92e02aea)
+error: test failed, to rerun pass `-p yardd --test voice`

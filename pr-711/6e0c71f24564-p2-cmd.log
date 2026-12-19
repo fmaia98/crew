@@ -1,0 +1,40 @@
+$ verify/yv map run voice --recipe voice-settings
+# exit 1 after 14166 ms at d70afdf1d899f60d8350c8fc66619db21c6208bd
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "voice",
+      "at": "2026-12-19T22:15:50.524Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "voice-settings",
+          "status": "fail",
+          "ms": 13210,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"expect\":\"role:heading:Voice\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/voice-settings/.verify/drives/2026-12-19T22-15-38-158Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": " - button \\\"Effort High\\\": High\\n  - button \\\"Save defaults\\\"\\n- region \\\"Notifications\\\":\\n  - heading \\\"Notifications\\\" [level=2]\\n  - text: A banner when a session waits for an approval, fails, or finishes a turn of a minute or more, while you are looking elsewhere.\\n  - switch \\\"Notifications\\\"\\n- region \\\"Bug reporter\\\":\\n  - heading \\\"Bug reporter\\\" [level=2]\\n  - text: \\\"A floating button on every page: drag it to move it, right-click it to hide it, or turn it off here. A report carries a screenshot, any images you add, and a note to the bug-fix agent (the one called Fixer, or renamed, its instructions), which drives the fix and the merge.\\\"\\n  - switch \\\"Bug reporter\\\" [checked]\\n- region \\\"Bottom bar\\\":\\n  - heading \\\"Bottom bar\\\" [level=2]\\n  - text: Show host status, CPU and memory in the bottom bar. Plan usage comes from these hosts. iso-host Show in bottom bar\\n  - switch \\\"Show iso-host in bottom bar\\\" [checked]\\n  - button \\\"Manage hosts\\\"\\n- text: Kept in this browser.\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 20%\\\": iso-host 0% · 20%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"(()=>{const v=(name,lang,local)=>({voiceURI:\\\"uri:\\\"+name,name,lang,localService:local});const list=[v(\\\"Samantha\\\",\\\"en-US\\\",true),v(\\\"Google português do Brasil\\\",\\\"pt-BR\\\",false),v(\\\"Luciana\\\",\\\"pt-BR\\\",true),v(\\\"Monica\\\",\\\"es-ES\\\",true)];Object.defineProperty(window,\\\"speechSynthesis\\\",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash=\\\"#/settings\\\";return 1})()\",\n          \"value\": 1\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"expect\\\":\\\"role:heading:Voice\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/voice-settings/.verify/drives/2026-12-19T22-15-38-158Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "voice/voice-settings",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

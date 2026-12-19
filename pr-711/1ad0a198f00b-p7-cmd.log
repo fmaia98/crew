@@ -1,0 +1,48 @@
+$ verify/yv map run voice --recipe voice-settings && verify/yv map run voice --recipe voice-mode-reads-with-the-chosen-voice
+# exit 0 after 30315 ms at 2b634b4394f9222406c30f9788df0c0b8d5024eb
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "voice",
+      "at": "2026-12-19T22:16:44.744Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "voice-settings",
+          "status": "pass",
+          "ms": 11997
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "voice",
+      "at": "2026-12-19T22:17:02.107Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "voice-mode-reads-with-the-chosen-voice",
+          "status": "pass",
+          "ms": 16390
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

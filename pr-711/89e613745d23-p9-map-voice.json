@@ -1,0 +1,77 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "voice",
+      "at": "2026-12-19T22:25:22.526Z",
+      "counts": {
+        "pass": 12
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "dictation",
+          "status": "pass",
+          "ms": 10731
+        },
+        {
+          "label": "dictation-new-session",
+          "status": "pass",
+          "ms": 12074
+        },
+        {
+          "label": "voice-mode-from-new-session",
+          "status": "pass",
+          "ms": 15883
+        },
+        {
+          "label": "voice-mode-hands-free",
+          "status": "pass",
+          "ms": 44385
+        },
+        {
+          "label": "voice-mode-webkit-results",
+          "status": "pass",
+          "ms": 18750
+        },
+        {
+          "label": "voice-stop-word",
+          "status": "pass",
+          "ms": 9364
+        },
+        {
+          "label": "voice-with-quote",
+          "status": "pass",
+          "ms": 14832
+        },
+        {
+          "label": "voice-unavailable",
+          "status": "pass",
+          "ms": 8029
+        },
+        {
+          "label": "voice-unavailable-in-the-app",
+          "status": "pass",
+          "ms": 6149
+        },
+        {
+          "label": "voice-mic-blocked",
+          "status": "pass",
+          "ms": 9125
+        },
+        {
+          "label": "voice-settings",
+          "status": "pass",
+          "ms": 12007
+        },
+        {
+          "label": "voice-mode-reads-with-the-chosen-voice",
+          "status": "pass",
+          "ms": 13644
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
