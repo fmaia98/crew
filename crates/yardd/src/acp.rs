@@ -361,6 +361,14 @@ impl Client {
             return;
         }
         match kind {
+            // OpenCode reports the last step's context just before finishing
+            // the prompt. Let this turn finish. On the next ask, reuse the
+            // same bounded recap as a mate recovering from a full context.
+            "usage_update" if self.engine == "opencode" && u["used"].as_u64().is_some_and(|n| n >= 200_000) => {
+                if in_turn(app, sid) && app.meta(sid).is_some_and(|m| m.agent.is_some() && m.slack_place.is_none() && m.fresh_context.is_none()) {
+                    app.update_meta(sid, |m| m.fresh_context = Some("OpenCode reached 200,000 context tokens".into()));
+                }
+            }
             "agent_message_chunk" => {
                 let Some(text) = u["content"]["text"].as_str() else { return };
                 let id = {

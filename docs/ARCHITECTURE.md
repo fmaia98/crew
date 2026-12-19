@@ -845,6 +845,11 @@ the composer and session view in `App.tsx`.
   description keep the thread and reach the agent with its next message
   (`<notes_changed>`, `Meta.notes_changed`); effort and permission apply from
   the next turn. The user sees one continuous thread.
+  For direct OpenCode mate chats, a `usage_update` with `used >= 200000`
+  (the last step's context, not cumulative billing) also schedules this
+  refresh for the next message. This bounds repeated history on models
+  with large context windows like DeepSeek. Ordinary sessions and Slack
+  places are unchanged. A CLI that omits usage still uses error recovery.
 - **Every host owns its agents.** An agent belongs to the yardd it runs on:
   its record in that yardd's `agents.json`, its own Slack app in its
   `slack.json`, its conversation there, and its tools acting there. So an
