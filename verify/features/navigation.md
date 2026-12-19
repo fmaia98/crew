@@ -18,13 +18,23 @@ yv iso down
 
 ## Recipes
 
+### slack-for-mates
+Viewports: both
+By default Slack setup goes through the mates. Bot tool permissions stay accessible.
+
+```sh
+for vp in desktop mobile; do
+  yv drive connectors --viewport "$vp" --steps '[{"expect":"role:heading:Connectors"},{"expect":"css:.slack-card","text":"Who can request tool use"},{"expect":"css:.slack-card","text":"Slack for mates"},{"expect":"role:button:Connect Slack","count":0},{"shot":"bot-permissions"},{"click":"css:.slack-card button.manage-mates"},{"expect":"role:heading:Mates"}]'
+done
+```
+
 ### compact-conversation-menu
 Viewports: both
-The New conversation options menu fits its four actions with compact
+The New conversation options menu fits its three actions with compact
 spacing on desktop and full touch targets on mobile.
 
 ```sh
-STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM"},{"expect":"role:menuitem:New mate"},{"expect":"role:menuitem:Manage mates"},{"expect":"role:menuitem:Archived sessions"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 192 : 148) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
+STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM","count":0},{"expect":"css:.choice-menu [role=menuitem]","count":3},{"expect":"role:menuitem:New mate"},{"expect":"role:menuitem:Manage mates"},{"expect":"role:menuitem:Archived sessions"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 150 : 120) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\"},${STEPS#\[}"
 ```

@@ -22,7 +22,7 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
-  const connected = state.connected && slackMe(state)?.step === "ready";
+  const connected = state.slack?.personalInbox && state.connected && slackMe(state)?.step === "ready";
   const search = query.trim();
   useEffect(() => {
     if (!connected || search.length < 2) return;

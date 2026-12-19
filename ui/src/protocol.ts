@@ -227,6 +227,7 @@ export interface SlackView {
   /** Workspaces with a configuration token: an agent's own app there is one click (older yardds send none). */
   workspaces?: { teamId: string; teamName: string }[];
   /** Agents with a Slack app of their own, by agent id. */
+  personalInbox?: boolean;
   agentApps?: Record<string, SlackAgentApp>;
   /** The public https address Slack sends agents' new apps' events to; empty: Socket Mode. */
   publicUrl?: string;

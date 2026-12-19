@@ -20,6 +20,39 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   // The channel picker, opened from the import's dialog too.
   const [choosing, setChoosing] = useState(false);
   if (!view) return null;
+  const permissions = (
+      <ul className="connector-list">
+        {view.allowed.map((p) => (
+          <AllowedRow key={p.id} person={p} onRemove={() => actions.slack("slack.disallow", { user: p.id })} />
+        ))}
+        {!view.allowed.length && (
+          <li className="connector">
+            <div className="connector-row">
+              <span className="connector-id">
+                <span className="dot connector-dot-pending" aria-hidden="true" />
+                <span className="connector-name">Who can request tool use</span>
+              </span>
+            </div>
+            <p className="muted small slack-hint">{allowedSummary(view)}</p>
+          </li>
+        )}
+      </ul>
+  );
+  if (!view.personalInbox) {
+    return (
+      <section className="host-card slack-card" aria-label="Slack">
+        <header className="connectors-card-head">
+          <span className="connector-account-icon connector-account-slack" aria-hidden="true">#</span>
+          <div className="connector-account-name">
+            <strong>Slack for mates</strong>
+            <span className="small muted">Connect a bot from its mate’s settings.</span>
+          </div>
+          <button className="btn btn-small manage-mates" onClick={() => actions.go({ page: "agents" })}>Manage mates</button>
+        </header>
+        {permissions}
+      </section>
+    );
+  }
   const sync = state.slackSync;
   // His Slack is connected once, on one yardd: this one's, or a host's that
   // this window shows (`slackSource`). A host's is managed there.
@@ -53,22 +86,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
         </div>
       )}
       <PostingAsYou view={view} state={state} />
-      <ul className="connector-list">
-        {view.allowed.map((p) => (
-          <AllowedRow key={p.id} person={p} onRemove={() => actions.slack("slack.disallow", { user: p.id })} />
-        ))}
-        {!view.allowed.length && (
-          <li className="connector">
-            <div className="connector-row">
-              <span className="connector-id">
-                <span className="dot connector-dot-pending" aria-hidden="true" />
-                <span className="connector-name">Who can request tool use</span>
-              </span>
-            </div>
-            <p className="muted small slack-hint">{allowedSummary(view)}</p>
-          </li>
-        )}
-      </ul>
+      {permissions}
       {from && (
         <footer className="connector-card-footer">
           <span className="muted small">Connected on {hostName(state, from)}, and shown in every window that reaches it. Disconnect it there.</span>

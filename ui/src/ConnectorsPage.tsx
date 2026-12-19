@@ -330,7 +330,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                 )}
 
                 {state.slack && (
-                  <Section title="Messaging" note="Your own Slack, and who can talk to your mates there.">
+                  <Section title="Messaging" note="Who can talk to your mates on Slack.">
                     <div className="connector-apps"><SlackCard state={state} actions={actions} /></div>
                   </Section>
                 )}

@@ -55,59 +55,6 @@ function ConversationFace({ c }: { c: SlackConversation }) {
   return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
 }
 
-export function NewSlackDm({ state, actions, onClose }: { state: State; actions: Actions; onClose(): void }) {
-  const [people, setPeople] = useState<SlackPerson[]>();
-  const mounted = useRef(false);
-  const [query, setQuery] = useState("");
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState("");
-  const connected = slackMe(state)?.step === "ready";
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
-  useEffect(() => {
-    setPeople(undefined);
-    if (!connected) return;
-    let live = true;
-    void actions.slackPeople().then((list) => { if (live) setPeople(list); });
-    return () => { live = false; };
-  }, [connected, state.slackFrom]);
-  const open = async (person: SlackPerson) => {
-    setError("");
-    setOpening(true);
-    const result = await actions.slackOpenDm(person.id);
-    if (!mounted.current) return;
-    setOpening(false);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
-    onClose();
-    actions.go({ page: "slack", team: result.team, channel: result.channel });
-  };
-  if (!connected) {
-    return <button className="picker-item" onClick={() => { onClose(); actions.go({ page: "connectors" }); }}>Connect Slack</button>;
-  }
-  const matches = people?.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase()));
-  return (
-    <>
-      <div className="row-menu-form">
-        <input className="field" autoFocus aria-label="Find a Slack teammate" placeholder="Find a Slack teammate" value={query} onChange={(e) => setQuery(e.target.value)} />
-      </div>
-      {error && <p className="bad pad" role="alert">{error}</p>}
-      {!people && <p className="muted pad" role="status">Loading people…</p>}
-      {matches?.length === 0 && <p className="muted pad">{query.trim() ? "No matching people." : "No teammates available yet."}</p>}
-      {matches?.slice(0, 30).map((person) => (
-        <button key={person.id} className="picker-item menu-item" disabled={opening} onClick={() => void open(person)}>
-          <SlackFace name={person.name} src={person.face} />
-          <span className="menu-label">{person.name}</span>
-        </button>
-      ))}
-    </>
-  );
-}
-
 /** How far a load is: a bar, moving on its own while the total is not known. */
 export function SyncBar({ done, total }: { done: number; total: number }) {
   return (
