@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "484e19e0e94a6e94aa4e9f0b3fc0421f417ac278",
+    "short": "484e19e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T23:15:05.110Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-ship-711/.verify/drives/2026-12-19T23-15-13-713Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4176,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-ship-711/.verify/drives/2026-12-19T23-15-13-713Z/voice-settings-pt-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-ship-711/.verify/drives/2026-12-19T23-15-13-713Z/voice-settings-en-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const v=(name,lang,local)=>({voiceURI:\"uri:\"+name,name,lang,localService:local});const list=[v(\"Samantha\",\"en-US\",true),v(\"Google português do Brasil\",\"pt-BR\",false),v(\"Luciana\",\"pt-BR\",true),v(\"Monica\",\"es-ES\",true)];Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash=\"#/settings\";return 1})()",
+          "value": 1
+        },
+        {
+          "step": 5,
+          "eval": "(()=>{const r=document.querySelector(\".voice-settings\").getBoundingClientRect();return r.right<=document.documentElement.clientWidth&&document.documentElement.scrollWidth<=document.documentElement.clientWidth})()",
+          "value": true
+        },
+        {
+          "step": 6,
+          "eval": "document.querySelector(\".voice-settings\").scrollIntoView()"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,225 @@
+{
+  "v": 1,
+  "claim": "Voice always told whisper English with whichever model it found first: Portuguese speech came back as English nonsense, and nothing let the owner choose the spoken language, the speech-to-text model or the reading voice",
+  "repo": "/home/giovani/.yard/wt/switchyard/voice-settings",
+  "base": "6e5b4b0872cb4a9365cee86243f88be3002d6afc",
+  "head": "484e19e0e94a6e94aa4e9f0b3fc0421f417ac278",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/voice.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/voice.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/VoiceSettings.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/readingVoice.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/readingVoice.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/useVoice.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/settings.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/voice.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-19T22:15:06.327Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "d70afdf1d899f60d8350c8fc66619db21c6208bd",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-settings.json",
+          "sha256": "8525876756db15c52d378b655784b60d110a354f402f40bd6be108b45ca06307"
+        },
+        {
+          "path": "p1-settings-mobile.png",
+          "sha256": "d6817d282a57f2ccc0e50f03d78f5b4caef19402c28680d93085982a1bd3c83b"
+        },
+        {
+          "path": "p1-settings-desktop.png",
+          "sha256": "e68be16561b3efca7aa5368dfa6a15462f09755555d8585061a9e7e621902744"
+        }
+      ],
+      "addedAt": "2026-12-19T22:15:36.264Z",
+      "text": "Base Settings has no Voice card: no way to choose the spoken language, model or reading voice; voice.rs tells whisper -l en unless YARD_VOICE_LANGUAGE is set",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "d70afdf1d899f60d8350c8fc66619db21c6208bd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "6e0c71f245646efc511bcb53e1f0915d17f8523e49fdbf47f0f92b20642657a0"
+        }
+      ],
+      "addedAt": "2026-12-19T22:15:36.362Z",
+      "cmd": "verify/yv map run voice --recipe voice-settings",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "d70afdf1d899f60d8350c8fc66619db21c6208bd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "1d8c0b205ec4e633d1a4288444af376c6edae6743dde1f1306922c864888bcc3"
+        }
+      ],
+      "addedAt": "2026-12-19T22:15:50.635Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test voice",
+      "exit": 101
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "484e19e0e94a6e94aa4e9f0b3fc0421f417ac278",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "82bc7ff3981241db6e73bf5638b6d31414f2c92ce5e07d3888278c09a6d586f1"
+        },
+        {
+          "path": "p4-voice-settings-pt-mobile.png",
+          "sha256": "0a0401eee749c3f8b954a8a0cbd8576af16eac02eb1ef3aa40de8abf3cfed4bd"
+        },
+        {
+          "path": "p4-voice-settings-en-mobile.png",
+          "sha256": "97375b43ca95ff01af2c44759e3853a5f226df876d2436248532789f3ccc6a9c"
+        }
+      ],
+      "addedAt": "2026-12-19T23:15:18.788Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "484e19e0e94a6e94aa4e9f0b3fc0421f417ac278",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "192ba93556344284259b1ac7bd99991c37606ff43a6240a87c5827f706235e27"
+        },
+        {
+          "path": "p5-voice-settings-desktop.png",
+          "sha256": "c0652c91566aad1a60565e3d729fe34ba9fe8e5247fa01ae2f8e9d8057fc8b54"
+        }
+      ],
+      "addedAt": "2026-12-19T23:15:18.832Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "484e19e0e94a6e94aa4e9f0b3fc0421f417ac278",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "4db9e43132d2ab82050d5868a96faade0c4c309e66e34b9fe3ddc0790df4e895"
+        }
+      ],
+      "addedAt": "2026-12-19T23:15:18.878Z",
+      "cmd": "verify/yv design-check --base 6e5b4b0872cb",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "484e19e0e94a6e94aa4e9f0b3fc0421f417ac278",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "46e898bd33240fc0d5fc6fd9b07c192898daf06fff35070f754ac6e5ade75ac9"
+        }
+      ],
+      "addedAt": "2026-12-19T23:15:18.986Z",
+      "cmd": "cargo test -p yardd --bin yardd voice:: && cargo test -p yardd --test voice && (cd ui && bun test) && verify/yv map run voice --recipe voice-mode-reads-with-the-chosen-voice && verify/yv map run hosts --recipe sessions-stay-listed-while-their-host-is-down && verify/yv map run settings --recipe long-host-name",
+      "exit": 0
+    }
+  ]
+}
