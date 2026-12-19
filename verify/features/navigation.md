@@ -147,11 +147,26 @@ Back and forward are in each page's bar, beside the sessions button, on a narrow
 window whose sidebar is a drawer. A wide window's sidebar has no arrows: its
 heading keeps the name and the collapse button, and ⌘[ / ⌘] walk the history.
 A collapsed sidebar's rail holds the button that brings it back, at the left,
-and nothing else.
+and no arrows (see collapsed-rail-keeps-places-and-people for the rest of it).
 
 ```sh
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.sidebar-heading [aria-label=\"Go back\"]","count":0},{"expect":"css:.sidebar-heading [aria-label=\"Go forward\"]","count":0},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"no-arrows-desktop"},{"click":"role:button:Collapse sessions sidebar"},{"expect":"role:button:Expand sessions sidebar"},{"expect":"css:.sidebar-rail [aria-label=\"Go back\"]","count":0},{"eval":"(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); return button.left - rail.left <= 12; })()","equals":true},{"shot":"arrows-collapsed"},{"click":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-heading .brand"},"text":"Crew"}]'
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"css":".bar-lead [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".bar-lead [aria-label=\"Go forward\"]"},"visible":true},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-mobile"}]'
+```
+
+### collapsed-rail-keeps-places-and-people
+Viewports: desktop
+Collapsing the sidebar folds it to a column of icons, not an empty strip: New
+session, Approvals with its count, Automations, Connectors, then each mate's
+face and each session's engine with its mark, all lined up under the expand
+button. Each opens its page, and the session being shown is marked active. In
+the Mac app's overlay the rail is as wide as the window controls and keeps the
+same column.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Rail","engine":"codex","model":"fake-fast","effort":"low","face":"wink","color":"green"}}' --wait '{"op":"agent.saved"}' --save rail_mate=agent.id
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Collapse sessions sidebar"},{"expect":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-rail [aria-label=\"New session\"]"},"visible":true},{"expect":{"css":".sidebar-rail [aria-label^=\"Approvals · \"] .rail-count"},"visible":true},{"expect":{"css":".sidebar-rail [aria-label=\"Automations\"]"},"visible":true},{"expect":{"css":".sidebar-rail [aria-label=\"Connectors\"]"},"visible":true},{"expect":{"css":".sidebar-rail [role=group][aria-label=Mates] .rail-face[aria-label^=\"TEST-Rail\"] .agent-avatar"},"visible":true},{"expect":{"css":".sidebar-rail [role=group][aria-label=Sessions] .rail-item.active[aria-label^=\"TEST-say hello\"]"},"visible":true},{"eval":"(() => { const items = [...document.querySelectorAll(\".sidebar-rail .rail-item\")]; const expand = document.querySelector(\".sidebar-rail .rail-expand\").getBoundingClientRect(); const mid = expand.left + expand.width / 2; return items.length >= 6 && items.every((b) => Math.abs(b.getBoundingClientRect().left + b.getBoundingClientRect().width / 2 - mid) <= 1); })()","equals":true},{"shot":"rail-collapsed"},{"click":{"css":".sidebar-rail .rail-face[aria-label^=\"TEST-Rail\"]"}},{"expect":{"css":".sidebar-rail .rail-face.active[aria-label^=\"TEST-Rail\"]"}},{"click":{"css":".sidebar-rail [aria-label=\"Automations\"]"}},{"expect":"role:heading:Automations"},{"click":{"css":".sidebar-rail [aria-label=\"New session\"]"}},{"expect":{"css":".sidebar-rail .rail-item.active[aria-label=\"New session\"]"}},{"eval":"(() => { document.documentElement.classList.add(\"mac-overlay\"); return true; })()","equals":true},{"eval":"(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const expand = document.querySelector(\".sidebar-rail .rail-expand\").getBoundingClientRect(); const first = document.querySelector(\".sidebar-rail .rail-item\").getBoundingClientRect(); return rail.width >= 80 && Math.abs(first.left + first.width / 2 - (expand.left + expand.width / 2)) <= 1; })()","equals":true},{"shot":"rail-mac-overlay"}]'
+yv api '{"op":"agent.delete","id":"{{rail_mate}}"}'
 ```
 
 ### palette-keyboard-hints-only-with-a-keyboard
