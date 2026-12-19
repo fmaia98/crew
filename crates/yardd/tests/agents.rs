@@ -187,6 +187,55 @@ fn texts(sb: &Sandbox) -> Vec<String> {
 }
 
 #[tokio::test]
+async fn opencode_mate_refreshes_a_large_context_between_turns() {
+    let sb = Sandbox::new("agents-opencode-context");
+    // Replay OpenCode's final usage notification at the wire boundary.
+    // Only this test needs a large context. Pass the normal scripted
+    // engine's messages through unchanged, including its prompt result.
+    use std::os::unix::fs::PermissionsExt;
+    let bin = sb.folder("protocol");
+    let cli = std::path::Path::new(&bin).join("opencode");
+    std::fs::write(&cli, r#"#!/bin/bash
+if [ "$1" != acp ]; then exec "$SCRIPTED_OPENCODE" "$@"; fi
+"$SCRIPTED_OPENCODE" "$@" | python3 -u -c '
+import json, sys
+usage = iter([199999, 200000, 3000, 4000])
+for line in sys.stdin:
+    message = json.loads(line)
+    if message.get("method") == "session/update":
+        sid = message["params"]["sessionId"]
+    if "stopReason" in (message.get("result") or {}):
+        update = dict(sessionUpdate="usage_update", used=next(usage), size=1000000)
+        print(json.dumps(dict(jsonrpc="2.0", method="session/update", params=dict(sessionId=sid, update=update))))
+    print(line, end="")
+'
+"#).unwrap();
+    std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let path = format!("{bin}:{}:{}", fake_bin().display(), std::env::var("PATH").unwrap_or_default());
+    let daemon = sb.start_with(&[("PATH", &path), ("SCRIPTED_OPENCODE", fake_bin().join("opencode").to_str().unwrap())]);
+    let mut c = daemon.client().await;
+    c.wait_for("OpenCode models", |m| m["models"]["opencode"].as_array().is_some_and(|a| !a.is_empty())).await;
+    let agent = save(&mut c, json!({ "name": "Keeper", "engine": "opencode", "model": "opencode/fake-free", "memory": "TEST-remember" })).await.unwrap();
+    let id = agent["id"].as_str().unwrap();
+    let sid = ask(&mut c, id, "TEST-first", json!({})).await.unwrap();
+    assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
+    for text in ["TEST-limit", "TEST-after", "TEST-follow"] {
+        let seq = c.next_seq(&sid);
+        assert_eq!(ask(&mut c, id, text, json!({})).await.unwrap(), sid);
+        assert_eq!(c.wait_turn_done(&sid, seq).await["status"], "completed");
+    }
+    let prompts: Vec<Value> = std::fs::read_to_string(sb.fake_state().join("acp-prompts.jsonl")).unwrap()
+        .lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(prompts.len(), 4);
+    assert_eq!(prompts[0]["sessionId"], prompts[1]["sessionId"]);
+    assert_ne!(prompts[1]["sessionId"], prompts[2]["sessionId"]);
+    assert_eq!(prompts[2]["sessionId"], prompts[3]["sessionId"]);
+    let input = prompts[2]["prompt"][0]["text"].as_str().unwrap();
+    assert!(input.contains("TEST-remember") && input.contains("User: TEST-limit") && input.ends_with("TEST-after"), "{input}");
+    assert_eq!(c.events(&sid).iter().filter(|e| e["type"] == "note" && e["text"].as_str().is_some_and(|t| t.starts_with("Started a fresh context"))).count(), 1);
+}
+
+#[tokio::test]
 async fn a_fresh_context_continues_the_same_conversation() {
     let sb = Sandbox::new("agents-fresh");
     let daemon = sb.start();

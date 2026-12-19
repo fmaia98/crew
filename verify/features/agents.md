@@ -55,6 +55,17 @@ yv iso down --name map-agents-mac2 || true
 
 ## Recipes
 
+### opencode-mate-bounds-history
+OpenCode's last step reaches 200,000 tokens. The next ask keeps the same
+conversation and memory but opens a fresh engine session with a brief recap.
+
+The integration test runs a sandboxed yardd, replaying ACP usage messages
+at the protocol boundary and checking four turns in the scripted engine log.
+
+```sh
+CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents opencode_mate_refreshes_a_large_context_between_turns -- --exact
+```
+
 ### cards-show-the-users-agents
 The user's agent shows its mention name, what it is for and how it runs, and
 has no message yet; there is no Scout. Its face blinks (its eyelids close), and
