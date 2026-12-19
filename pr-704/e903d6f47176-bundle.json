@@ -1,0 +1,126 @@
+{
+  "v": 1,
+  "claim": "Owner messages should be graphite, replies the mate colour. Keep white text and readable code.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-ship-704",
+  "base": "c905cf14e66feb8eeab616ec13fab377f3bab495",
+  "head": "e1bffc46463b3c48622cb0c881999c98dc6e13a2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-19T22:45:36.762Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "4533ccbe391c670e856700b04186624281dbca46",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "8a627537a884741c18eb10911bb25ec7512bc70ff281022ca5a4396455c0ece4"
+        },
+        {
+          "path": "p1-chat-mobile.png",
+          "sha256": "d3e4774ca69631932dfb2dba1091294520f902499e0b2304710e1f5a692d1b84"
+        },
+        {
+          "path": "p1-chat-desktop.png",
+          "sha256": "0195c06aaff5e3da9cc3e4dd15a3daed2de5557878e2d055b87871a69ebee31f"
+        }
+      ],
+      "addedAt": "2026-12-19T22:45:36.819Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "4533ccbe391c670e856700b04186624281dbca46",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "76f7f5afdb7f1518279ecaee2d536580f8309cccd76cb7212e913804cbe548ce"
+        }
+      ],
+      "addedAt": "2026-12-19T22:45:36.870Z",
+      "cmd": "verify/yv map run agents --recipe every-mate-colour-is-readable",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "e1bffc46463b3c48622cb0c881999c98dc6e13a2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "56fdca49391abad368cc5eda68dcc31b9a7e57f3d48c07da40658c602194aefe"
+        },
+        {
+          "path": "p3-chat-mobile.png",
+          "sha256": "406a6bdcf70a5575d00e3e6bb9124a2a5cb6ceb98cdfd1fad9eb86fb1d9759be"
+        },
+        {
+          "path": "p3-chat-desktop.png",
+          "sha256": "e3ef53e1903808e63a4e485a5ad6a841f3a6ece18c489be49e5c668dfa9d05bd"
+        }
+      ],
+      "addedAt": "2026-12-19T22:46:10.249Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "e1bffc46463b3c48622cb0c881999c98dc6e13a2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "113d129c7ed28209c980c9394a4a7d198bc089f0cf937808c5ee19c4f17abf7e"
+        }
+      ],
+      "addedAt": "2026-12-19T22:46:10.288Z",
+      "cmd": "verify/yv design-check --base c905cf14e66f",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "e1bffc46463b3c48622cb0c881999c98dc6e13a2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "0ecacea8a8b1f7217907eafb1beed6bc948c7f84ac5c730355abfa9812bc9184"
+        }
+      ],
+      "addedAt": "2026-12-19T22:46:10.374Z",
+      "cmd": "for r in a-mates-answers-are-bubbles-in-its-colour every-mate-colour-is-readable matching-custom-colours; do verify/yv map run agents --recipe \"$r\" || exit 1; done; (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}

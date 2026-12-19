@@ -1,0 +1,89 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "4533ccbe391c670e856700b04186624281dbca46",
+    "short": "4533ccb",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:45:28.418Z"
+  },
+  "dir": ".verify/before",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3621,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/before/chat-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "[...document.querySelectorAll(\".mate-thread .bubble, .mate-bubble\")].map(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color])",
+          "value": [
+            [
+              "rgb(0, 119, 67)",
+              "rgb(255, 255, 255)"
+            ],
+            [
+              "rgb(243, 243, 243)",
+              "rgb(26, 26, 26)"
+            ]
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3153,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/before/chat-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "[...document.querySelectorAll(\".mate-thread .bubble, .mate-bubble\")].map(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color])",
+          "value": [
+            [
+              "rgb(0, 119, 67)",
+              "rgb(255, 255, 255)"
+            ],
+            [
+              "rgb(243, 243, 243)",
+              "rgb(26, 26, 26)"
+            ]
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

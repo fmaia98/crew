@@ -1,0 +1,856 @@
+$ for r in a-mates-answers-are-bubbles-in-its-colour every-mate-colour-is-readable matching-custom-colours; do verify/yv map run agents --recipe "$r" || exit 1; done; (cd ui && bun test)
+# exit 0 after 143411 ms at e1bffc46463b3c48622cb0c881999c98dc6e13a2
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:46:44.297Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "a-mates-answers-are-bubbles-in-its-colour",
+          "status": "pass",
+          "ms": 32215
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:48:03.262Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "every-mate-colour-is-readable",
+          "status": "pass",
+          "ms": 77227
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:48:33.188Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "matching-custom-colours",
+          "status": "pass",
+          "ms": 28148
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+bun test v1.4.4 (38afee6c8)
+
+
+src/attach.test.ts:
+(pass) attachments in the browser > sizes read like yardd's [0.14ms]
+(pass) attachments in the browser > the cap is checked before upload [0.08ms]
+(pass) attachments in the browser > the per-message file count is checked before Send, like yardd's [0.05ms]
+(pass) attachments in the browser > a paste attaches files, unless it is rich text with a picture of itself [0.70ms]
+(pass) attachments in the browser > only file drags count [0.12ms]
+(pass) attachments in the browser > base64 turns back into the same bytes [0.52ms]
+(pass) attachments in the browser > replies reach the request with their ref, and nothing else [0.62ms]
+(pass) attachments in the browser > a dropped socket or a silent yardd fails what is waiting [5.35ms]
+
+src/review.test.ts:
+(pass) chapters > without a story, hunks group by folder, largest first, tests and routine last [0.19ms]
+(pass) chapters > a story keeps its order; what it missed goes to Other changes or tests [0.13ms]
+(pass) chapters > a story for an older head still places new hunks of its files [0.28ms]
+(pass) chapters > build order follows the first moment that wrote each chapter [0.33ms]
+(pass) chapters > areas [0.04ms]
+(pass) timeline > moments sit under the chapter they built; the review's own exchange goes after [0.43ms]
+(pass) timeline > only messages, commits, attempts and citations get a row [0.11ms]
+(pass) timeline > labels are a few words [0.28ms]
+(pass) talking to the session > prompts name the place and ask for a short answer [0.26ms]
+(pass) talking to the session > the reply is the first finished answer after the sent message [0.15ms]
+
+src/thread.test.ts:
+(pass) layout > a steered message splits its turn, and each part has its own duration [2.76ms]
+(pass) layout > time spent waiting for an approval is not counted as work [0.44ms]
+(pass) layout > two approvals waiting at the same time leave their shared wait out once [0.34ms]
+(pass) layout > a turn stopped while waiting for an approval counts the work before it only [0.44ms]
+(pass) layout > a live turn groups work between messages, the last group live [0.39ms]
+(pass) layout > a finished turn with messages between its steps keeps them in view, under a line that says how long [0.53ms]
+(pass) layout > a finished turn whose only message is its answer folds its work above it [0.54ms]
+(pass) layout > a widget shows under its call while live, and stays in view when the turn folds [0.71ms]
+(pass) layout > mate activity collects the coding details after visible replies and approvals [0.49ms]
+(pass) layout > a stopped turn with only text is marked stopped under its text, with its duration [0.33ms]
+(pass) layout > a steered text-only turn that is stopped marks its last part, once [0.21ms]
+(pass) layout > a turn with no tools is left alone, and errors stay in view [0.37ms]
+(pass) labels > a thought's line is its heading or first sentence [0.26ms]
+(pass) labels > summaries count the two biggest kinds [0.26ms]
+(pass) labels > a subagent counts as a subagent, not as an other step [0.13ms]
+(pass) labels > durations [0.07ms]
+(pass) subagents > a subagent's steps nest under its Agent call, not in the work list [0.49ms]
+(pass) subagents > steps nest as deep as the subagents do [0.26ms]
+(pass) subagents > a step whose Agent call is not in the turn stays an ordinary entry [0.11ms]
+(pass) subagents > steps do not count as work in the summary [0.28ms]
+(pass) subagents > an agent still running when the turn ends stays out of the fold, running [0.18ms]
+(pass) subagents > agents still running stay apart from the commands around them, in a turn that wrote between its steps [0.36ms]
+(pass) handoffLinks > the source's note links to the session it handed off to, in order [0.27ms]
+(pass) handoffLinks > the new session's note links back to its source [0.06ms]
+(pass) handoffLinks > a note that names its session links there, even after an earlier child was deleted [0.10ms]
+(pass) handoffLinks > the new session's note links to the session it names [0.06ms]
+(pass) handoffLinks > no link to a session that is gone, and other notes stay plain [0.05ms]
+(pass) summarize, with calls that never ran > a denied command is not run and not failed [0.10ms]
+(pass) summarize, with calls that never ran > next to work that ran, the calls that did not are counted apart [0.10ms]
+(pass) summarize, with calls that never ran > a denied edit was not made: the file was not edited, not "not run" [0.09ms]
+(pass) summarize, with calls that never ran > each kind says what did not happen, in its own words [0.07ms]
+(pass) toolLabel > an edit is not "Edited" until it is allowed and done [0.17ms]
+(pass) toolLabel > a command keeps its words [0.05ms]
+(pass) toolLabel > other titles are the engine's own [0.02ms]
+(pass) stillPinned > a scroll the browser makes for growing content keeps the thread pinned [0.03ms]
+(pass) stillPinned > scrolling up unpins, and reaching the bottom pins again [0.02ms]
+(pass) stillPinned > a move up that stays near the bottom keeps it pinned [0.01ms]
+(pass) Copy on a step offers the command it ran, and only for commands [0.08ms]
+(pass) a design card > stays under the turn that offered it, after its answer, like a connect card [0.27ms]
+(pass) a design card > is answered in place: started names the design session [0.19ms]
+(pass) a connect card > stays in view under the turn that asked, after its answer, when the work folds [0.26ms]
+(pass) a connect card > is answered in place, and the word yardd sends the agent opens the next turn [0.51ms]
+
+src/launchDefaults.test.ts:
+(pass) explicit session defaults survive different one-off host/model selections [1.30ms]
+(pass) invalid preferences and unavailable storage do not break launch [0.16ms]
+(pass) a removed default model falls back without overwriting the saved preference [0.09ms]
+(pass) a removed default host falls back without dropping the saved model [0.10ms]
+
+src/slackText.test.ts:
+(pass) Slack markup > reads bold, italics, strikes and code, not mid-word marks [0.80ms]
+(pass) Slack markup > keeps code blocks as they are [0.10ms]
+(pass) Slack markup > reads links, mentions and specials, and only safe links are links [0.29ms]
+(pass) Slack markup > decodes Slack's escapes as text, never as markup [0.09ms]
+(pass) Slack markup > reads quotes and emoji [0.16ms]
+(pass) Slack markup > reads as one line, with people's names [0.27ms]
+(pass) Slack mentions > a person reads as their name, and never as their id [0.04ms]
+(pass) Slack mentions > splits a text around the people it mentions, once each for asking names [0.33ms]
+(pass) Slack mentions > a mention reads in one line as the name [0.11ms]
+(pass) a watched channel's notice > reads as the messages Slack showed, not as the tags [0.37ms]
+(pass) a watched channel's notice > the words inside are data: escapes read as text and cannot close the tag [0.14ms]
+(pass) a watched channel's notice > a person yardd flattened to @U0123ABCD is a mention again, so the card names them [0.53ms]
+(pass) a watched channel's notice > Slack's own text is slack's own: a word like @WIP or @UTC is not a member [0.12ms]
+(pass) a watched channel's notice > his own messages are not notices [0.06ms]
+
+src/DesignCard.test.ts:
+(pass) the card sums the brief up in one line [0.22ms]
+(pass) a frame's name reads as its direction and device [0.16ms]
+(pass) while it designs, the written frames are ready, the next one is drafting [0.41ms]
+(pass) between turns, the last round is what shows [0.22ms]
+(pass) a second round's progress starts again; earlier frames show until redrawn [0.10ms]
+(pass) without a brief's shape, the frames it made are the slots [0.11ms]
+(pass) a plan reads as its name [0.07ms]
+(pass) an account row has its plan, login, what is left of each window, and a warning when low [0.95ms]
+(pass) a logged-out account says so; one never read says nothing [0.09ms]
+(pass) out of usage names the window and when it resets [0.14ms]
+(pass) it offers to continue on the account with the most left that can design [0.16ms]
+
+src/filePreview.test.ts:
+(pass) previewKind > by extension for text, by content for binary [1.93ms]
+(pass) previewKind > SVG is shown only as an isolated image document [0.06ms]
+(pass) previewKind > a byte-order mark is dropped [0.03ms]
+(pass) parseDelimited > quotes hold delimiters, quotes and line breaks; CRLF ends a row [0.16ms]
+(pass) parseDelimited > empty fields stay, a last line without a newline counts [0.04ms]
+(pass) parseDelimited > the delimiter: tab for .tsv, semicolon when the header has more of them [0.19ms]
+(pass) tableView > header, limited rows, full count and number columns [0.31ms]
+(pass) tableView > ragged rows widen the table; an empty file has no columns [0.07ms]
+(pass) paths > links in a Markdown file resolve from its folder [0.18ms]
+(pass) paths > the line a link points at [0.15ms]
+(pass) paths > home becomes ~ [0.10ms]
+(pass) describe > names the kind and its size in rows or lines [0.44ms]
+
+src/compose.test.ts:
+(pass) cleanQuote > keeps a selection's lines as they are [0.10ms]
+(pass) cleanQuote > keeps paragraph breaks, trims the ends [0.03ms]
+(pass) cleanQuote > normalises Windows line ends [0.02ms]
+(pass) cleanQuote > cuts a huge selection to the cap [0.05ms]
+(pass) cleanQuote > nothing selected quotes nothing [0.02ms]
+(pass) withQuotes > each quote becomes a Markdown blockquote before the reply, a blank line apart [0.17ms]
+(pass) withQuotes > a blank line inside a quote stays inside it [0.03ms]
+(pass) withQuotes > no quotes sends the text as typed [0.02ms]
+(pass) withQuotes > quotes alone are the whole message [0.04ms]
+(pass) splitQuotes > takes the leading blockquotes back out as quotes [0.33ms]
+(pass) splitQuotes > round-trips what withQuotes sends [0.09ms]
+(pass) splitQuotes > a quote with no space after > still counts [0.03ms]
+(pass) splitQuotes > quotes alone leave no text [0.03ms]
+(pass) splitQuotes > a quote that runs straight into text stays text [0.02ms]
+(pass) splitQuotes > a message without quotes is all text [0.02ms]
+(pass) comments on parts of an answer > each part and its own comment are one numbered item, after a header and before the text [0.17ms]
+(pass) comments on parts of an answer > without any comment, quotes go as before [0.04ms]
+(pass) comments on parts of an answer > round-trip: Edit and Stop give the parts back with their comments [0.23ms]
+(pass) comments on parts of an answer > a quote with blank lines and a comment that starts with > stay apart [0.07ms]
+(pass) comments on parts of an answer > only a message that starts with the header is read as comments [0.04ms]
+(pass) quoteSegments > splits a sent message into its quotes and its text [0.23ms]
+(pass) quoteSegments > a quote in the middle of a message [0.05ms]
+(pass) quoteSegments > plain text is one segment, untouched [0.03ms]
+(pass) quoteSegments > > inside a fenced block is not a quote [0.03ms]
+(pass) composer additions > a quoted selection arrives as a quote, not as text [0.32ms]
+(pass) composer additions > terminal text arrives as text [0.07ms]
+(pass) composer additions > a message given back for editing brings its quotes back as quotes [0.10ms]
+(pass) composer additions > a message given back for editing brings its files back too [0.08ms]
+(pass) composer additions > only the session's own composer hears it [0.05ms]
+(pass) drafts > a session's draft is kept until cleared, apart from others [0.10ms]
+(pass) terminal snippets > go after the quotes and before the text, as a labelled fenced block [0.14ms]
+(pass) terminal snippets > alone they still send [0.04ms]
+(pass) terminal snippets > backticks in the output get a longer fence [0.05ms]
+(pass) fenceSegments > a closed fenced block is code; the text around it stays text [0.27ms]
+(pass) fenceSegments > a longer fence holds shorter backtick runs [0.06ms]
+(pass) fenceSegments > an unclosed fence is plain text [0.04ms]
+(pass) fenceSegments > no fence: one text segment, untouched [0.03ms]
+
+src/DesignHandback.test.ts:
+(pass) a design session's row says which direction was picked once its spec is handed back [0.10ms]
+(pass) the hand-back card says what went into the agent's context [0.10ms]
+
+src/sessionImages.test.ts:
+(pass) session filmstrip includes each linked, read, written and attached image [0.66ms]
+
+src/markdown.test.ts:
+(pass) fencedBlocks > keeps surrounding prose and recognises a complete Mermaid fence [0.31ms]
+(pass) fencedBlocks > waits for the closing fence while streaming, including an empty block [0.09ms]
+(pass) fencedBlocks > supports tildes, case, CRLF and longer fences without parsing nested examples [0.09ms]
+(pass) fencedBlocks > leaves inline backticks alone and preserves code indentation and language [0.06ms]
+(pass) splitRow > drops the outer pipes and trims cells [0.14ms]
+(pass) splitRow > keeps escaped pipes and pipes in inline code [0.03ms]
+(pass) splitRow > keeps empty cells [0.02ms]
+(pass) blockSegments > a table with alignments, short and long rows [0.48ms]
+(pass) blockSegments > text right before and after a table stays text [0.11ms]
+(pass) blockSegments > a pipe in prose is not a table [0.06ms]
+(pass) blockSegments > a delimiter row with another number of cells is not a table [0.05ms]
+(pass) blockSegments > a header without body rows is still a table [0.05ms]
+(pass) blockSegments: headings and lists without a blank line > a heading over its text, a list under its lead-in [0.06ms]
+(pass) blockSegments: headings and lists without a blank line > a numbered list that continues after a code block keeps its number [0.04ms]
+(pass) blockSegments: headings and lists without a blank line > a whole-paragraph list stays one list [0.04ms]
+(pass) blockSegments: headings and lists without a blank line > a numbered list interrupting text must start at 1 [0.04ms]
+(pass) blockSegments: headings and lists without a blank line > an indented line continues its item; a bullet switch starts a new list [0.05ms]
+(pass) blockSegments: headings and lists without a blank line > not headings or lists [0.03ms]
+(pass) blockSegments: headings and lists without a blank line > a heading keeps its level [0.03ms]
+(pass) blockSegments: headings and lists without a blank line > lines starting with > are one quote; a > later in a line is text [0.05ms]
+(pass) blockSegments: headings and lists without a blank line > closing hashes are dropped from a heading [0.03ms]
+
+src/offscreenUnread.test.ts:
+(pass) offscreen > nothing unread, or every unread row in view: no pill [0.16ms]
+(pass) offscreen > a row mostly in view counts as seen; mostly out does not [0.11ms]
+(pass) offscreen > the nearest one on each side [0.04ms]
+
+src/mobile.test.ts:
+(pass) phone setup accepts only private-network HTTPS page origins [0.34ms]
+(pass) only real TestFlight invitations become install links [0.11ms]
+(pass) setup state follows the hub, survives snapshots and ignores remote phones [1.65ms]
+(pass) the desktop app offers the hosts' own HTTPS addresses, not its loopback page [0.24ms]
+(pass) the web page offers its own address first, once [0.10ms]
+(pass) a host's phones read as connected now, last seen, or none yet [0.17ms]
+(pass) the QR code opens the host's page, which any iPhone Camera opens even without the app [0.25ms]
+
+src/slack.test.ts:
+(pass) the connection's status > is the owner's own Slack: its step, then who he is and where, or the error [0.25ms]
+(pass) the connection's status > numbers his steps [0.10ms]
+(pass) the connection's status > says whose requests can use tools [0.08ms]
+(pass) the connection's status > comes with the snapshot and every change, from the hub only [0.14ms]
+(pass) a message from Slack in the thread > keeps its origin and reads as channel and person [0.32ms]
+(pass) an agent's own Slack app > takes only the configuration token with a public address and an https page [0.09ms]
+(pass) an agent's own Slack app > numbers only the steps it still takes [0.11ms]
+(pass) an agent's own Slack app > wears the agent's face, drawn from the page's avatar, on its colour [0.30ms]
+(pass) an agent's own Slack app > is sent again only when its picture changed [0.56ms]
+(pass) an agent's own Slack app > has one key per picture, whichever window drew it [7.01ms]
+(pass) an agent's own Slack app > waits for an offline host instead of being refused on every page view [0.07ms]
+(pass) an agent's own app on its host > is made with that host's workspaces and addresses [0.12ms]
+
+src/sidebarDrop.test.ts:
+(pass) dropUpdate > an ungrouped session dropped on a group joins it [0.15ms]
+(pass) dropUpdate > a session moves from one group to another [0.04ms]
+(pass) dropUpdate > dropping on its own group sends nothing [0.03ms]
+(pass) dropUpdate > a pinned session dropped on a group is unpinned, so it shows in the group [0.06ms]
+(pass) dropUpdate > dropping on Sessions takes it out of its group [0.03ms]
+(pass) dropUpdate > dropping a pinned session on Sessions unpins it, and ungroups it if it had a group [0.04ms]
+(pass) dropUpdate > an ungrouped session dropped on Sessions sends nothing [0.03ms]
+(pass) dropUpdate > dropping on Pinned pins it and keeps its group [0.03ms]
+(pass) dropUpdate > archived sessions are not moved by a drop [0.04ms]
+(pass) dropUpdate > a group name is trimmed like the menu's; a blank one is no target [0.05ms]
+
+src/fileLinks.test.ts:
+(pass) fileTarget > every dialect agents use for a file is a file [0.13ms]
+(pass) fileTarget > other schemes, anchors and remote files are not [0.10ms]
+(pass) fileError > says what went wrong, and names an outdated host [0.15ms]
+
+src/serverRecognition.test.ts:
+(pass) Segmenter > speech followed by a pause is cut and sent at the pause [0.27ms]
+(pass) Segmenter > a short breath inside a sentence does not cut it [0.07ms]
+(pass) Segmenter > long speech without a pause is still cut, so words keep coming [0.12ms]
+(pass) Segmenter > silence is dropped, never sent (whisper invents words for it) [0.10ms]
+(pass) Segmenter > a quiet room's own hum is not speech [0.06ms]
+(pass) Segmenter > restart begins a new stretch [0.06ms]
+(pass) captureError > a refused microphone reads as blocked; a missing one as not found [0.13ms]
+(pass) captureError > a failed transcription says why [0.02ms]
+(pass) ServerRecognition > a refused microphone reports not-allowed and ends [10.78ms]
+(pass) ServerRecognition > stopped before the microphone opened: ends once, keeps nothing open [10.45ms]
+
+src/addHost.test.ts:
+(pass) nameFromDestination > a host name gives its first label [0.17ms]
+(pass) nameFromDestination > an IPv4 address stays whole, so two tailnet hosts get different names [0.03ms]
+(pass) nameFromDestination > an IPv6 address stays whole, without brackets [0.09ms]
+(pass) nameFromDestination > nothing typed gives no name [0.04ms]
+
+src/hosts.test.ts:
+(pass) the card's sessions line > counts the sessions using the host, their cores and memory [0.31ms]
+(pass) the card's sessions line > leaves out a session the sample lists but the UI no longer has [0.05ms]
+(pass) the card's sessions line > says when nothing runs, and counts the queue [0.05ms]
+(pass) the card's engine marks > one per reported engine, in the page's order, ready ones without a note [0.25ms]
+(pass) the card's engine marks > a logged-out engine says so; one not installed is quiet [0.09ms]
+(pass) the card's engine marks > an added account that is logged out makes its engine amber [0.10ms]
+(pass) the card's engine marks > an unknown state is a warning, not ready [0.03ms]
+(pass) an engine's state in words > providers, account, logged out, error [0.07ms]
+
+src/markdownChanges.test.ts:
+(pass) accept or reject changed paragraphs without changing adjacent source bytes [0.62ms]
+(pass) a proposal may contain a shorter Markdown fence, or remove the whole selection [0.15ms]
+
+src/engines.test.ts:
+(pass) engines > every engine has a name, a label, an install and a login hint [0.06ms]
+(pass) engines > a queued message says when the agent gets it: mid-turn on Claude and Codex, next turn on OpenCode and Grok [0.06ms]
+(pass) engines > Claude and Codex are always offered, the session's engine first [0.11ms]
+(pass) engines > OpenCode and Grok are offered only where their host lists models for them [0.05ms]
+(pass) engines > work on OpenCode or Grok is reviewed by Claude, else whoever has models [0.10ms]
+(pass) engines > Claude and Codex review each other [0.06ms]
+(pass) Gemini and Antigravity are offered on hosts that have them and queue messages for the next turn [0.10ms]
+(pass) OpenCode model labels > raw provider/model ids become readable names [0.38ms]
+(pass) OpenCode model labels > names from a current host stay, without a repeated provider in a group [0.08ms]
+(pass) OpenCode model labels > the catalog groups by provider without changing model order [0.20ms]
+(pass) shownEffort > a model without efforts shows none, whatever the choice still carries [0.08ms]
+(pass) shownEffort > a model with efforts shows the chosen one [0.02ms]
+(pass) an account is offered only the models its plan has; the one in use stays [0.13ms]
+
+src/usageMeters.test.ts:
+(pass) chipMeter > shows the fullest meter of a signed-in account [0.84ms]
+(pass) chipMeter > leaves out an account that needs sign-in, as its card does [0.11ms]
+(pass) chipMeter > a login state not read yet still shows the last report [0.10ms]
+(pass) chipMeter > an added account's chip reads its own report, not Default's [0.21ms]
+
+src/agents.test.ts:
+(pass) mentions > the @word under the caret, at the start or after a space [0.33ms]
+(pass) mentions > names that start with the query come first [0.48ms]
+(pass) mentions > picking one replaces the query and leaves the caret after a space [0.28ms]
+(pass) mentions > a message that starts with an agent's @Name goes to it, without the mention [0.33ms]
+(pass) mentions > a spaced name is offered for any of its words and inserted as its handle [0.24ms]
+(pass) mentions > a leading @handle goes to the agent; its name as typed does not [0.07ms]
+(pass) handles: one mentionable word made from the name, numbered when taken, kept while it fits [0.77ms]
+(pass) faces: its own, else a steady one from its id; each in parts that move [0.22ms]
+(pass) names: display text up to 40 characters, unique, the rule said before yardd refuses [0.36ms]
+(pass) an agent's conversation is the hub's, and stays out of the sidebar [0.23ms]
+(pass) an agent on a remote host: its conversation and the ones it left are found by id [0.15ms]
+(pass) where it works and what a move does, in words that name the host only when it is not this one [0.19ms]
+(pass) the card's status line reads from the one conversation [0.33ms]
+(pass) the Agents row shows the most pressing state of any conversation [0.26ms]
+(pass) an agent that asked for the user says so until they look, on its card and the row [0.22ms]
+(pass) a message from another agent is badged with who sent it [0.11ms]
+(pass) how it runs, in the pickers' words [0.19ms]
+(pass) the box's pickers show the agent's model, or the host's default, and a host change keeps what the new host has [0.31ms]
+(pass) routes and the agents broadcast [0.65ms]
+(pass) agents that live on their host > a host's agent's conversation is its own, by its prefixed id [0.05ms]
+(pass) agents that live on their host > names count per host [0.16ms]
+(pass) agents that live on their host > an agent's page follows it to its host, and back [0.27ms]
+(pass) agents that live on their host > an agent kept for an older host says to update it [0.19ms]
+
+src/DesignReview.test.ts:
+(pass) the artifact's data reads as rounds, directions and comments, whatever is missing [0.64ms]
+(pass) pins are numbered per frame and round, in the order they were made [0.20ms]
+(pass) a comment's change line names the frame and round [0.06ms]
+(pass) a revision request carries the owner's words and the unsent pins of the round [0.27ms]
+(pass) the picked direction reads back with its state, and junk is dropped [0.09ms]
+
+src/appUpdate.test.ts:
+(pass) only the app's update state shows the notice [0.19ms]
+(pass) dismissing a found release does not hide it once it is installed [0.05ms]
+(pass) actions go to the app as a Tauri event, and nowhere in a browser [0.16ms]
+
+src/accounts.test.ts:
+(pass) account helpers > a session without an account runs on Default [0.07ms]
+(pass) account helpers > choices are Default first, then the engine's own accounts [0.15ms]
+(pass) account helpers > names fall back to Default, then to the id of a removed account [0.14ms]
+(pass) account helpers > a session names its account only where there is a choice [0.14ms]
+(pass) account helpers > usage is read per account [0.19ms]
+(pass) accounts in the store > a snapshot and a host snapshot keep each host's accounts apart [0.20ms]
+(pass) accounts in the store > an accounts message replaces one host's list [0.07ms]
+(pass) accounts in the store > engine status keeps its per-account states [0.05ms]
+(pass) accounts in the store > a login for an account does not overwrite Default's [0.10ms]
+(pass) choiceOnEngine > moves to the engine's default model and keeps an effort it has [0.08ms]
+(pass) choiceOnEngine > falls back to the model's default effort [0.03ms]
+(pass) choiceOnEngine > takes the first model when none is marked default [0.03ms]
+(pass) choiceOnEngine > stays put when the engine has no models [0.02ms]
+
+src/camera.test.ts:
+(pass) zooming keeps what sits under the pointer under it [1.55ms]
+(pass) zoom stops at the board's limits [0.07ms]
+(pass) a plate's drag moves the board with the hand, whatever its zoom [0.07ms]
+(pass) a plain wheel pans and a pinch or ⌘-scroll zooms, where the pointer is [0.22ms]
+(pass) the keys zoom around the middle, reset to 100% and nudge the board [0.23ms]
+(pass) the transform is a plain translate and scale [0.06ms]
+
+src/procs.test.ts:
+(pass) procTree > parents come before their children, children by pid, with their depth [0.35ms]
+(pass) procTree > a process whose parent is not listed is a root; separate trees follow each other [0.10ms]
+(pass) procTree > a parent loop cannot hang it [0.04ms]
+(pass) shortCommand > long absolute paths shrink to their last segment, the rest stays [0.13ms]
+(pass) shortCommand > whitespace collapses and a long line is cut with an ellipsis [0.06ms]
+(pass) procSummary > counts processes and adds up CPU and memory [0.20ms]
+(pass) rowActions > the engine's own processes offer nothing [0.19ms]
+(pass) rowActions > a process offers Stop, and Stop with children only when it has some [0.09ms]
+(pass) rowActions > while the request is out, nothing is offered [0.07ms]
+(pass) rowActions > still running after SIGTERM offers Force kill and nothing else [0.09ms]
+(pass) rowActions > a refusal or a failure says why and offers Stop again [0.12ms]
+(pass) rowActions > a stopped process says so until it leaves the list [0.06ms]
+(pass) rowActions > a kill of an earlier process with the same pid is not this row's [0.04ms]
+(pass) pruneKills > drops kills of processes that left the list, keeps one under way [0.18ms]
+(pass) procsBlank > the list, a wait, or nothing running, while the host is online [0.07ms]
+(pass) procsBlank > an offline host says so rather than a stale list, a wait that never ends, or nothing running [0.06ms]
+
+src/bugReporter.test.ts:
+(pass) the bug reporter's place > starts on, in the corner, and survives junk [0.19ms]
+(pass) the bug reporter's place > saves what the button and Settings share [0.18ms]
+(pass) the bug reporter's place > keeping it on screen [0.12ms]
+(pass) who gets the report > finds the Fixer here rather than on a host [0.14ms]
+(pass) who gets the report > matches the handle or the name, ignoring case [0.13ms]
+(pass) who gets the report > finds it under another name by what it is for [0.07ms]
+(pass) the report > carries the words and where they were [0.08ms]
+(pass) the report > an image-only report still says where [0.04ms]
+
+src/automations.test.ts:
+(pass) the schedule in words > intervals [0.14ms]
+(pass) the schedule in words > active windows name hours and start days compactly [0.30ms]
+(pass) the schedule in words > window validation agrees with the daemon [0.31ms]
+(pass) the schedule in words > daily and weekly name the time, and weekly the day [0.05ms]
+(pass) the schedule in words > a schedule that cannot run is explained [0.07ms]
+(pass) the schedule in words > a manual schedule runs only when started [0.02ms]
+(pass) next run > soon is relative [0.15ms]
+(pass) next run > later today, tomorrow and further out say when [0.16ms]
+(pass) next run > a late run and a disabled automation [0.04ms]
+(pass) last run > never, started, skipped [0.12ms]
+(pass) runs > an automation's runs are newest first and stay on their host [0.19ms]
+(pass) runs > runs stay out of the sidebar unless pinned [0.06ms]
+(pass) runs > the Automations button's dot: a run waiting for approval outranks a working one [0.10ms]
+(pass) automations in the store > each host keeps its own list [0.21ms]
+(pass) automations in the store > a host snapshot carries the host's list, and an old host has none [0.08ms]
+(pass) the card at a glance > a run is named by its time, with the day once it is not today, and the date after a week [0.14ms]
+(pass) the card at a glance > a run's outcome, from its status and how its turn ended [0.15ms]
+(pass) the card at a glance > a run's tooltip says when, how long and how it ended; a live one how long so far [0.20ms]
+(pass) the card at a glance > the strip holds the newest runs, oldest first so the newest is on the right [0.15ms]
+(pass) the card at a glance > the schedule line: when it runs and when next, or off [0.21ms]
+(pass) the card at a glance > a manual automation has no next run: it runs when started [0.11ms]
+(pass) the card at a glance > a run started for a pull request is labelled with it, a plain run by its time alone [0.22ms]
+(pass) the card at a glance > a working run is what the card says first, with how long it has run, and it opens that run [0.36ms]
+(pass) the card at a glance > the last run: how long it took and when, without the automation's name [0.21ms]
+(pass) the card at a glance > a skip or a failure to start says why on one line, the whole reason in the tooltip [0.23ms]
+(pass) the card at a glance > never run [0.04ms]
+(pass) usage limits name the engine's figures, or say they cannot apply > Claude and Codex: both limits apply to their plan usage [0.15ms]
+(pass) usage limits name the engine's figures, or say they cannot apply > not reported yet: they skip nothing until it is [0.02ms]
+(pass) usage limits name the engine's figures, or say they cannot apply > Grok: only its credit allowance, no 5-hour window [0.04ms]
+(pass) usage limits name the engine's figures, or say they cannot apply > OpenCode Go and Antigravity usage is display-only and Gemini has no usage figures [0.04ms]
+
+src/SlackMarkup.test.tsx:
+(pass) Slack markup in a watched message's words > a member is named, and a word that is no member stays the word [9.62ms]
+
+src/usageResets.test.tsx:
+(pass) the usage bar > one chip per account, each with its fullest window and the resets it holds [6.24ms]
+(pass) the usage bar > an account that needs sign-in shows no stale percent [1.27ms]
+(pass) the usage bar > nothing to show, no bar [0.21ms]
+(pass) Claude's limit resets > grouped by kind, full resets first, the one expiring first is the one spent [0.17ms]
+(pass) Claude's limit resets > an expired grant is not offered [0.09ms]
+(pass) Claude's limit resets > Codex's credits are one kind, spending the one that expires first [0.09ms]
+(pass) Claude's limit resets > Subscriptions lists every kind an account holds [2.51ms]
+(pass) reset times at a glance > Subscriptions gives each reset as a time and as a countdown [1.69ms]
+(pass) Codex full resets and per-model limits > available full-reset credits are counted, with the soonest expiry [0.10ms]
+(pass) Codex full resets and per-model limits > Subscriptions shows them on the Codex account [1.60ms]
+(pass) Codex full resets and per-model limits > only the count known (no credit rows): the count, with no expiry [1.03ms]
+(pass) Codex full resets and per-model limits > a capped list: the count is availableCount, the expiry the soonest listed [0.12ms]
+(pass) Codex full resets and per-model limits > a listed credit that expired since the read is not counted [0.07ms]
+(pass) Codex full resets and per-model limits > none available, or an answer without the count [0.08ms]
+(pass) Codex full resets and per-model limits > a second Codex limit (another model's) is a meter of its own, the main one is not repeated [0.10ms]
+(pass) Claude windows beyond the known three > a labelled window from the usage report is shown under its label [0.15ms]
+(pass) Claude windows beyond the known three > an unlabelled window that is not a limit stays out [0.08ms]
+(pass) Grok and the engines without limits > Grok's credit allowance reads as a meter with its reset [0.09ms]
+(pass) Grok and the engines without limits > OpenCode gets a bottom bar chip and shows all reported Go windows [0.49ms]
+
+src/approvals.test.ts:
+(pass) Approvals > lists every waiting request, mates' Slack ones first, then the longest waiting [0.44ms]
+(pass) Approvals > a session an older host reports as waiting, without its requests, still shows [0.13ms]
+(pass) Approvals > nothing waits: an empty list [0.04ms]
+(pass) Approvals > the card is the thread's own approval card [0.12ms]
+(pass) Approvals > how long it waited and what it asks read in words [0.12ms]
+
+src/navigation.test.ts:
+(pass) navigationEntries > recent sessions come first, followed by every page and Import [0.74ms]
+(pass) navigationEntries > attention and answers precede recent sessions, including an archived approval and an agent answer [0.34ms]
+(pass) navigationEntries > search includes archived sessions and runs, matching every word across metadata [0.33ms]
+(pass) navigationEntries > status marks survive filtering and unread Slack conversations open their own page [0.39ms]
+(pass) navigationEntries > a session's detail names its repository and branch, not the worktree path under the data dir [0.26ms]
+(pass) navigationEntries > page searches put matching destinations ahead of similarly named sessions [0.15ms]
+(pass) navigationEntries > mates are destinations; their conversations are not listed apart [0.26ms]
+(pass) navigationEntries > every sidebar page is a destination; Switchy's old name finds the mates [0.09ms]
+(pass) navigationEntries > the recent list leaves out archived sessions and runs, as the sidebar does, but search finds them [0.50ms]
+(pass) navigationEntries > the recent list is bounded, but search finds older sessions [0.50ms]
+(pass) navigation shortcut preserves Mac Ctrl+K, modifiers, repeats and composition [0.14ms]
+(pass) Cmd-[ and Cmd-] go back and forward; Ctrl off Apple platforms, except in a terminal [0.22ms]
+(pass) the highlight follows its entry when the list re-sorts [0.11ms]
+(pass) a host's mates in Cmd-K > name their host and are found by it [0.19ms]
+
+src/voice.test.ts:
+(pass) speakable > plain prose stays as it is [0.52ms]
+(pass) speakable > a fenced code block is not read out [0.14ms]
+(pass) speakable > an unclosed fence (a cut-off answer) is omitted too [0.04ms]
+(pass) speakable > inline code keeps its words without backticks [0.03ms]
+(pass) speakable > links read their text, bare URLs are named, images are dropped [0.03ms]
+(pass) speakable > headings, emphasis, quotes and list markers go [0.05ms]
+(pass) speakable > a table is announced, not read cell by cell [0.07ms]
+(pass) speakable > HTML-ish tags are dropped, their text kept [0.03ms]
+(pass) speakable > a long answer is cut at a sentence and says the rest is on screen [0.36ms]
+(pass) speakable > nothing speakable gives an empty string [0.05ms]
+(pass) speechChunks > short text is one chunk [0.22ms]
+(pass) speechChunks > long text splits at sentence ends, each under the cap [0.09ms]
+(pass) speechChunks > a sentence longer than the cap splits at spaces [0.08ms]
+(pass) speechChunks > empty text has no chunks [0.02ms]
+(pass) dictation text > results join into one transcript, final and interim alike [0.11ms]
+(pass) dictation text > results already used are skipped [0.12ms]
+(pass) dictation text > WebKit's one growing result: words said after an echo still count [0.06ms]
+(pass) dictation text > a final result is used up whole [0.05ms]
+(pass) dictation text > dictation goes after what is in the box, a space apart [0.09ms]
+(pass) echo and stop words > hearing the answer being spoken is an echo [0.23ms]
+(pass) echo and stop words > the user's own words are not [0.03ms]
+(pass) echo and stop words > nothing heard is no barge-in either [0.02ms]
+(pass) echo and stop words > stop words end the speech instead of becoming a message [0.13ms]
+(pass) noRecognitionText > a browser without it names the browsers that have it [0.04ms]
+(pass) noRecognitionText > the Mac app's window points at Safari and at the Mac's own dictation [0.10ms]
+(pass) noRecognitionText > another app window points at a browser, not at Safari [0.03ms]
+(pass) recognitionProblem > a blocked microphone says how to allow it [0.05ms]
+(pass) recognitionProblem > no microphone and no network are named [0.07ms]
+(pass) recognitionProblem > silence and our own abort are not problems [0.02ms]
+(pass) recognitionProblem > anything else still says something [0.04ms]
+(pass) voiceCue > a finished turn speaks its last answer [0.34ms]
+(pass) voiceCue > each ending is told apart by its turn [0.06ms]
+(pass) voiceCue > a turn with no answer just says done [0.04ms]
+(pass) voiceCue > a running turn, or a prompt not started yet, says nothing [0.05ms]
+(pass) voiceCue > an approval is announced with what it wants to run [0.20ms]
+(pass) voiceCue > a failed turn says why [0.11ms]
+(pass) voiceCue > a turn the user stopped is silent but hands back the mic [0.05ms]
+(pass) voiceStep > turning on says so while already listening for a barge-in [0.29ms]
+(pass) voiceStep > after the greeting it listens [0.06ms]
+(pass) voiceStep > speech arms the silence timer, every new word re-arms it [0.05ms]
+(pass) voiceStep > silence with words sends; without words it keeps listening [0.06ms]
+(pass) voiceStep > once sent it stops listening and waits for the agent [0.05ms]
+(pass) voiceStep > the answer is spoken, then it listens again [0.06ms]
+(pass) voiceStep > an approval is announced and then it waits: never listens for a yes [0.06ms]
+(pass) voiceStep > a stopped turn goes straight back to listening [0.06ms]
+(pass) voiceStep > the user talking over the answer silences it and is heard [0.07ms]
+(pass) voiceStep > Stop silences the answer and listens [0.05ms]
+(pass) voiceStep > sending by hand while it speaks silences it [0.04ms]
+(pass) voiceStep > turning off stops everything, from any phase [0.12ms]
+(pass) voiceStep > a recognition failure turns it off [0.04ms]
+(pass) voiceStep > while off, nothing reacts [0.10ms]
+(pass) voiceStep > the silence wait is about a second and a half [0.02ms]
+
+src/widget.test.ts:
+(pass) the frame's CSP > no network unless the server declared it [0.22ms]
+(pass) the frame's CSP > declared origins are allowed where they belong [0.20ms]
+(pass) the frame's CSP > a declared value cannot add a directive or a wildcard [0.07ms]
+(pass) the policy comes before anything the widget wrote [0.16ms]
+(pass) only the official Notion panel can embed a child with its real origin [0.34ms]
+(pass) messages from the widget > initialize answers with the host and its context [0.54ms]
+(pass) messages from the widget > tool calls, links, sizes [0.22ms]
+(pass) messages from the widget > what the host does not do is refused, notifications ignored, junk ignored [0.08ms]
+(pass) heights stay within bounds [0.04ms]
+(pass) a stored result becomes the CallToolResult the widget expects [0.09ms]
+
+src/connectors.test.ts:
+(pass) names read as the service, with where it comes from [0.36ms]
+(pass) what needs the user comes first [0.18ms]
+(pass) each state offers what can fix it [0.08ms]
+(pass) Codex's transport noise is cut from errors [0.10ms]
+(pass) an added server is a plain name and https address [0.24ms]
+(pass) one service per connector, however many accounts and sources list it [0.91ms]
+(pass) a service is known by its address first, then by its name [0.17ms]
+(pass) cards go where they need the user: broken, then connected, then merely available [0.43ms]
+(pass) connecting a service on an account: sign in, add first, open ChatGPT, or nothing [0.42ms]
+(pass) Available offers the known servers no shown account lists, Linear first [0.26ms]
+(pass) Available draws a page of a huge list, and says how much it left [0.20ms]
+(pass) search matches the service's name, what it is for and where it comes from [0.30ms]
+(pass) an agent's connectors: the default leaves Metabase out, a pick makes the list explicit [0.32ms]
+
+src/termRows.test.ts:
+(pass) joinRows > wrapped rows join their line; others start a new one [0.15ms]
+(pass) joinRows > trailing blank rows (the empty screen below a prompt) are dropped, inner ones kept [0.07ms]
+(pass) joinRows > trailing spaces on a row are trimmed [0.05ms]
+(pass) joinRows > nothing but blanks is empty [0.04ms]
+(pass) pickRows > the screen is the rows in view [0.06ms]
+(pass) pickRows > the last n lines end at the buffer's end, never before its start [0.04ms]
+
+src/prPeek.test.ts:
+(pass) prLink > a PR link, with a tab, anchor or query, is that PR [0.36ms]
+(pass) prLink > anything else is not [0.08ms]
+(pass) prLink > a bare URL in text stops before the sentence's punctuation [0.14ms]
+(pass) prLink > its short label is GitHub's [0.06ms]
+(pass) card wording > state [0.08ms]
+(pass) card wording > review decision [0.04ms]
+(pass) card wording > checks [0.19ms]
+(pass) card wording > updated ago [0.24ms]
+(pass) card wording > a reply, a refusal and an older host [0.12ms]
+(pass) PeekCache > asks once while an answer is on its way, and keeps it for a minute [0.48ms]
+(pass) PeekCache > a failure is asked again after 10 s, and a thrown load is a failure [0.29ms]
+(pass) PeekCache > keys are per host [0.06ms]
+
+src/rowState.test.ts:
+(pass) rowState > live states come from the status [0.27ms]
+(pass) rowState > a turn that ended after the user last looked is answered until opened [0.04ms]
+(pass) rowState > an unseen failed turn shows as failed; a stopped one does not stand out [0.03ms]
+(pass) rowState > a session from an older yardd has no turn end: idle [0.03ms]
+(pass) rowState > offline wins over everything [0.02ms]
+(pass) rowState > every state has a label [0.04ms]
+(pass) markSeen > records the turn end the user has seen, dropping sessions that are gone [0.11ms]
+(pass) markSeen > nothing to record leaves the map as it is [0.05ms]
+(pass) manual unread > marks stopped, failed and older chats unread independently of the turn end [0.05ms]
+(pass) manual unread > live states and offline status retain priority [0.05ms]
+(pass) manual unread > opening a manually unread chat clears the marker, even without a turn end [0.05ms]
+(pass) a session whose turn ended with a subagent still at work reads as working [0.06ms]
+
+src/protocol.test.ts:
+(pass) applyEvent > an artifact's latest revision keeps its original position in the thread [0.20ms]
+(pass) applyEvent > a board keeps the last revision of each earlier turn [0.13ms]
+(pass) applyEvent > a command that started before a steered message still completes after it [0.19ms]
+(pass) applyEvent > a message's origin rides on its item; the owner's own carries none [0.09ms]
+(pass) applyEvent > an id reused in a later turn makes a new item under its own question [0.10ms]
+(pass) applyEvent > thinking streams into one item and settles with the turn [0.12ms]
+(pass) applyEvent > deltas accumulate on one item, then the final message settles it [0.12ms]
+(pass) applyEvent > a message carries the hour it was sent, so the thread can show it [0.11ms]
+(pass) applyEvent > a final message with no deltas is its own item [0.04ms]
+(pass) applyEvent > deltas of two items stay apart [0.07ms]
+(pass) applyEvent > does not mutate the list it was given [0.08ms]
+(pass) applyEvent > a tool starts running and completes ok or failed [0.08ms]
+(pass) applyEvent > an approval is asked, then resolved [0.10ms]
+(pass) applyEvent > a question keeps its questions, and its answers once given [0.11ms]
+(pass) applyEvent > turn end closes whatever is still live [0.11ms]
+(pass) applyEvent > file changes become a diff item, unless there are none [0.06ms]
+(pass) applyEvent > queued, note and error lines [0.08ms]
+(pass) applyEvent > a prompt keeps its attachments, and may have no text [0.11ms]
+(pass) applyEvent > a turn's span is kept; unknown events add nothing [0.05ms]
+(pass) applyEvent > a subagent's tool call carries its Agent call's id; its end carries a duration [0.12ms]
+(pass) applyEvent > a background subagent outlives a completed turn; Stop or a failure ends it [0.22ms]
+(pass) applyEvent > an agent's end is matched after a later prompt too: its notification can come late [0.11ms]
+(pass) a call that waits for an approval > is waiting, not running, until someone answers [0.19ms]
+(pass) a call that waits for an approval > denied, it did not run: denied, not failed [0.14ms]
+(pass) a call that waits for an approval > an approval that comes before its call still links to it [0.10ms]
+(pass) a call that waits for an approval > a turn that ends before anyone answers leaves it unanswered [0.07ms]
+(pass) a call that waits for an approval > a call the engine failed while it waited is still unanswered at turn end [0.08ms]
+(pass) a call that waits for an approval > an approval without an itemId changes no call [0.05ms]
+
+src/pressure.test.ts:
+(pass) the stalled note > for a session yardd lists as quiet while the host is overloaded [0.40ms]
+(pass) the history > how long an episode lasted, or has lasted so far [0.12ms]
+(pass) the history > its peaks [0.12ms]
+(pass) the history > older pages join the recent ones without repeats, newest first [0.16ms]
+
+src/Subscriptions.test.tsx:
+(pass) Subscriptions page > a signed-in account shows its usage [1.02ms]
+(pass) Subscriptions page > an account that needs sign-in offers Sign in, not its last usage, as the popover does [0.46ms]
+
+src/notify.test.ts:
+(pass) statusNotice > a session that now waits for an approval needs the user [0.08ms]
+(pass) statusNotice > a turn that ends is finished [0.03ms]
+(pass) statusNotice > a failure is reported once [0.02ms]
+(pass) statusNotice > nothing else is worth interrupting for [0.05ms]
+(pass) statusNotice > a session seen for the first time is not news [0.03ms]
+(pass) shouldNotify > off means never [0.07ms]
+(pass) shouldNotify > an unfocused window always gets it, even on that session [0.05ms]
+(pass) shouldNotify > a focused window showing that session does not [0.04ms]
+(pass) shouldNotify > a focused window on another page or session does [0.04ms]
+(pass) shouldNotify > a note that names no session is never hidden by the open one [0.02ms]
+(pass) StatusWatcher > a snapshot sets the baseline without notifying [0.28ms]
+(pass) StatusWatcher > each change is judged against the one before [0.07ms]
+(pass) StatusWatcher > a host reload replaces only that host's baseline [0.07ms]
+(pass) StatusWatcher > a failed turn ends idle but is reported as a failure [0.07ms]
+(pass) StatusWatcher > a turn the user stopped is not reported [0.03ms]
+(pass) StatusWatcher > a quick turn is not worth a banner; a long one is [0.24ms]
+(pass) StatusWatcher > approvals and failures are reported however quick [0.12ms]
+(pass) StatusWatcher > an automation's run reports a failure or an approval, not a finish [0.12ms]
+(pass) StatusWatcher > a deleted session is forgotten [0.06ms]
+(pass) noticeText > names the session and what it needs [0.22ms]
+(pass) noticeText > says what the turn did [0.09ms]
+(pass) noticeText > an untitled session still gets a title [0.03ms]
+(pass) plainLine > Markdown becomes one plain line [0.03ms]
+(pass) plainLine > long text is cut with an ellipsis [0.05ms]
+(pass) switchState > off when the user turned them off [0.06ms]
+(pass) switchState > on when turned on and the browser allows them [0.02ms]
+(pass) switchState > the desktop app answers asynchronously: trust the stored choice [0.02ms]
+(pass) switchState > permission revoked in the browser after turning them on: off, and says why [0.02ms]
+(pass) switchState > permission reset to ask: off, so a click asks again [0.03ms]
+(pass) switchState > a browser without notifications cannot be on [0.03ms]
+
+src/sessionDefaults.test.ts:
+(pass) session defaults > remembers a remote host, source repository, model and effort together [0.40ms]
+(pass) session defaults > switching hosts retains each host's own project and choice [2.75ms]
+(pass) session defaults > keeps saved choices while model catalogs are loading [0.11ms]
+(pass) session defaults > repairs removed models and unsupported efforts on the selected host [0.12ms]
+(pass) session defaults > migrates the older global choice and survives malformed storage [0.10ms]
+(pass) an agent's own folder is never a recent folder or the next session's [0.11ms]
+
+src/usage.test.ts:
+(pass) percentText > rounds and stays inside 0-100 [0.04ms]
+(pass) levelOf > amber above 70, red above 90, exactly on the line stays below it [0.03ms]
+(pass) formatReset > hours and minutes [0.04ms]
+(pass) formatReset > under an hour is minutes, under a minute says so [0.03ms]
+(pass) formatReset > a day or more is days and hours [0.05ms]
+(pass) formatReset > a reset time in the past, or none at all [0.03ms]
+(pass) metersFor > Codex: primary is the 5-hour window, secondary the week, with reset times [0.13ms]
+(pass) metersFor > a window whose reset time has passed reads as 0%, with no reset time [0.15ms]
+(pass) metersFor > Codex: a lone weekly window is labelled by its length, not by its slot [0.06ms]
+(pass) metersFor > Codex: nothing known gives no meters [0.05ms]
+(pass) metersFor > Claude: utilization is a fraction; windows come in a fixed order with per-model weeks last, by name [0.15ms]
+(pass) metersFor > Claude: a window with no utilization is not a meter; overage windows are not shown [0.06ms]
+(pass) metersFor > Claude: the older shape (fiveHour, sevenDay) still reads [0.08ms]
+(pass) metersFor > meters carry their threshold level [0.06ms]
+(pass) stripGroups > a host with no Claude data does not hide another's: the remote's Claude limits show [0.27ms]
+(pass) stripGroups > the same engine on two hosts shows once, from the one that reported last (later reset time) [0.29ms]
+(pass) stripGroups > same reset times: more used is the later report, since use only grows inside a window [0.12ms]
+(pass) stripGroups > no reset times to compare: the first host listed wins [0.15ms]
+(pass) stripGroups > added accounts get their own rows, labelled with their name, after Default [0.26ms]
+(pass) stripGroups > an account is matched across hosts by engine and name, not by its per-host id [0.15ms]
+(pass) stripGroups > an account the host no longer lists shows nothing; one with no data yet is listed as not reported [0.16ms]
+(pass) stripGroups > no hosts shown, no rows [0.04ms]
+(pass) OpenCode and Grok accounts are listed with or without reports [0.12ms]
+(pass) the Subscriptions note names every engine without plan limits [0.04ms]
+
+src/slackInbox.test.ts:
+(pass) the Slack inbox's pages > merge by ts, oldest first; Load older sets whether more is left [0.45ms]
+(pass) the Slack inbox's pages > take a new or changed message where it belongs [0.40ms]
+(pass) the Slack inbox's pages > groups messages by author and time [0.27ms]
+(pass) calling an agent from the reply box > suggests while an @handle is typed at the caret [0.13ms]
+(pass) calling an agent from the reply box > calls each agent whose handle is written as a word [0.25ms]
+(pass) calling an agent from the reply box > offers agents whose app yardd can mention in this workspace, here or on a remote host [0.19ms]
+(pass) calling an agent from the reply box > offers the agent whose handle is typed first, then those it starts, then the rest [0.28ms]
+(pass) calling an agent from the reply box > keys work the list like Slack's own picker [0.30ms]
+(pass) calling an agent from the reply box > agrees with yardd on every case [0.15ms]
+(pass) the Slack inbox in the store > a conversation has its own address [0.10ms]
+(pass) the Slack inbox in the store > comes with the snapshot and every change, from the hub only [0.31ms]
+(pass) what counts in the Slack import summary > DMs, imported channels, favorites and older yardds; not a channel opened only for Threads [0.11ms]
+(pass) the reply box's formatting > marks go round the selection, or a placeholder left selected [0.17ms]
+(pass) the reply box's formatting > a quote or a list takes whole lines [0.12ms]
+(pass) the reply box's formatting > a link is written for yardd to make Slack's [0.22ms]
+(pass) mentioning people from the reply box > @ offers agents first, then people by any part of their name [0.20ms]
+(pass) mentioning people from the reply box > a name counts only whole, the longer one first, the picked one of two [0.44ms]
+(pass) mentioning people from the reply box > a person is never an agent call [0.04ms]
+(pass) his Slack from another device > a host's inbox shows when this yardd has none connected, and its own wins when it has [0.43ms]
+(pass) his Slack from another device > a host with none connected changes nothing [0.10ms]
+(pass) a mate's Slack DM > is the mate whose bot it is with, when their messages are shared [0.15ms]
+(pass) a mate's Slack DM > leaves the list, and its route opens the mate unless it is a thread [0.16ms]
+
+src/questions.test.ts:
+(pass) question answers > one choice: an option replaces the last, typed text replaces the option [0.21ms]
+(pass) question answers > several: labels toggle and join in the options' order, typed text last [0.10ms]
+(pass) question answers > answers only once every question has one [0.14ms]
+
+src/EngineIcon.test.tsx:
+(pass) EngineIcon > every engine has its own mark [0.10ms]
+(pass) EngineIcon > two Gemini marks on a page keep their own gradients [1.60ms]
+(pass) EngineIcon > decorative by default, an image when labelled; ink marks follow the text colour [0.43ms]
+
+src/faces.test.ts:
+(pass) avatarSvg is a standalone picture: its own colours, gradients and ids, nothing from the page [102.54ms]
+(pass) avatarSvg: steady for one agent, ids that do not clash between pictures [1.89ms]
+(pass) faces: the moving parts are there for every face, detail drops at small sizes [5.16ms]
+(pass) the preset face colours use the published Grok Bot swatches [0.06ms]
+(pass) the named face colours match the native palette [1.20ms]
+(pass) custom colour keeps its swatch and gives white bubble text at least 5:1 contrast [4.06ms]
+
+src/sidebarHosts.test.ts:
+(pass) readHidden > a saved list of host ids [0.10ms]
+(pass) readHidden > nothing saved, or something unreadable, hides nothing [0.08ms]
+(pass) shownHosts > keeps the order and leaves out the hidden ones, This Mac included [0.09ms]
+(pass) shownHosts > an id of a host that is gone changes nothing [0.02ms]
+(pass) shownHosts > every host can be hidden [0.02ms]
+(pass) withHostShown > hiding adds the id once, showing removes it [0.09ms]
+
+src/store.test.ts:
+(pass) thread loading > history alone builds the thread [0.31ms]
+(pass) thread loading > events before the history wait, then only the new ones apply, in order [0.22ms]
+(pass) thread loading > an early event already covered by the history is not applied twice [0.07ms]
+(pass) thread loading > a thread holding only early events still needs its history [0.39ms]
+(pass) thread loading > live events apply once each; repeats and old seqs are dropped [0.14ms]
+(pass) thread loading > an event from the future is not applied out of order [0.05ms]
+(pass) thread loading > threads are per session [0.07ms]
+(pass) thread loading > losing the socket drops threads so they reload [0.08ms]
+(pass) sessions > snapshot, update and delete [0.28ms]
+(pass) sessions > a host snapshot replaces only that host's sessions and drops their threads [0.44ms]
+(pass) sessions > errors count up even when the message repeats [0.11ms]
+(pass) sessions > an op a host's older yardd does not know says to update that host [0.16ms]
+(pass) route in the URL > hash round trip [0.22ms]
+(pass) route in the URL > a reload opens the session the URL names once the snapshot lists it [0.14ms]
+(pass) route in the URL > a remote session opens when its host's snapshot arrives [0.11ms]
+(pass) route in the URL > going somewhere else first cancels the pending session [0.13ms]
+(pass) sidebar layout > pinned, then ungrouped, then one section per group [0.33ms]
+(pass) sidebar layout > a group's sessions are newest activity first and archived ones are left out [0.11ms]
+(pass) sidebar layout > a group with only archived members does not exist; groups sort by name [0.13ms]
+(pass) sidebar layout > a pinned grouped session shows under Pinned only [0.05ms]
+(pass) sidebar layout > group names are trimmed and capped [0.04ms]
+(pass) approval decisions > a sent decision holds the card until yardd resolves it [0.29ms]
+(pass) approval decisions > a refused decision gives the buttons back [0.22ms]
+(pass) session.procs > the latest list replaces the last, per session; the reply for an unknown op is no toast [0.09ms]
+(pass) session.procs > deleting a session forgets its list [0.08ms]
+(pass) session.procs > a remote yardd that does not know session.kill reads as a host to update [0.10ms]
+(pass) the local host's name > comes from the snapshot before the first stats sample [0.09ms]
+(pass) the local host's name > the stats sample's name still wins once it arrives [0.07ms]
+(pass) connectors > a listing replaces the loading mark; an older host's refusal ends it with what to do [0.31ms]
+(pass) connectors > one failed listing leaves other engines checking [0.17ms]
+(pass) connectors > a remote host's connector error frees its own cards; one that comes while it is down shows in the banner [0.38ms]
+(pass) connectors > sign-in states are kept per server and cleared on request [0.09ms]
+
+src/usageAntigravity.test.tsx:
+(pass) Antigravity's limits > Antigravity reports limits, Gemini still none [0.04ms]
+(pass) Antigravity's limits > every bucket is a meter, each group's 5-hour before its week [0.41ms]
+(pass) Antigravity's limits > a logged-in Antigravity has a chip with its fullest window [1.36ms]
+(pass) Antigravity's limits > the newest report wins across hosts, as for the other engines [0.37ms]
+(pass) Antigravity's limits > signed out: Sign in, not the last report [0.18ms]
+(pass) Antigravity's limits > an added account has no source for its limits, so no chip of its own [0.22ms]
+(pass) Antigravity's limits > Gemini still has no chip [0.11ms]
+(pass) Antigravity's limits > scheduled runs do not use Antigravity's figures (yardd's automations read none) [0.04ms]
+
+src/board/mermaidGraph.test.ts:
+(pass) shared Mermaid conversion preserves nested states and their transitions [4.93ms]
+(pass) flowchart arrows keep labels and dashed strokes [4.00ms]
+
+src/board/layout.test.ts:
+(pass) architecture board layout > lays out the C1 architecture without pinned coordinates [10.35ms]
+(pass) architecture board layout > reordering the input leaves geometry and paths identical [2.11ms]
+(pass) architecture board layout > keeps user positions and flows new nodes around the existing drawing [5.78ms]
+(pass) architecture board layout > routes around pinned obstacles and keeps return and self edges [0.86ms]
+(pass) architecture board layout > handles cycles, empty boards and isolated nodes [0.34ms]
+
+src/board/excalidraw.test.ts:
+(pass) exports pins, edge direction and strokes as editable scene elements [1.11ms]
+
+ 668 pass
+ 0 fail
+ 6510 expect() calls
+Ran 668 tests across 56 files. [579.00ms]
