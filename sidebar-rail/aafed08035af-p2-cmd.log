@@ -1,0 +1,40 @@
+$ verify/yv map run navigation --recipe collapsed-rail-keeps-places-and-people --iso rail
+# exit 1 after 15153 ms at 1e50363024feec27595858258f2eb4c75c8a3817
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-12-19T22:04:58.534Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "collapsed-rail-keeps-places-and-people",
+          "status": "fail",
+          "ms": 14191,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"expect\":{\"css\":\".sidebar-rail [aria-label=\\\"New session\\\"]\"},\"visible\":true}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/sidebar-rail/.verify/drives/2026-12-19T22-04-44-587Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "-44-587Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 13523,\n      \"steps\": 19,\n      \"failed\": {\n        \"step\": 2,\n        \"action\": {\n          \"expect\": {\n            \"css\": \".sidebar-rail [aria-label=\\\"New session\\\"]\"\n          },\n          \"visible\": true\n        },\n        \"reason\": \"for: Timeout 10000ms exceeded.\",\n        \"screenshot\": \"/home/giovani/.yard/wt/switchyard/sidebar-rail/.verify/drives/2026-12-19T22-04-44-587Z/fail-desktop-step2.png\",\n        \"aria\": \"- button \\\"Expand sessions sidebar\\\"\\n- main:\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-b985\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Collapse workspace\\\" [expanded]\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello 7:04 PM 7:04 PM\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n    - button \\\"New terminal\\\"\\n    - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 26%\\\": iso-host 0% · 26%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"expect\\\":{\\\"css\\\":\\\".sidebar-rail [aria-label=\\\\\\\"New session\\\\\\\"]\\\"},\\\"visible\\\":true}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/sidebar-rail/.verify/drives/2026-12-19T22-04-44-587Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "navigation/collapsed-rail-keeps-places-and-people",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

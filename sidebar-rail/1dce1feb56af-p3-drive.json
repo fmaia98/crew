@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "session:s1a2905849916",
+  "build": {
+    "sha": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+    "short": "2dfbcc8",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:07:14.169Z"
+  },
+  "dir": ".verify/evidence/sidebar-rail-head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6350,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-rail-head-desktop/rail-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-rail-head-desktop/rail-mac-overlay-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { document.documentElement.classList.add(\"mac-overlay\"); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

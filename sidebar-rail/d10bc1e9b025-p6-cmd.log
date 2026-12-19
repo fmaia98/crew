@@ -1,0 +1,101 @@
+$ verify/yv map run navigation --iso rail
+# exit 0 after 195750 ms at 2dfbcc87e66043c18d1c08098e2108d589ba3f5d
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-12-19T22:10:42.837Z",
+      "counts": {
+        "pass": 16
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "compact-conversation-menu",
+          "status": "pass",
+          "ms": 10084
+        },
+        {
+          "label": "command-k-navigation",
+          "status": "pass",
+          "ms": 13024
+        },
+        {
+          "label": "command-k-prioritizes-attention",
+          "status": "pass",
+          "ms": 6571
+        },
+        {
+          "label": "unread-button-scrolls-to-first-offscreen-reply",
+          "status": "pass",
+          "ms": 11281
+        },
+        {
+          "label": "command-k-finds-agents",
+          "status": "pass",
+          "ms": 5785
+        },
+        {
+          "label": "command-k-rows-name-repo-and-branch",
+          "status": "pass",
+          "ms": 6392
+        },
+        {
+          "label": "recent-list-skips-automation-runs",
+          "status": "pass",
+          "ms": 11225
+        },
+        {
+          "label": "selection-survives-a-re-sort",
+          "status": "pass",
+          "ms": 33110
+        },
+        {
+          "label": "the-palette-row-is-the-drawer-s",
+          "status": "pass",
+          "ms": 8250
+        },
+        {
+          "label": "back-and-forward-live-in-the-page-bar",
+          "status": "pass",
+          "ms": 8687
+        },
+        {
+          "label": "collapsed-rail-keeps-places-and-people",
+          "status": "pass",
+          "ms": 5846
+        },
+        {
+          "label": "palette-keyboard-hints-only-with-a-keyboard",
+          "status": "pass",
+          "ms": 8170
+        },
+        {
+          "label": "native-app-menu",
+          "status": "pass",
+          "ms": 9802
+        },
+        {
+          "label": "history-and-sent-file",
+          "status": "pass",
+          "ms": 20047
+        },
+        {
+          "label": "bracket-keys-walk-history",
+          "status": "pass",
+          "ms": 21314
+        },
+        {
+          "label": "cross-harness-skills",
+          "status": "pass",
+          "ms": 15199
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

@@ -1,0 +1,167 @@
+{
+  "v": 1,
+  "claim": "Collapsing the sidebar leaves an empty strip with only the expand button (an 82 px blank column in the Mac app): no way to reach a mate, a session or a page, and no mark when something waits",
+  "repo": "/home/giovani/.yard/wt/switchyard/sidebar-rail",
+  "base": "d1f92ce5dfa0dab13e45a3ea4cf6e9b60b6928cd",
+  "head": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-19T22:02:22.980Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "1e50363024feec27595858258f2eb4c75c8a3817",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "236b14464b36cf076856ccfef42de8bfb4d00bbb77d45e0a8b12cee4b8f04cb0"
+        },
+        {
+          "path": "p1-base-rail-desktop.png",
+          "sha256": "8366650a77c1ee0ce3f87c0ab48c5672801a8bd960e02c844e3a7347d785ecb3"
+        }
+      ],
+      "addedAt": "2026-12-19T22:04:43.339Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "1e50363024feec27595858258f2eb4c75c8a3817",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "aafed08035afb2c3b3366bd91cc3b685ce9d3844ad8c7ebf2751eda5f9ca8eca"
+        }
+      ],
+      "addedAt": "2026-12-19T22:04:43.386Z",
+      "cmd": "verify/yv map run navigation --recipe collapsed-rail-keeps-places-and-people --iso rail",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "1dce1feb56af7c9ec9c28fd57969d706e83c3f30934b777a7b1a90b57d2d8ab9"
+        },
+        {
+          "path": "p3-rail-desktop.png",
+          "sha256": "a714699e1a7dc0a5ae772100699436ac9200154809310d3c9e5cc5c3a9f6715a"
+        },
+        {
+          "path": "p3-rail-mac-overlay-desktop.png",
+          "sha256": "3b76e0f775c871a360981fd7f48f4fda129d692697861f380d371ea1396de04f"
+        }
+      ],
+      "addedAt": "2026-12-19T22:07:22.338Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "1c5ae0df99341472914fc16908fa40a8b8f7a56e2696d758bf086921eaafabcb"
+        },
+        {
+          "path": "p4-drawer-unchanged-mobile.png",
+          "sha256": "ed3a7092db40a8539b70cfedb2c94aefb79c0a5368faedfbd19243f1a55f0625"
+        }
+      ],
+      "addedAt": "2026-12-19T22:07:26.331Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "ec517123ff7a6652c4a9c39e2cb0423e89fa76b5943eaa23c1d3436691ba41c6"
+        }
+      ],
+      "addedAt": "2026-12-19T22:07:26.376Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "d10bc1e9b025f33cfe315147fcad1744cd7667faf80fe6127cd113c4ce2c22ca"
+        }
+      ],
+      "addedAt": "2026-12-19T22:07:27.094Z",
+      "cmd": "verify/yv map run navigation --iso rail",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "17e2012555ddd808cdcbc06356da95eba5816384b08c4ecdcd204888c7e90ca9"
+        }
+      ],
+      "addedAt": "2026-12-19T22:10:42.891Z",
+      "cmd": "verify/yv design-check --base d1f92ce5dfa0",
+      "exit": 0
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a2905849916",
+  "build": {
+    "sha": "2dfbcc87e66043c18d1c08098e2108d589ba3f5d",
+    "short": "2dfbcc8",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:07:14.169Z"
+  },
+  "dir": ".verify/evidence/sidebar-rail-head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3435,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/sidebar-rail-head-mobile/drawer-unchanged-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
