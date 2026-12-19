@@ -12,7 +12,7 @@ import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
-import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
+import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, activePlaces, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { matePaint } from "./faces";
 import { SlackIcons } from "./SlackIcon";
 import { mateOfDm, slackPlaceRoute } from "./slackInbox";
@@ -52,7 +52,7 @@ import { attachedImage, sessionImages } from "./sessionImages";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
 import { TodoProgress } from "./TodoArtifact";
 import { artifactKinds } from "./artifactKinds";
-import type { ArtifactRef } from "./protocol";
+import type { ArtifactRef, SlackPlace } from "./protocol";
 import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
 import { HandbackCard, pickedLabel } from "./DesignHandback";
 import { WidgetFrame } from "./WidgetFrame";
@@ -73,6 +73,7 @@ export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
 import { useOffscreenUnread } from "./offscreenUnread";
 import { historyShortcut, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
+import { mateThreads, placeKind, placeLabel, placeRoute } from "./mateThreads";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -759,7 +760,8 @@ function agentRowInfo(state: State, agent: Agent, seen: ReturnType<typeof useSee
   return { host, online, chat, asks, unread, mark, where, detail };
 }
 
-function AgentRow({ state, actions, agent, active, seen, menu }: {
+function AgentRow({ state, actions, agent, active, seen, menu, route }: {
+  route: Route;
   state: State;
   actions: Actions;
   agent: Agent;
@@ -768,6 +770,8 @@ function AgentRow({ state, actions, agent, active, seen, menu }: {
   menu(read?: SidebarReadAction): ReactNode;
 }) {
   const { online, chat, asks, unread, mark, where, detail } = agentRowInfo(state, agent, seen);
+  const threads = mateThreads(activePlaces(state, agent), agent.id);
+  const here = (place: SlackPlace) => route.page === "session" && route.id === place.sessionId;
   const marked = unread || mark === "answered";
   return (
     <div className="session-item agent-item">
@@ -796,6 +800,27 @@ function AgentRow({ state, actions, agent, active, seen, menu }: {
         marked,
         toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
       } : undefined)}
+      {threads.length > 0 && (
+        <div className="agent-threads" aria-label={`${agent.name}'s Slack threads`}>
+          {threads.map((place) => {
+            const to = placeRoute(place);
+            if (!to) return null;
+            const kind = placeKind(place);
+            return (
+              <button
+                key={place.sessionId}
+                className={`btn-quiet agent-thread ${here(place) ? "active" : ""}`}
+                aria-current={here(place) ? "page" : undefined}
+                title={placeLabel(place)}
+                onClick={() => actions.go(to)}
+              >
+                <span className="agent-thread-name">{placeLabel(place)}</span>
+                {kind && <span className="agent-thread-kind">{kind}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -1543,6 +1568,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const agentRow = (a: Agent) => (
     <AgentRow
       key={agentKey(a)}
+      route={route}
       state={state}
       actions={actions}
       agent={a}

@@ -144,6 +144,13 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 }
 .sidebar[hidden], .pane[hidden] { display: none; }
 .sidebar-heading { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0 8px; }
+/* A mate's Slack threads, nested under its row (the desktop design). */
+.agent-threads { display: grid; gap: 1px; margin: 0 8px 4px 30px; }
+.btn-quiet.agent-thread { height: auto; margin: 0; display: flex; align-items: baseline; gap: 6px; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; text-align: left; }
+.agent-thread:hover { background: var(--fill-strong); color: var(--ink); }
+.agent-thread.active { background: var(--fill-strong); color: var(--ink); }
+.agent-thread-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.agent-thread-kind { flex: none; font-size: 11px; opacity: 0.75; }
 .sidebar-collapse { flex: none; }
 .sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
 /* The overlay puts the native window controls over this space. The collapsed

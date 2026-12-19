@@ -79,6 +79,34 @@ rm -rf "$D"
 
 ## Recipes
 
+### mate-thread-in-sidebar
+Viewports: both
+A mate’s app can see a thread without a connected personal inbox. Only
+the currently open session is selected, and its origin is visible.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-from its own app"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
+    {expect:"css:.agent-thread",text:"#general · thread · TEST-from its own app"},
+    {expect:"css:.agent-thread.active",count:0},
+    {eval:"document.documentElement.scrollWidth <= document.documentElement.clientWidth",equals:true},
+    {shot:"nested"},
+    {click:"css:.agent-thread"},
+    {expect:"css:.origin-badge.origin-slack",text:"From TEST-Owner on Slack · #general"},
+    {expect:"css:.thread",text:"TEST-from its own app"},
+    {shot:"opened"}] + $drawer + [{expect:"css:.agent-thread.active[aria-current=page]",count:1}]')
+  yv drive new --viewport "$vp" --steps "$steps"
+done
+```
+
 ### personal-threads-stay-out-of-the-app
 Viewports: both
 With personal Slack connected and its inbox populated, the sidebar shows
