@@ -1,0 +1,189 @@
+{
+  "v": 1,
+  "claim": "Voice (dictation and voice mode) never sent anything on WebKit hosts: Safari, iOS Safari and the Mac app's web view keep an AudioContext suspended unless it is made or resumed inside the click's gesture, and getUserMedia resolves after that gesture is gone, so the context made after the await read silence forever. The recorder now makes the context in the click, resumes it once the microphone is open, and wakes it on the next touch.",
+  "repo": "/home/giovani/.yard/wt/crew/voice",
+  "base": "d1f92ce5dfa0dab13e45a3ea4cf6e9b60b6928cd",
+  "head": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/serverRecognition.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/voice.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-19T20:44:43.126Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "acd7e1307350fa9f91e2c3a660a8b27d23177bfc",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "fa641f6d1605eb664bcd7cf4a2f11cb10fae450cc3a5ca3992b36159a9ac914f"
+        },
+        {
+          "path": "p1-fail-desktop-step6.png",
+          "sha256": "b973e5b4c3b3763ee3eb3804c5e21794718d554dcb3fbc557963b37f33d2c66f"
+        }
+      ],
+      "addedAt": "2026-12-19T20:46:46.129Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "acd7e1307350fa9f91e2c3a660a8b27d23177bfc",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "c77fa6d78f4598f87244b7a675f4d7da89734c866ab5b272371d1ba8b883d4a7"
+        }
+      ],
+      "addedAt": "2026-12-19T20:46:46.180Z",
+      "cmd": "bash .verify/webkit-recipe.sh",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "f03bd5cf18a8d31afc5225d84ee1a3ef17f854b682e3bb0d9e9ff9aca136fb4b"
+        },
+        {
+          "path": "p3-dictated-by-the-host-webkit-desktop.png",
+          "sha256": "394031b7e64615dcbd05aa4cde43cb68b969bcd32b94ff272df4153a7375b273"
+        }
+      ],
+      "addedAt": "2026-12-19T20:47:15.632Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "6b66ad414de0a4aa33cc836924b95ec7cab9a187554dcf0035b48eafd5495fd3"
+        },
+        {
+          "path": "p4-dictated-by-the-host-webkit-mobile.png",
+          "sha256": "ecc817fd39f946ece1d6d2738a9327de71de876464d0ce2aeca2dd423d020606"
+        }
+      ],
+      "addedAt": "2026-12-19T20:47:15.700Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "9dd7731a7e3e220f17bd19dcb899e1ae6e20bfec6d620eeee8191e6802c98822"
+        }
+      ],
+      "addedAt": "2026-12-19T20:47:22.016Z",
+      "cmd": "bash .verify/webkit-recipe.sh",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "53db81a92863d0db94edb26cd02b2bdd8cf137a92b5d781de9db6222c1868265"
+        }
+      ],
+      "addedAt": "2026-12-19T20:47:57.496Z",
+      "cmd": "(cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "4bd298b7f2bc9492318d553439dfa347e40ed5d8849aff543f9dbf35a0b9c161"
+        }
+      ],
+      "addedAt": "2026-12-19T20:47:58.110Z",
+      "cmd": "verify/yv design-check --base d1f92ce5dfa0",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-voice.json",
+          "sha256": "1870296205164eba2d9f87baad40c6f48a13bd54e466d4f7d894a1b508656751"
+        }
+      ],
+      "addedAt": "2026-12-19T20:47:58.205Z",
+      "cmd": "verify/yv map run voice",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "voice/dictation",
+        "voice/dictation-new-session",
+        "voice/voice-mode-from-new-session",
+        "voice/voice-mode-hands-free",
+        "voice/voice-mode-webkit-results",
+        "voice/voice-stop-word",
+        "voice/voice-with-quote",
+        "voice/voice-unavailable",
+        "voice/voice-unavailable-in-the-app",
+        "voice/voice-mic-blocked"
+      ]
+    }
+  ]
+}
