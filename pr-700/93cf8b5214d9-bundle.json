@@ -1,0 +1,304 @@
+{
+  "v": 1,
+  "claim": "Opening a long phone chat fetched every event and returning to the app always restarted the socket, dropping alerts. Load eight recent turns first, probe healthy connections, catch up on reconnect, show activity details, animate mates, keep Automations in the tab bar and open bot threads without personal Slack.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-ship-700",
+  "base": "9a86df588a3e367ccc6594327f6e304417876a61",
+  "head": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/mobile_history.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Thread.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Transport.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Demo/demo.json"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/SwitchyardApp.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MateFace.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/Crew/UI/MateSlackView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MatesHomeView.swift"
+    },
+    {
+      "status": "D",
+      "path": "mobile/Crew/UI/NewSlackMessageView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SettingsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/MatesTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/YardTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/README.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-19T23:24:03.301Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b012e89fca18f88f16a0b97b737232b50cdf7db8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-light-agent-chat.png",
+          "sha256": "5897231ebadb3eda831a6dc47b611ae23ac77501235a9e251d9546cc54a4b627"
+        }
+      ],
+      "addedAt": "2026-12-19T23:24:03.369Z",
+      "text": "iOS simulator output at main run 48566967709. The mobile tree matches the base."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b012e89fca18f88f16a0b97b737232b50cdf7db8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-light-automations.png",
+          "sha256": "6c6dcda1f029b4b264a94ec9b98ab8c1299734f339235d6bcf00ebe3f32960c9"
+        }
+      ],
+      "addedAt": "2026-12-19T23:24:03.422Z",
+      "text": "iOS simulator output at main run 48566967709. The mobile tree matches the base."
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b012e89fca18f88f16a0b97b737232b50cdf7db8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-light-session-running.png",
+          "sha256": "f59bacd7c4eb27f038f7f34440727b6beaadcb07111e8573747776cf021986d8"
+        }
+      ],
+      "addedAt": "2026-12-19T23:24:03.482Z",
+      "text": "iOS simulator output at main run 48566967709. The mobile tree matches the base."
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "c48bb6edfb5fd586321eda16d8bf25516121def0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "8e7ba3ba5d128f58e68413781b4eacf374452e36600f949b3b43a26c0fd6ef78"
+        }
+      ],
+      "addedAt": "2026-12-19T23:24:03.574Z",
+      "cmd": "cargo test -p yardd --test mobile_history",
+      "exit": 101
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "992e3343d91130b1e3f13d40df628348a73d2434bbe2fee39ee97dbd3b54c6d8"
+        }
+      ],
+      "addedAt": "2026-12-19T23:28:57.729Z",
+      "cmd": "cargo test -p yardd --test mobile_history",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-history-result",
+          "sha256": "bfe7fbc2ef0b27523f3104f76ed7f456b76b3d6a67d20ce83a415e0417965cad"
+        }
+      ],
+      "addedAt": "2026-12-19T23:29:29.105Z",
+      "text": "The scripted host served eleven turns. The phone request returned exactly the last eight and a follow-up request retrieved every event in the same order as the full history."
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-light-agent-chat.png",
+          "sha256": "445ad385fca71d7c2d5e7157e92a6d2019c70a215d90403146ce04e9aa16d6dc"
+        }
+      ],
+      "addedAt": "2026-12-19T23:57:54.913Z",
+      "text": "Native simulator output for the exact PR commit in GitHub Actions run 50553854262"
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-light-automations.png",
+          "sha256": "3bf1b5a72de7b77b64da89d8a20d3be7a39c96d0242bc71a62d87fa7e43c906a"
+        }
+      ],
+      "addedAt": "2026-12-19T23:57:54.957Z",
+      "text": "Native simulator output for the exact PR commit in GitHub Actions run 50553854262"
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-light-session-running.png",
+          "sha256": "bb2de96259c363385466e160da1e2ef5259dac525526f2944ac4e293bf512f50"
+        }
+      ],
+      "addedAt": "2026-12-19T23:57:55.002Z",
+      "text": "Native simulator output for the exact PR commit in GitHub Actions run 50553854262"
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-light-approval.png",
+          "sha256": "b2500d8896bffec8668aa9d59ee301fe1b3ada2e71acb545f095de7f415a7eab"
+        }
+      ],
+      "addedAt": "2026-12-19T23:57:55.045Z",
+      "text": "Native simulator output for the exact PR commit in GitHub Actions run 50553854262"
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p11-dark-automations.png",
+          "sha256": "1cd4099aacda15f5942aa100592f3821437c3ee5762abdc6cfc596e681ea795a"
+        }
+      ],
+      "addedAt": "2026-12-19T23:57:55.089Z",
+      "text": "Native simulator output for the exact PR commit in GitHub Actions run 50553854262"
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "test",
+      "at": "6c2c9c67a7a9ca20b53038fd472076cd5dc106c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p12-cmd.log",
+          "sha256": "f00128d20d563eda2b55564220f7314789087589c589fd87a7edd077bda6aedc"
+        }
+      ],
+      "addedAt": "2026-12-19T23:57:55.137Z",
+      "cmd": "set -o pipefail; gh run view 50553854262 --json headSha,conclusion,jobs,url | jq -e --arg sha \"6c2c9c67a7a9ca20b53038fd472076cd5dc106c0\" '. as $r | {url,headSha,conclusion},($r.headSha==$sha and $r.conclusion==\"success\" and any($r.jobs[].steps[]; .name==\"Build and test on iPhone simulator\" and .conclusion==\"success\"))'",
+      "exit": 0
+    }
+  ]
+}

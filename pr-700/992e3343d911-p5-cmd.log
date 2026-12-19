@@ -1,0 +1,13 @@
+$ cargo test -p yardd --test mobile_history
+# exit 0 after 19841 ms at 6c2c9c67a7a9ca20b53038fd472076cd5dc106c0
+
+
+running 1 test
+test mobile_history_keeps_absolute_offsets ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+
+   Compiling yardd v0.35.2 (/home/giovani/.yard/wt/switchyard/fix-ship-700/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 19.54s
+     Running tests/mobile_history.rs (target/debug/build/yardd/4c7754a51e730d1b/out/mobile_history-4c7754a51e730d1b)
