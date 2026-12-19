@@ -27,6 +27,7 @@ import {
   type VoiceMode,
 } from "./voice";
 import { canRecord, ServerRecognition, type Transcribe } from "./serverRecognition";
+import { loadReading, readingFor } from "./readingVoice";
 
 const recognitionClass = (): (new () => any) | undefined => (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const synthesis = (): SpeechSynthesis | undefined => (window as any).speechSynthesis;
@@ -264,8 +265,17 @@ export function useVoice(opts: VoiceOptions) {
       setTimeout(done, 0);
       return;
     }
+    // The voice and language chosen in Settings, Voice (readingVoice.ts).
+    let reading: { voice?: SpeechSynthesisVoice; lang?: string } = {};
+    try {
+      reading = readingFor(synth.getVoices?.() ?? [], loadReading());
+    } catch {
+      // No voices to choose from: the browser's default reads.
+    }
     utterances.current = chunks.map((chunk, i) => {
       const u: SpeechSynthesisUtterance = new Utterance(chunk);
+      if (reading.voice) u.voice = reading.voice;
+      if (reading.lang) u.lang = reading.lang;
       if (i === chunks.length - 1) u.onend = done;
       // A cancel reports "interrupted"/"canceled": that is ours, not an end.
       u.onerror = (e: any) => {

@@ -668,8 +668,18 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 let _ = out.send(reply.to_string());
             });
         }
-        "voice.status" => {
+        // Settings, Voice: the spoken language, the model, and fetching one.
+        // Each answers with the host's voice status (and the error, if any).
+        "voice.status" | "voice.configure" | "voice.model.get" => {
+            let done = match msg["op"].as_str() {
+                Some("voice.configure") => crate::voice::configure(msg),
+                Some("voice.model.get") => crate::voice::download(msg),
+                _ => Ok(()),
+            };
             let mut reply = json!({ "op": "voice.status", "voice": crate::voice::status() });
+            if let Err(e) = done {
+                reply["error"] = json!(format!("{e:#}"));
+            }
             reply["ref"] = msg["ref"].clone();
             let _ = direct.send(reply.to_string());
         }

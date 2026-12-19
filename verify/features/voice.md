@@ -30,6 +30,21 @@ app's window and in every browser that records. Without such a host the
 browser's own recognition (`SpeechRecognition`) is used, as before; the Mac
 app's window has none and says so.
 
+**Settings, Voice.** Per host (the host picker opens on the first one that can
+transcribe): the **Spoken language** (Detect automatically, English,
+Português, Español, …; whisper is told it, English by default) and the
+**speech-to-text model**: the whisper.cpp catalogue (Tiny to Large v3 Turbo,
+all free and local, with size and a speed hint) and whatever else is in the
+models folder. Installed models have Use, the one in use says so, the others
+have Download, which fetches it from whisper.cpp's Hugging Face repository
+into the host's models folder with a progress bar and makes it the model in
+use. English-only (`.en`) models are hidden unless the language is English.
+Both choices live in the host's `voice.json` (`YARD_VOICE_LANGUAGE` and
+`YARD_WHISPER_MODEL` still win, and the page says so). The **Reading voice**
+lists the browser's voices for that language, on-device ones first; it and
+the language are kept per browser (`localStorage` `yard.voice.reading`) and
+voice mode reads answers with them.
+
 Headless Chromium has no microphone and no voices, so the browser-recognition
 recipes below run on an iso without whisper and replace
 `SpeechRecognition`/`webkitSpeechRecognition` with a recorder whose results
@@ -172,13 +187,53 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"eval":"(()=>{clas
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{class B{start(){setTimeout(()=>{this.onerror&&this.onerror({error:\"not-allowed\"});this.onend&&this.onend()},20)}stop(){}abort(){}};window.SpeechRecognition=B;window.webkitSpeechRecognition=B;return 1})()"},{"click":"role:button:Dictate"},{"expect":"css:.voice-error","text":"microphone is blocked"},{"expect":"role:button:Dictate"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-error","text":"microphone is blocked"},{"expect":{"css":".voice-bar"},"count":0},{"eval":"document.querySelector(\".voice-btn\").getAttribute(\"aria-pressed\")","equals":"false"},{"shot":"blocked"}]'
 ```
 
+### voice-settings
+Viewports: desktop and mobile. Its own iso, `voice-settings`, whose models
+folder holds a fake Base and Base (English) next to a stub `whisper-cli`, and
+whose catalogue is served by a local server holding a fake Tiny. Desktop:
+Portuguese hides Base (English) and is saved on the host; Download Tiny shows
+it fetched and in use; the Reading voice lists only the Portuguese voices
+(Luciana first: on-device) and keeps Luciana in this browser. Mobile, after a
+reload: still Portuguese and Tiny; English brings Base (English) back.
+
+```sh
+W=$(mktemp -d); mkdir -p "$W/models" "$W/served"
+printf '#!/bin/sh\n' > "$W/whisper-cli"; chmod +x "$W/whisper-cli"
+head -c 2000 /dev/zero > "$W/models/ggml-base-q5_1.bin"
+head -c 2000 /dev/zero > "$W/models/ggml-base.en-q5_1.bin"
+head -c 400000 /dev/urandom > "$W/served/ggml-tiny-q5_1.bin"
+P=$(python3 -I -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
+python3 -I -m http.server "$P" --bind 127.0.0.1 --directory "$W/served" >/dev/null 2>&1 &
+SERVER=$!
+trap 'kill $SERVER; yv iso down --name voice-settings >/dev/null; rm -rf "$W"' EXIT
+yv iso up --name voice-settings --env "YARD_WHISPER_DIR=$W,YARD_WHISPER_MODELS_URL=http://127.0.0.1:$P"
+yv iso seed --name voice-settings
+VOICES='(()=>{const v=(name,lang,local)=>({voiceURI:"uri:"+name,name,lang,localService:local});const list=[v("Samantha","en-US",true),v("Google português do Brasil","pt-BR",false),v("Luciana","pt-BR",true),v("Monica","es-ES",true)];Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash="#/settings";return 1})()'
+yv drive new --iso voice-settings --viewport desktop --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$VOICES" | jq -Rs .)"'},{"expect":"role:heading:Voice"},{"expect":{"css":".voice-model.active","hasText":"Base"}},{"expect":{"css":".voice-model","hasText":"Base (English)"}},{"click":"role:button:Spoken language"},{"click":"role:menuitemradio:Português"},{"expect":{"css":".voice-model","hasText":"Base (English)"},"count":0},{"expect":"text:English-only models are hidden"},{"click":"role:button:Download Tiny"},{"expect":{"css":".voice-model.active","hasText":"Tiny"},"timeout":15000},{"expect":{"css":".voice-model.active","hasText":"In use"}},{"click":"role:button:Reading voice"},{"expect":{"css":"[role=menuitemradio]","hasText":"Samantha"},"count":0},{"eval":"[...document.querySelectorAll(\"[role=menuitemradio]\")].map(e=>e.textContent).join(\"|\")","equals":"Browser default|Luciana (pt-BR)|Google português do Brasil (pt-BR) · online"},{"click":"role:menuitemradio:Luciana (pt-BR)"},{"eval":"localStorage.getItem(\"yard.voice.reading\")","equals":"{\"lang\":\"pt\",\"voice\":\"uri:Luciana\"}"},{"shot":"voice-settings"}]'
+yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status","voice":{"available":true,"language":"pt","model":"ggml-tiny-q5_1.bin"}}' --timeout 5000
+cmp "$W/served/ggml-tiny-q5_1.bin" "$W/models/ggml-tiny-q5_1.bin"
+yv drive new --iso voice-settings --viewport mobile --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$VOICES" | jq -Rs .)"'},{"expect":"role:heading:Voice"},{"expect":{"css":".voice-model.active","hasText":"Tiny"}},{"expect":{"css":".voice-model","hasText":"Base (English)"},"count":0},{"eval":"(()=>{const r=document.querySelector(\".voice-settings\").getBoundingClientRect();return r.right<=document.documentElement.clientWidth&&document.documentElement.scrollWidth<=document.documentElement.clientWidth})()","equals":true},{"eval":"document.querySelector(\".voice-settings\").scrollIntoView()"},{"shot":"voice-settings-pt"},{"click":"role:button:Spoken language"},{"click":"role:menuitemradio:English"},{"expect":{"css":".voice-model","hasText":"Base (English)"}},{"expect":{"css":".voice-model.active","hasText":"Tiny"}},{"shot":"voice-settings-en"}]'
+yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status","voice":{"language":"en","model":"ggml-tiny-q5_1.bin"}}' --timeout 5000
+```
+
+### voice-mode-reads-with-the-chosen-voice
+The reading voice and language chosen in Settings, Voice are what voice mode
+reads with: with Luciana kept in this browser, "Voice mode on." and the
+answer are spoken by Luciana in pt-BR; with only Portuguese kept (no voice),
+the browser's default reads in `pt`.
+
+```sh
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --viewport $vp --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.voice.reading\",JSON.stringify({lang:\"pt\",voice:\"uri:Luciana\"}));const luciana={voiceURI:\"uri:Luciana\",name:\"Luciana\",lang:\"pt-BR\",localService:true};window.__recs=[];window.__said=[];class R{constructor(){this.results=[];this.running=false;window.__recs.push(this)}start(){this.running=true;window.__live=this}stop(){this.running=false;setTimeout(()=>this.onend&&this.onend(),10)}abort(){this.running=false;setTimeout(()=>this.onend&&this.onend(),0)}}window.__say=(t,f)=>{const r=window.__live;if(!r||!r.running)return \"not listening\";const x=[{transcript:t}];x.isFinal=!!f;r.results.push(x);r.onresult&&r.onresult({results:r.results});return \"ok\"};window.SpeechRecognition=R;window.webkitSpeechRecognition=R;window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{getVoices:()=>[luciana],speak(u){window.__said.push(u.text+\"@\"+(u.voice?u.voice.name:\"default\")+\"/\"+u.lang);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()"},{"expect":"label:Message"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"eval":"window.__said[0]","equals":"Voice mode on.@Luciana/pt-BR"},{"eval":"window.__say(\"TEST-voz '$vp'\",true)","equals":"ok"},{"expect":"css:.thread","text":"Echo: TEST-voz '$vp'","timeout":15000},{"wait":1000},{"eval":"window.__said[window.__said.length-1]","equals":"Echo: TEST-voz '$vp'@Luciana/pt-BR"},{"click":"role:button:Turn off"},{"eval":"(localStorage.setItem(\"yard.voice.reading\",JSON.stringify({lang:\"pt\"})),window.__said=[],1)"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"eval":"window.__said[0]","equals":"Voice mode on.@default/pt"},{"click":"role:button:Turn off"},{"eval":"(localStorage.removeItem(\"yard.voice.reading\"),1)"}]'
+done
+```
+
 ## Gotchas
 - The stubs stand in for the browser's speech engines: real recognition,
   real voices, the permission prompts and echo cancellation through real
   speakers are not exercised here (see docs/ARCHITECTURE.md, Voice).
 - The desktop app (WKWebView) cannot run here; its microphone and speech
   permissions are only checked on a Mac.
-
 
 ### dictation-by-the-host
 The real recording path, against an iso with whisper (`yv iso up --env

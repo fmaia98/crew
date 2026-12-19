@@ -12,10 +12,11 @@ import {
 } from "./sessionDefaults";
 import { pickerEngines } from "./engines";
 // Settings: what this browser keeps for itself (notifications, which hosts
-// the sidebar lists). Nothing here goes to yardd.
+// the sidebar lists), and Voice, whose language and model each host keeps.
 import { useNotifySetting } from "./notify";
 import { setHostShown, useHiddenHosts } from "./sidebarHosts";
 import { useBugReporterSetting } from "./bugReporter";
+import { VoiceSettings } from "./VoiceSettings";
 import { hostName, modelsOn, type Actions, type State } from "./store";
 import {
   Cloud,
@@ -267,6 +268,7 @@ export function SettingsPage({
             </div>
           </section>
           <div className="muted small">Kept in this browser.</div>
+          <VoiceSettings state={state} actions={actions} />
         </div>
       </div>
     </div>

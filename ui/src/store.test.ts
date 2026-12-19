@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEvent, SessionMeta } from "./protocol";
-import { cleanGroupName, go, historyLoaded, hostErrorText, hostName, initial, mcpAuthKey, mcpKey, parseHash, reduce, routeHash, sidebarLayout, type State } from "./store";
+import { voiceHostOrder, cleanGroupName, go, historyLoaded, hostErrorText, hostName, initial, mcpAuthKey, mcpKey, parseHash, reduce, routeHash, sidebarLayout, type State } from "./store";
 
 const server = (state: State, msg: any) => reduce(state, { t: "server", msg });
 const event = (sessionId: string, seq: number, ev: AgentEvent) => ({ op: "event", sessionId, seq, event: ev });
@@ -414,3 +414,14 @@ describe("connectors", () => {
   });
 });
 
+
+test("voice checks and transcription try the session host first, skip offline hosts and never repeat a host", () => {
+  const state = server({ ...initial, connected: true }, { op: "hosts", hosts: [
+    { id: "h1", name: "box", kind: "direct", status: "connected" },
+    { id: "h2", name: "other", kind: "direct", status: "connected" },
+  ] });
+  expect(voiceHostOrder(state, "h2")).toEqual(["h2", "local", "h1"]);
+  expect(voiceHostOrder(state, "local")).toEqual(["local", "h1", "h2"]);
+  expect(voiceHostOrder({ ...state, linkDown: { h2: true } }, "h2")).toEqual(["local", "h1"]);
+  expect(voiceHostOrder({ ...state, connected: false }, "h1")).toEqual([]);
+});

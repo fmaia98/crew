@@ -46,7 +46,10 @@ import {
   type DesignBrief,
 } from "./protocol";
 import { applyMessage, mateOfSlackRoute, mergePage, pageKey } from "./slackInbox";
-import type { Artifact, ArtifactPatch, ArtifactRef } from "./protocol";
+import type { Artifact, ArtifactPatch, ArtifactRef, VoiceStatus } from "./protocol";
+
+/** What Settings, Voice changes on a host (`Actions.voiceSettings`). */
+export type VoiceChange = { language: string } | { model: string } | { download: string };
 import type { WidgetRecord } from "./widget";
 import { createNotifier } from "./notify";
 import { inMobileApp, type MobileStatus } from "./mobile";
@@ -511,6 +514,12 @@ export const hostOnline = (state: State, host: string): boolean =>
     ? state.connected
     : state.connected && !state.linkDown[host] && state.hosts.some((h) => h.id === host && h.status === "connected");
 
+/** Probe and transcribe on the same hosts in the same order. A session can
+ * still be visible after its host disconnects. */
+export function voiceHostOrder(state: State, own: string): string[] {
+  return [...new Set([own, "local", ...state.hosts.map((h) => h.id)])].filter((id) => hostOnline(state, id));
+}
+
 function without<T>(rec: Record<string, T>, drop: (key: string) => boolean): Record<string, T> {
   return Object.fromEntries(Object.entries(rec).filter(([k]) => !drop(k)));
 }
@@ -870,6 +879,10 @@ export interface Actions {
   /** Whether `transcribe` can work for this target: its host, or another
    *  connected one, has speech-to-text (`voice.status`). */
   voiceReady(target: UploadTarget): Promise<boolean>;
+  /** Settings, Voice: a host's speech-to-text as `voice.status` has it,
+   *  after saving a spoken language or model, or starting a model's
+   *  download, when `change` says so. Rejects when the host does not answer. */
+  voiceSettings(host: string, change?: VoiceChange): Promise<VoiceStatus>;
   /** An object URL for an attachment of a session, for a thumbnail. */
   attachmentUrl(sessionId: string, attachment: Attachment): Promise<string>;
   /** Read a file a link in the session names, on the session's host. */
@@ -1188,22 +1201,31 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   const voiceReady = async (target: UploadTarget): Promise<boolean> => {
     const now = stateRef.current;
     const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
-    for (const host of [own, ...["local", ...now.hosts.map((h) => h.id)].filter((h) => h !== own && hostOnline(now, h))]) {
+    for (const host of voiceHostOrder(now, own)) {
       if (await hostVoice(host)) return true;
     }
     return false;
   };
 
+  const voiceSettings = async (host: string, change?: VoiceChange): Promise<VoiceStatus> => {
+    const where = host === "local" ? {} : { host };
+    const op = !change ? { op: "voice.status" }
+      : "download" in change ? { op: "voice.model.get", model: change.download }
+      : { op: "voice.configure", ...change };
+    const reply = await ask({ ...op, ...where }, 15_000);
+    if (!reply?.voice) throw new Error(reply?.error ?? "The host did not answer.");
+    // A model fetched or chosen may make a host able to transcribe.
+    if (change) voiceHosts.current.delete(host);
+    return reply as VoiceStatus;
+  };
+
   const transcribe = async (audio: Blob, target: UploadTarget): Promise<string> => {
     const data = await fileToBase64(audio);
     const now = stateRef.current;
-    const own = target.sessionId ? target : { host: target.host ?? "local" };
-    const ownHost = target.sessionId ? null : (target.host ?? "local");
-    // A host without whisper (the Mac's own yardd, often) hands the words to
-    // a connected host that has it.
-    const others = ["local", ...now.hosts.map((h) => h.id)].filter((h) => h !== ownHost && hostOnline(now, h)).map((h) => ({ host: h }));
+    const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
     let last = "Voice input is not available on this host.";
-    for (const where of [own, ...others]) {
+    for (const host of voiceHostOrder(now, own)) {
+      const where = host === own && target.sessionId ? target : { host };
       const reply = await ask({ op: "voice.transcribe", data, mime: audio.type, ...where }, 2 * 60_000);
       if (!reply.error) return String(reply.text ?? "");
       last = String(reply.error);
@@ -1372,6 +1394,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       upload,
       transcribe,
       voiceReady,
+      voiceSettings,
       attachmentUrl,
       readFile,
       setModel: (sessionId, model, effort) => {
