@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "4555339aa5018111db1ea8c2ea877e5e20f764b8",
+    "short": "4555339",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:32:53.378Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/voice-settings/.verify/evidence/voice-settings-head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4181,
+      "steps": 12,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/voice-settings/.verify/evidence/voice-settings-head-mobile/voice-settings-pt-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/voice-settings/.verify/evidence/voice-settings-head-mobile/voice-settings-en-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const v=(name,lang,local)=>({voiceURI:\"uri:\"+name,name,lang,localService:local});const list=[v(\"Samantha\",\"en-US\",true),v(\"Google português do Brasil\",\"pt-BR\",false),v(\"Luciana\",\"pt-BR\",true),v(\"Monica\",\"es-ES\",true)];Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash=\"#/settings\";return 1})()",
+          "value": 1
+        },
+        {
+          "step": 5,
+          "eval": "(()=>{const r=document.querySelector(\".voice-settings\").getBoundingClientRect();return r.right<=document.documentElement.clientWidth&&document.documentElement.scrollWidth<=document.documentElement.clientWidth})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
