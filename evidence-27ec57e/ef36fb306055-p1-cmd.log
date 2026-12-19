@@ -1,0 +1,33 @@
+$ verify/yv map run agents --recipe opencode-mate-bounds-history
+# exit 1 after 8100 ms at f89fa4c240d3e26c99657d5249cb77649b6af743
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:44:27.923Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "opencode-mate-bounds-history",
+          "status": "fail",
+          "ms": 439,
+          "tail": "{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"agent.save\",\n    \"agent\": {\n      \"name\": \"TEST-Keeper\",\n      \"engine\": \"opencode\",\n      \"model\": \"opencode/fake-free\",\n      \"memory\": \"TEST-remember\"\n    }\n  },\n  \"reply\": {\n    \"agent\": {\n      \"about\": \"\",\n      \"account\": \"default\",\n      \"chat\": null,\n      \"color\": \"blue\",\n      \"createdAt\": 1797720267030,\n      \"cwd\": \"\",\n      \"effort\": \"\",\n      \"engine\": \"opencode\",\n      \"face\": \"\",\n      \"handle\": \"TEST-Keeper\",\n      \"host\": \"local\",\n      \"id\": \"g1a2907a5916f\",\n      \"instructions\": \"\",\n      \"mcp\": [],\n      \"memory\": \"TEST-remember\",\n      \"model\": \"opencode/fake-free\",\n      \"name\": \"TEST-Keeper\",\n      \"permission\": \"ask\",\n      \"updatedAt\": 1797720267030\n    },\n    \"op\": \"agent.saved\"\n  },\n  \"saved\": {\n    \"keeper\": \"g1a2907a5916f\"\n  },\n  \"received\": 2,\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"agent.ask\",\n    \"agentId\": \"g1a2907a5916f\",\n    \"text\": \"TEST-limit [used=200000]\"\n  },\n  \"reply\": {\n    \"event\": {\n      \"at\": 1797720267218,\n      \"status\": \"completed\",\n      \"type\": \"turn_completed\"\n    },\n    \"op\": \"event\",\n    \"seq\": 6,\n    \"sessionId\": \"s1a2907a598710\"\n  },\n  \"saved\": {},\n  \"received\": 13,\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"agent.ask\",\n    \"agentId\": \"g1a2907a5916f\",\n    \"text\": \"TEST-after\"\n  },\n  \"reply\": {\n    \"event\": {\n      \"at\": 1797720267325,\n      \"status\": \"completed\",\n      \"type\": \"turn_completed\"\n    },\n    \"op\": \"event\",\n    \"seq\": 13,\n    \"sessionId\": \"s1a2907a598710\"\n  },\n  \"saved\": {},\n  \"received\": 10,\n  \"problems\": []\n}\nfalse\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/opencode-mate-bounds-history",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

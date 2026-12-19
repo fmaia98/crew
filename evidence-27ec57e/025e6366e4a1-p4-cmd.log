@@ -1,0 +1,13 @@
+$ cargo test -p yardd --test agents opencode_mate_refreshes
+# exit 0 after 4317 ms at 27ec57ef2a4f534f4be46f7bed9b88c63bfb7c0b
+
+
+running 1 test
+test opencode_mate_refreshes_a_large_context_between_turns ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.42s
+
+
+   Compiling yardd v0.35.2 (/home/giovani/.yard/wt/switchyard/fix-deepseek-history/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 3.85s
+     Running tests/agents.rs (target/debug/build/yardd/60dbb01cb0c5337e/out/agents-60dbb01cb0c5337e)

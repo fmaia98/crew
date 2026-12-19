@@ -1,0 +1,26 @@
+$ verify/yv map run agents --recipe opencode-mate-bounds-history
+# exit 0 after 10301 ms at 27ec57ef2a4f534f4be46f7bed9b88c63bfb7c0b
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:44:39.690Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "opencode-mate-bounds-history",
+          "status": "pass",
+          "ms": 431
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

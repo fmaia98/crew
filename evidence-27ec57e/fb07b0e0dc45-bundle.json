@@ -1,0 +1,101 @@
+{
+  "v": 1,
+  "claim": "OpenCode mates resend oversized histories on every ask. Refresh at 200k tokens with the same chat, notes and bounded recap.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-deepseek-history",
+  "base": "c905cf14e66feb8eeab616ec13fab377f3bab495",
+  "head": "27ec57ef2a4f534f4be46f7bed9b88c63bfb7c0b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/acp-agent.mjs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-19T22:44:19.769Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "f89fa4c240d3e26c99657d5249cb77649b6af743",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "ef36fb3060556596d05752f0179472121da6b444c01634bec23316dd250a20b6"
+        }
+      ],
+      "addedAt": "2026-12-19T22:44:19.826Z",
+      "cmd": "verify/yv map run agents --recipe opencode-mate-bounds-history",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "f89fa4c240d3e26c99657d5249cb77649b6af743",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "2eec0cb6a75f0b55226d6ec98e7cc69bfb8efe2d74dce9e83be300c3394eaf95"
+        }
+      ],
+      "addedAt": "2026-12-19T22:44:27.973Z",
+      "cmd": "cargo test -p yardd --test agents opencode_mate_refreshes",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "27ec57ef2a4f534f4be46f7bed9b88c63bfb7c0b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "d4dec98ec6429862008fa41e9cd8763a7fef7806ed0c2663ce9642ad07b7cf5a"
+        }
+      ],
+      "addedAt": "2026-12-19T22:44:29.392Z",
+      "cmd": "verify/yv map run agents --recipe opencode-mate-bounds-history",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "27ec57ef2a4f534f4be46f7bed9b88c63bfb7c0b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "025e6366e4a136469270f824939b8d2d9c26b279b8030469465005b9e83814e4"
+        }
+      ],
+      "addedAt": "2026-12-19T22:44:39.738Z",
+      "cmd": "cargo test -p yardd --test agents opencode_mate_refreshes",
+      "exit": 0
+    }
+  ]
+}
