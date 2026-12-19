@@ -14,6 +14,33 @@
 
 export type Transcribe = (audio: Blob) => Promise<string>;
 
+/** One AudioContext for the page. WebKit (Safari, iOS Safari, the Mac app's
+ *  web view) only runs a context that was made in a click's gesture; voice
+ *  mode listens again after the answer is read, outside any gesture, so it
+ *  reuses the context the click made rather than making a new suspended one. */
+let shared: AudioContext | null = null;
+
+function sharedContext(): AudioContext | null {
+  if (shared && shared.state !== "closed") return shared;
+  try {
+    const Ctx = (window as any).AudioContext ?? (window as any).webkitAudioContext;
+    shared = Ctx ? (new Ctx() as AudioContext) : null;
+  } catch {
+    shared = null;
+  }
+  return shared;
+}
+
+function resumeShared() {
+  const ctx = sharedContext();
+  if (!ctx || ctx.state === "running") return;
+  try {
+    void ctx.resume().catch(() => {});
+  } catch {
+    // A browser that will not start it now starts it on the next touch.
+  }
+}
+
 /** A pause this long ends a stretch of speech. */
 export const PAUSE_MS = 700;
 /** A stretch is cut here even without a pause, so words keep coming. */
@@ -102,7 +129,8 @@ export class ServerRecognition {
   onend: (() => void) | null = null;
 
   private stream: MediaStream | null = null;
-  private ctx: AudioContext | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private wake: (() => void) | null = null;
   private analyser: AnalyserNode | null = null;
   private recorder: MediaRecorder | null = null;
   private chunks: Blob[] = [];
@@ -117,6 +145,12 @@ export class ServerRecognition {
   constructor(private transcribe: Transcribe) {}
 
   start() {
+    // WebKit only runs an AudioContext that was made (or resumed) inside the
+    // click's gesture, and getUserMedia resolves after that gesture is gone:
+    // claim the shared context here, before the await, or the analyser reads
+    // silence forever and nothing said is ever sent.
+    sharedContext();
+    resumeShared();
     void this.open();
   }
 
@@ -141,6 +175,7 @@ export class ServerRecognition {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
+      this.release();
       this.onerror?.({ error: captureError(e) });
       this.end();
       return;
@@ -150,12 +185,18 @@ export class ServerRecognition {
       return;
     }
     try {
-      const Ctx = (window as any).AudioContext ?? (window as any).webkitAudioContext;
-      this.ctx = new Ctx() as AudioContext;
-      const source = this.ctx.createMediaStreamSource(this.stream);
-      this.analyser = this.ctx.createAnalyser();
+      const ctx = sharedContext();
+      if (!ctx) throw new Error("This browser cannot analyse audio.");
+      this.source = ctx.createMediaStreamSource(this.stream);
+      this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;
-      source.connect(this.analyser);
+      this.source.connect(this.analyser);
+      // Still suspended (the gesture went while the microphone opened): wake it
+      // on the next touch. Until then the analyser reads silence.
+      resumeShared();
+      this.wake = () => resumeShared();
+      document.addEventListener("pointerdown", this.wake, true);
+      document.addEventListener("keydown", this.wake, true);
       this.segmenter = new Segmenter(Date.now());
       this.record();
       const samples = new Float32Array(this.analyser.fftSize);
@@ -163,6 +204,7 @@ export class ServerRecognition {
     } catch (e) {
       this.onerror?.({ error: "audio-capture", message: String((e as Error)?.message ?? e) });
       this.halt();
+      this.release();
       this.end();
     }
   }
@@ -243,11 +285,19 @@ export class ServerRecognition {
   }
 
   private release() {
+    if (this.wake) {
+      document.removeEventListener("pointerdown", this.wake, true);
+      document.removeEventListener("keydown", this.wake, true);
+      this.wake = null;
+    }
+    this.source?.disconnect();
+    this.source = null;
+    this.analyser?.disconnect();
+    this.analyser = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
-    void this.ctx?.close().catch(() => {});
-    this.ctx = null;
-    this.analyser = null;
+    // The shared context stays open: one per page, and a context already
+    // running is the only kind WebKit lets voice mode use after a turn.
   }
 
   private end() {
