@@ -1,0 +1,82 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "24084446d16cff6ac1f5748689331b0daaac3508",
+    "short": "2408444",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T22:54:46.371Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-54-48-925Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 10074,
+      "steps": 4,
+      "failed": {
+        "step": 2,
+        "action": {
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-thread .bubble-code\")); return [s.color, s.backgroundColor].join(\"|\"); })()",
+          "equals": "rgb(26, 26, 26)|rgb(255, 255, 255)"
+        },
+        "reason": "eval returned \"rgb(255, 255, 255)|rgb(255, 255, 255)\", expected \"rgb(26, 26, 26)|rgb(255, 255, 255)\"",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-54-48-925Z/fail-mobile-step2.png",
+        "aria": "- main:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - button \"Face and colour of TEST-Sunny\"\n  - heading \"TEST-Sunny\" [level=1]:\n    - button \"TEST-Sunny\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"TEST-sunny says hi, see `npm test` and https://example.com/TEST TEST-block line [TEST missing file](TEST-mate-gone.csv) 7:54 PM\"\n  - strong: TEST-Sunny\n  - text: 7:54 PM\n  - paragraph:\n    - text: \"Echo: TEST-sunny says hi, see\"\n    - code: npm test\n    - text: and\n    - link \"https://example.com/TEST\":\n      - /url: https://example.com/TEST\n  - text: TEST-block line\n  - button \"Copy code\"\n  - paragraph:\n    - button \"TEST missing file\"\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Sunny\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - 'button \"Mate setup: Fake Fast, Low, Ask first\"': Fake Fast · Low\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 35%\": iso-host 0% · 35%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 35%\": TEST-agents-box 0% · 35%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-thread .bubble-code\")); return [s.color, s.backgroundColor].join(\"|\"); })()",
+          "value": "rgb(255, 255, 255)|rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4337,
+      "steps": 4,
+      "failed": {
+        "step": 2,
+        "action": {
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-thread .bubble-code\")); return [s.color, s.backgroundColor].join(\"|\"); })()",
+          "equals": "rgb(26, 26, 26)|rgb(255, 255, 255)"
+        },
+        "reason": "eval returned \"rgb(255, 255, 255)|rgb(255, 255, 255)\", expected \"rgb(26, 26, 26)|rgb(255, 255, 255)\"",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-54-48-925Z/fail-desktop-step2.png",
+        "aria": "- navigation \"Sessions\":\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n    - button \"TEST-Sunny · Idle\"\n    - button \"Actions for TEST-Sunny\"\n    - button \"TEST-Night · Idle\"\n    - button \"Actions for TEST-Night\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - button \"Face and colour of TEST-Sunny\"\n  - heading \"TEST-Sunny\" [level=1]:\n    - button \"TEST-Sunny\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"TEST-sunny says hi, see `npm test` and https://example.com/TEST TEST-block line [TEST missing file](TEST-mate-gone.csv) 7:54 PM\"\n  - strong: TEST-Sunny\n  - text: 7:54 PM\n  - paragraph:\n    - text: \"Echo: TEST-sunny says hi, see\"\n    - code: npm test\n    - text: and\n    - link \"https://example.com/TEST\":\n      - /url: https://example.com/TEST\n  - text: TEST-block line\n  - button \"Copy code\"\n  - paragraph:\n    - button \"TEST missing file\"\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Sunny\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"iso-host\"\n  - button \"Model Fake Fast\": Fake Fast\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 35%\": iso-host 0% · 35%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 33%\": TEST-agents-box 0% · 33%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-thread .bubble-code\")); return [s.color, s.backgroundColor].join(\"|\"); })()",
+          "value": "rgb(255, 255, 255)|rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 2 {\"eval\":\"(() => { const s = getComputedStyle(document.querySelector(\\\".mate-thread .bubble-code\\\")); return [s.color, s.backgroundColor].join(\\\"|\\\"); })()\",\"equals\":\"rgb(26, 26, 26)|rgb(255, 255, 255)\"}: eval returned \"rgb(255, 255, 255)|rgb(255, 255, 255)\", expected \"rgb(26, 26, 26)|rgb(255, 255, 255)\"",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-54-48-925Z/fail-mobile-step2.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 2 {\"eval\":\"(() => { const s = getComputedStyle(document.querySelector(\\\".mate-thread .bubble-code\\\")); return [s.color, s.backgroundColor].join(\\\"|\\\"); })()\",\"equals\":\"rgb(26, 26, 26)|rgb(255, 255, 255)\"}: eval returned \"rgb(255, 255, 255)|rgb(255, 255, 255)\", expected \"rgb(26, 26, 26)|rgb(255, 255, 255)\"",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-54-48-925Z/fail-desktop-step2.png and the aria snapshot"
+    }
+  ]
+}

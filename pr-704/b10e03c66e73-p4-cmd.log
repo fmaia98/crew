@@ -1,0 +1,45 @@
+$ verify/yv map run agents --recipe a-mates-answers-are-bubbles-in-its-colour
+# exit 1 after 23124 ms at 24084446d16cff6ac1f5748689331b0daaac3508
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-19T22:55:50.256Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "a-mates-answers-are-bubbles-in-its-colour",
+          "status": "fail",
+          "ms": 14013,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 2 {\"eval\":\"(() => { const s = getComputedStyle(document.querySelector(\\\".mate-thread .bubble-code\\\")); return [s.color, s.backgroundColor].join(\\\"|\\\"); })()\",\"equals\":\"rgb(26, 26, 26)|rgb(255, 255, 255)\"}: eval returned \"rgb(255, 255, 255)|rgb(255, 255, 255)\", expected \"rgb(26, 26, 26)|rgb(255, 255, 255)\"",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-55-36-488Z/fail-mobile-step2.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"eval\":\"(() => { const s = getComputedStyle(document.querySelector(\\\".mate-thread .bubble-code\\\")); return [s.color, s.backgroundColor].join(\\\"|\\\"); })()\",\"equals\":\"rgb(26, 26, 26)|rgb(255, 255, 255)\"}: eval returned \"rgb(255, 255, 255)|rgb(255, 255, 255)\", expected \"rgb(26, 26, 26)|rgb(255, 255, 255)\"",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-55-36-488Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "tbox \\\"Message\\\":\\n    - /placeholder: Reply to TEST-Sunny\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"iso-host\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Codex · TEST-Work usage\\\": Codex TEST-Work Sign in\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 32%\\\": iso-host 0% · 32%\\n  - button \\\"TEST-agents-box status · Healthy · CPU 0% · Memory 32%\\\": TEST-agents-box 0% · 32%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 2,\n          \"eval\": \"(() => { const s = getComputedStyle(document.querySelector(\\\".mate-thread .bubble-code\\\")); return [s.color, s.backgroundColor].join(\\\"|\\\"); })()\",\n          \"value\": \"rgb(255, 255, 255)|rgb(255, 255, 255)\"\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 2 {\\\"eval\\\":\\\"(() => { const s = getComputedStyle(document.querySelector(\\\\\\\".mate-thread .bubble-code\\\\\\\")); return [s.color, s.backgroundColor].join(\\\\\\\"|\\\\\\\"); })()\\\",\\\"equals\\\":\\\"rgb(26, 26, 26)|rgb(255, 255, 255)\\\"}: eval returned \\\"rgb(255, 255, 255)|rgb(255, 255, 255)\\\", expected \\\"rgb(26, 26, 26)|rgb(255, 255, 255)\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-55-36-488Z/fail-mobile-step2.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"eval\\\":\\\"(() => { const s = getComputedStyle(document.querySelector(\\\\\\\".mate-thread .bubble-code\\\\\\\")); return [s.color, s.backgroundColor].join(\\\\\\\"|\\\\\\\"); })()\\\",\\\"equals\\\":\\\"rgb(26, 26, 26)|rgb(255, 255, 255)\\\"}: eval returned \\\"rgb(255, 255, 255)|rgb(255, 255, 255)\\\", expected \\\"rgb(26, 26, 26)|rgb(255, 255, 255)\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-ship-704/.verify/drives/2026-12-19T22-55-36-488Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/a-mates-answers-are-bubbles-in-its-colour",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
