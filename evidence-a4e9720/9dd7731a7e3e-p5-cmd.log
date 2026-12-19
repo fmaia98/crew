@@ -1,0 +1,102 @@
+$ bash .verify/webkit-recipe.sh
+# exit 0 after 35438 ms at c0ed937f915cd38389f5f13ec09b1d25f8969418
+
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a28ff3ea016",
+  "build": {
+    "sha": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+    "short": "c0ed937",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T20:47:15.476Z"
+  },
+  "dir": "/home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-47-22-358Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 17196,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-47-22-358Z/dictated-by-the-host-webkit-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const Real=window.AudioContext||window.webkitAudioContext;window.__gesture=false;document.addEventListener(\"click\",()=>{window.__gesture=true;setTimeout(()=>{window.__gesture=false},0)},true);function SafariLike(...a){const ctx=new Real(...a);const resume=ctx.resume.bind(ctx);if(!window.__gesture){ctx.suspend();ctx.resume=()=>window.__gesture?resume():Promise.resolve()}return ctx}window.AudioContext=SafariLike;window.webkitAudioContext=SafariLike;return 1})()",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a28ff3ea016",
+  "build": {
+    "sha": "c0ed937f915cd38389f5f13ec09b1d25f8969418",
+    "short": "c0ed937",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T20:47:15.476Z"
+  },
+  "dir": "/home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-47-40-080Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 17177,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-47-40-080Z/dictated-by-the-host-webkit-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const Real=window.AudioContext||window.webkitAudioContext;window.__gesture=false;document.addEventListener(\"click\",()=>{window.__gesture=true;setTimeout(()=>{window.__gesture=false},0)},true);function SafariLike(...a){const ctx=new Real(...a);const resume=ctx.resume.bind(ctx);if(!window.__gesture){ctx.suspend();ctx.resume=()=>window.__gesture?resume():Promise.resolve()}return ctx}window.AudioContext=SafariLike;window.webkitAudioContext=SafariLike;return 1})()",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
+

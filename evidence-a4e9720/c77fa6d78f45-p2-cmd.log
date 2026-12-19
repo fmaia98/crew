@@ -1,0 +1,59 @@
+$ bash .verify/webkit-recipe.sh
+# exit 1 after 17693 ms at acd7e1307350fa9f91e2c3a660a8b27d23177bfc
+
+{
+  "command": "drive",
+  "ok": false,
+  "route": "session:s1a28ff3ea016",
+  "build": {
+    "sha": "acd7e1307350fa9f91e2c3a660a8b27d23177bfc",
+    "short": "acd7e13",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T20:46:21.903Z"
+  },
+  "dir": "/home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-46-46-478Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 17224,
+      "steps": 10,
+      "failed": {
+        "step": 6,
+        "action": {
+          "eval": "(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)})()",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": "/home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-46-46-478Z/fail-desktop-step6.png",
+        "aria": "- navigation \"Sessions\":\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"TEST-webkit voice mode · Fake Fast · Idle\"\n  - button \"Archive TEST-webkit voice mode\"\n  - button \"Actions for TEST-webkit voice mode\"\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - heading \"TEST-say hello\" [level=1]\n  - code: yard/test-say-hello-9e65\n  - button \"Set up iPhone app\"\n  - button \"Collapse workspace\" [expanded]\n  - button \"Delete\"\n  - text: TEST-say hello 5:17 PM 5:17 PM\n  - paragraph: \"Echo: TEST-say hello\"\n  - text: And so my fellow Americans 5:20 PM 5:20 PM\n  - paragraph: \"Echo: And so my fellow Americans\"\n  - text: And so my fellow Americans 5:20 PM 5:20 PM\n  - paragraph: \"Echo: And so my fellow Americans\"\n  - text: And so my fellow Americans 5:20 PM 5:20 PM\n  - paragraph: \"Echo: And so my fellow Americans\"\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Stop dictation\" [pressed]\n  - button \"Voice mode\"\n  - button \"Model Fake Fast\": Fake Fast\n  - 'button \"Account: Codex, Default\"'\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- region \"Workspace\":\n  - separator \"Resize the workspace pane\"\n  - button \"Terminal\" [pressed]\n  - button \"Subagents\"\n  - button \"Processes\"\n  - tablist \"Terminals\":\n    - tab \"1\" [selected]\n    - button \"Close terminal\"\n    - button \"New terminal\"\n    - button \"Attach\"\n  - textbox \"Terminal input\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 21%\": iso-host 0% · 21%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const Real=window.AudioContext||window.webkitAudioContext;window.__gesture=false;document.addEventListener(\"click\",()=>{window.__gesture=true;setTimeout(()=>{window.__gesture=false},0)},true);function SafariLike(...a){const ctx=new Real(...a);const resume=ctx.resume.bind(ctx);if(!window.__gesture){ctx.suspend();ctx.resume=()=>window.__gesture?resume():Promise.resolve()}return ctx}window.AudioContext=SafariLike;window.webkitAudioContext=SafariLike;return 1})()",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)})()",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 6 {\"eval\":\"(()=>{const v=document.querySelector(\\\"textarea\\\")?.value||\\\"\\\";return /fellow americans/i.test(v)})()\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see /home/giovani/.yard/wt/crew/voice/.verify/drives/2026-12-19T20-46-46-478Z/fail-desktop-step6.png and the aria snapshot"
+    }
+  ]
+}
+

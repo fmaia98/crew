@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "session:s1a290283e3f6",
+  "build": {
+    "sha": "a4e9720028807bcc7829edc7b89d0468f58d1422",
+    "short": "a4e9720",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-19T21:14:45.842Z"
+  },
+  "dir": ".verify/evidence/voice-webkit-audio-head-dict-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 17201,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/voice-webkit-audio-head-dict-mobile/dictated-by-the-host-webkit-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const Real=window.AudioContext||window.webkitAudioContext;window.__gesture=false;document.addEventListener(\"click\",()=>{window.__gesture=true;setTimeout(()=>{window.__gesture=false},0)},true);function SafariLike(...a){const ctx=new Real(...a);const resume=ctx.resume.bind(ctx);if(!window.__gesture){ctx.suspend();ctx.resume=()=>window.__gesture?resume():Promise.resolve()}return ctx}window.AudioContext=SafariLike;window.webkitAudioContext=SafariLike;return 1})()",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

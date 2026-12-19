@@ -1,0 +1,67 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "voice",
+      "at": "2026-12-19T21:24:54.020Z",
+      "counts": {
+        "pass": 10
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "dictation",
+          "status": "pass",
+          "ms": 12604
+        },
+        {
+          "label": "dictation-new-session",
+          "status": "pass",
+          "ms": 10080
+        },
+        {
+          "label": "voice-mode-from-new-session",
+          "status": "pass",
+          "ms": 14852
+        },
+        {
+          "label": "voice-mode-hands-free",
+          "status": "pass",
+          "ms": 47677
+        },
+        {
+          "label": "voice-mode-webkit-results",
+          "status": "pass",
+          "ms": 18784
+        },
+        {
+          "label": "voice-stop-word",
+          "status": "pass",
+          "ms": 8392
+        },
+        {
+          "label": "voice-with-quote",
+          "status": "pass",
+          "ms": 16694
+        },
+        {
+          "label": "voice-unavailable",
+          "status": "pass",
+          "ms": 6152
+        },
+        {
+          "label": "voice-unavailable-in-the-app",
+          "status": "pass",
+          "ms": 6137
+        },
+        {
+          "label": "voice-mic-blocked",
+          "status": "pass",
+          "ms": 7992
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
