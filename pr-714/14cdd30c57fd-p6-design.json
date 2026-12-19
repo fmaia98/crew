@@ -1,0 +1,53 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "b012e89fca18f88f16a0b97b737232b50cdf7db8",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/ConnectorsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/NavigationPalette.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SlackCard.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SlackPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/protocol.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/store.ts"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}
