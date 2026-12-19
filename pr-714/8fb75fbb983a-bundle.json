@@ -1,0 +1,196 @@
+{
+  "v": 1,
+  "claim": "Keep Slack for mates and take New Slack DM out of the creation menu.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-bot-slack",
+  "base": "dc21f1531fb87927c4530bdd264211d250b8f0cb",
+  "head": "802fe49a8b049147afa83326fadd5c6fcc3bc994",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/NavigationPalette.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-19T23:12:35.262Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6cc71f8646fb2608eb7696c0ceabad10bf66f970",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "ebf37e5886ac8b60f0c4035d50afcc3aee0aaf3371826f67a6fb3bd8e28a903c"
+        },
+        {
+          "path": "p1-menu-desktop.png",
+          "sha256": "6171e306ef672764eddcdb10eea73fd92acfea60d5ec2ae4f7e46cd1c79d36a7"
+        }
+      ],
+      "addedAt": "2026-12-19T23:12:45.205Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6cc71f8646fb2608eb7696c0ceabad10bf66f970",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "39bba744c5d4f26e55a64d97b180f7d16fe12169fc191a2664ca2f82bce70e2d"
+        },
+        {
+          "path": "p2-menu-mobile.png",
+          "sha256": "f61918b4ad28ab7b53b2bc980dc816bbbf8d42ed7ab7d1e1d4c788856524e741"
+        }
+      ],
+      "addedAt": "2026-12-19T23:12:45.268Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "1e1252c2e23cb78d3d1969a23d4e8d7e968439d2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "8261c1447ab104b3e908d4a93e6e997b6eefe7aacdaf3cf18cafa07ce7b9b8ba"
+        }
+      ],
+      "addedAt": "2026-12-19T23:12:45.325Z",
+      "cmd": "verify/yv map run navigation --recipe compact-conversation-menu",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "802fe49a8b049147afa83326fadd5c6fcc3bc994",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "fe6cb51d139a0a4d65755d472efe70aca64aeaf3ed29482de40c09e00d786600"
+        },
+        {
+          "path": "p4-menu-desktop.png",
+          "sha256": "b8d1762dccddd3466b06ee198982577061b3181d985c11dd7adade407f4aeeb3"
+        }
+      ],
+      "addedAt": "2026-12-19T23:13:30.623Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "802fe49a8b049147afa83326fadd5c6fcc3bc994",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "84e547b8b9aedd4597d07580a4d77acfeba8c57a308cdb06e330a2b3ff2ff32a"
+        },
+        {
+          "path": "p5-menu-mobile.png",
+          "sha256": "8fc8a6183a85da00400e35b68380720f3f695baa2c6f49d13dca7b5f777da77a"
+        }
+      ],
+      "addedAt": "2026-12-19T23:13:30.670Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "802fe49a8b049147afa83326fadd5c6fcc3bc994",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "c15fc985b1804045dd107a333313469ed8d170b3e86c6bf1c0de396427532f9d"
+        }
+      ],
+      "addedAt": "2026-12-19T23:13:30.712Z",
+      "cmd": "verify/yv design-check --base dc21f1531fb8",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "802fe49a8b049147afa83326fadd5c6fcc3bc994",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "02809276030287ab6f1161d70407cabdadef0f9a13fec2b93511eca74a0dbb31"
+        }
+      ],
+      "addedAt": "2026-12-19T23:13:31.046Z",
+      "cmd": "(cd ui && bun test) && verify/yv map run navigation --recipe compact-conversation-menu && verify/yv map run navigation --recipe slack-for-mates && verify/yv map run slack --recipe mixed-sidebar-groups-and-new-dm",
+      "exit": 0
+    }
+  ]
+}
