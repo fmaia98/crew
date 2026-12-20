@@ -1,0 +1,112 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "9f8ad6fa008fcd85febd30d46d86264fb41d57fa",
+    "short": "9f8ad6f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T20:25:28.381Z"
+  },
+  "dir": ".verify/quiet/after-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4174,
+      "steps": 18,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/quiet/after-desktop/after-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/quiet/after-desktop/open-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.sidebarWidth\",\"225\")"
+        },
+        {
+          "step": 4,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).map(b=>[b.textContent,b.title,b.getBoundingClientRect().width])",
+          "value": [
+            [
+              "",
+              "Show 13 Slack threads",
+              30
+            ],
+            [
+              "",
+              "Show 14 Slack threads",
+              30
+            ],
+            [
+              "",
+              "Show 244 Slack threads",
+              30
+            ]
+          ]
+        },
+        {
+          "step": 5,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.textContent.trim()===\"\")",
+          "value": true
+        },
+        {
+          "step": 6,
+          "eval": "new Set(Array.from(document.querySelectorAll('.agent-thread-toggle svg')).map(e=>e.getBoundingClientRect().x)).size",
+          "value": 1
+        },
+        {
+          "step": 7,
+          "eval": "Array.from(document.querySelectorAll('.agent-row .session-title')).map(e=>[e.textContent,e.scrollWidth,e.clientWidth])",
+          "value": [
+            [
+              "Domain Triage",
+              100,
+              100
+            ],
+            [
+              "Firefighter",
+              100,
+              100
+            ],
+            [
+              "On-call",
+              100,
+              100
+            ],
+            [
+              "Crew - Engineer",
+              160,
+              160
+            ]
+          ]
+        },
+        {
+          "step": 8,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.getBoundingClientRect().right<=b.parentElement.querySelector('.row-more').getBoundingClientRect().left)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

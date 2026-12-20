@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "9f8ad6fa008fcd85febd30d46d86264fb41d57fa",
+    "short": "9f8ad6f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T20:25:28.381Z"
+  },
+  "dir": ".verify/quiet/after-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6269,
+      "steps": 17,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/quiet/after-mobile/after-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/quiet/after-mobile/open-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).map(b=>[b.textContent,b.title,b.getBoundingClientRect().width])",
+          "value": [
+            [
+              "",
+              "Show 13 Slack threads",
+              40
+            ],
+            [
+              "",
+              "Show 14 Slack threads",
+              40
+            ],
+            [
+              "",
+              "Show 244 Slack threads",
+              40
+            ]
+          ]
+        },
+        {
+          "step": 4,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.textContent.trim()===\"\")",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "new Set(Array.from(document.querySelectorAll('.agent-thread-toggle svg')).map(e=>e.getBoundingClientRect().x)).size",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "Array.from(document.querySelectorAll('.agent-row .session-title')).map(e=>[e.textContent,e.scrollWidth,e.clientWidth])",
+          "value": [
+            [
+              "Domain Triage",
+              165,
+              165
+            ],
+            [
+              "Firefighter",
+              165,
+              165
+            ],
+            [
+              "On-call",
+              165,
+              165
+            ],
+            [
+              "Crew - Engineer",
+              209,
+              209
+            ]
+          ]
+        },
+        {
+          "step": 7,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.getBoundingClientRect().right<=b.parentElement.querySelector('.row-more').getBoundingClientRect().left)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

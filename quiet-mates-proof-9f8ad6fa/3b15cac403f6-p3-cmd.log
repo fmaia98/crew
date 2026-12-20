@@ -1,0 +1,40 @@
+$ verify/yv map run slack --recipe mate-thread-in-sidebar
+# exit 1 after 10088 ms at 56881bbaf1c46fde7d337e837aa9a19fc7bc6c55
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-20T20:25:22.148Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-in-sidebar",
+          "status": "fail",
+          "ms": 3175,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"eval\":\"document.querySelector(\\\".agent-thread-toggle\\\").textContent.trim()\",\"equals\":\"\"}: eval returned \"1\", expected \"\"",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce/.verify/drives/2026-12-20T20-25-19-415Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "quals\": \"\"\n        },\n        \"reason\": \"eval returned \\\"1\\\", expected \\\"\\\"\",\n        \"screenshot\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce/.verify/drives/2026-12-20T20-25-19-415Z/fail-desktop-step1.png\",\n        \"aria\": \"- navigation \\\"Sessions\\\":\\n  - text: Crew\\n  - button \\\"Collapse sessions sidebar\\\" [expanded]\\n  - button \\\"New session\\\"\\n  - button \\\"New conversation options\\\"\\n  - button \\\"Automations\\\"\\n  - button \\\"Connectors\\\"\\n  - button \\\"Import\\\"\\n  - button \\\"Settings\\\"\\n  - group \\\"Mates\\\":\\n    - button \\\"Mates\\\" [expanded]\\n    - button \\\"TEST-Reviewer · Idle\\\"\\n    - button \\\"1 Slack thread for TEST-Reviewer\\\": \\\"1\\\"\\n    - button \\\"Actions for TEST-Reviewer\\\"\\n  - text: No sessions yet.\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 23%\\\": iso-host 0% · 23%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"document.querySelector(\\\".agent-thread-toggle\\\").textContent.trim()\",\n          \"value\": \"1\"\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"eval\\\":\\\"document.querySelector(\\\\\\\".agent-thread-toggle\\\\\\\").textContent.trim()\\\",\\\"equals\\\":\\\"\\\"}: eval returned \\\"1\\\", expected \\\"\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce/.verify/drives/2026-12-20T20-25-19-415Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/mate-thread-in-sidebar",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
