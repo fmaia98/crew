@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "hosts",
+  "build": {
+    "sha": "944c6379f94023ef337e2cfdd92be872ec9fec4f",
+    "short": "944c637",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T03:23:41.847Z"
+  },
+  "dir": ".verify/head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3320,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/head-mobile/registration-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "new Promise((resolve,reject)=>{\n const ws=new WebSocket(\"ws://\"+location.host+\"/ws\"),reg=crypto.randomUUID(),token=\"cd\".repeat(32);\n const timeout=setTimeout(()=>{ws.close();reject(\"No acknowledgement\")},5000);\n const send=m=>ws.send(JSON.stringify(m));\n let stage=0;\n ws.onmessage=e=>{\n const msg=JSON.parse(e.data);\n if(e.data.includes(reg)||e.data.includes(token)){ws.close();reject(\"credential returned\");return}\n if(msg.op===\"snapshot\" && msg.mobile.push===true){\n send({op:\"mobile.connected\",device:\"TEST-iPhone\"});\n send({op:\"mobile.push\",registration:reg,token});\n }else if(msg.op===\"mobile.push\" && msg.enabled===true && stage===0){\n stage=1;send({op:\"mobile.push\",registration:reg,token:null});\n }else if(msg.op===\"mobile.push\" && msg.enabled===false && stage===1){\n clearTimeout(timeout);ws.close();resolve(\"private registration and opt-out passed\")\n }\n }\n})\n",
+          "value": "private registration and opt-out passed"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
