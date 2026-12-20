@@ -2,6 +2,17 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.0 (2026-12-19)
+
+- On iPhone, Automations now stays in the tab bar, with search and a shortcut to create a schedule. Mates move with their mood and respect Reduce Motion.
+- Open a mate’s profile or switch between Chat and Slack. Follow the current step, then tap to see thoughts, tool output, changed files and failed steps. Approval choices stay in the conversation.
+- iPhone opens the latest eight turns first. Tap Load earlier messages for more. Returning to Crew keeps a healthy connection and checks for missed approvals and finished turns on reconnect. Alerts are local and can catch up when you return to the app.
+- Your messages are graphite and each mate replies in its own colour. On desktop, terminal output and inline code stay readable in the new bubbles.
+- The collapsed sidebar now has shortcuts, mate faces, sessions and status badges. Expand it to open a Slack thread under the mate that handled it, even without your own Slack inbox connected.
+- Slack focuses on bots. The new personal DM action is gone. Stored accounts and history stay intact. On the web, set YARD_PERSONAL_SLACK=1 on the hub to show the legacy personal inbox and disconnect controls.
+- In Settings → Voice, choose a spoken language, download a free local Whisper model for a host and choose a reading voice in your browser. The Mac app and Safari now start the audio analyser during the microphone click.
+- Long OpenCode mate chats, including DeepSeek, start the next message with a short recap once OpenCode reports 200,000 context tokens. Your chat and the mate’s notes stay in place.
+
 ## 0.35.2 (2026-12-18)
 
 - Engines installed or signed into outside Crew after the daemon started (Codex, OpenCode, Grok) now load their model list automatically when Crew checks engine status, so their accounts unlock in the picker without restarting the host daemon.
