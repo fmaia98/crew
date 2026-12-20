@@ -60,9 +60,6 @@ struct SlackConversationView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(conversation?.name ?? "Slack")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/slack/\(team)/\(channel)") }
-        }
         .accessibilityIdentifier("slack-conversation-\(channel)")
         // Loaded once per connection; live messages keep it current.
         .task(id: online && slack.connected && conversation != nil ? slack.epoch : -1) {
@@ -94,9 +91,6 @@ struct SlackThreadView: View {
                 SlackComposer(yard: yard, team: team, channel: channel, thread: ts, placeholder: "Reply in the thread")
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    BugReportButton(yard: yard, page: "#/slack/\(team)/\(channel)?thread=\(ts)")
-                }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text("Thread").font(.headline)

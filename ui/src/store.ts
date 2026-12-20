@@ -1224,11 +1224,14 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
     let last = "Voice input is not available on this host.";
     for (const host of voiceHostOrder(now, own)) {
-      const where = host === own && target.sessionId ? target : { host };
-      const reply = await ask({ op: "voice.transcribe", data, mime: audio.type, ...where }, 2 * 60_000);
+      // Name the host we probed. Older hubs handle session-only recordings
+      // locally, even when the session belongs to a remote transcriber.
+      if (!(await hostVoice(host))) continue;
+      const reply = await ask({ op: "voice.transcribe", data, mime: audio.type, host }, 2 * 60_000);
       if (!reply.error) return String(reply.text ?? "");
       last = String(reply.error);
       if (reply.code !== "no-transcriber") break;
+      voiceHosts.current.delete(host);
     }
     throw new Error(last);
   };

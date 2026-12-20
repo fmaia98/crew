@@ -1,6 +1,4 @@
 :root {
-  --mate-graphite: #2c2c2e;
-  --mate-on-graphite: #ffffff;
   --bg: #ffffff;
   --side: #fafafa;
   --line: #ebebeb;
@@ -1669,9 +1667,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .mate-thread { gap: 10px; }
 .mate-activity > .work-toggle { min-height: 32px; }
 .mate-thread .agent-says { margin: 2px 0 -4px; font-size: 12px; }
-/* The owner's side of a mate's chat is graphite, and the mate's own colour is
-   the reply's (design round 3; the old pair had it inverted). */
-.mate-thread .bubble { padding: 8px 12px; font-size: 13px; line-height: 1.5; color: var(--mate-on-graphite); background: var(--mate-graphite); border-radius: 20px; border-end-end-radius: 6px; }
+.mate-thread .bubble { padding: 8px 12px; font-size: 13px; line-height: 1.5; border-radius: 20px; border-end-end-radius: 6px; }
 .mate-thread .bubble-code { color: var(--ink); }
 .mate-thread .bubble :is(.bubble-toggle, .bubble-quote) { color: inherit; }
 .mate-thread .bubble-toggle:hover { background: transparent; text-decoration: underline; }
@@ -1862,7 +1858,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .sessions-toolbar .focused-tabs { flex: 1 1 260px; }
 
 .anchored-scrim { position: fixed; inset: 0; z-index: 60; }
-.anchored-popover, .mention-list, .pr-peek, .bug-menu {
+.anchored-popover, .mention-list, .pr-peek {
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--surface-radius); box-shadow: var(--shadow-pop);
 }
 :is(.anchored-popover, .row-menu, .mention-list) .menu-item { min-height: 36px; height: auto; padding: 6px 10px; }
@@ -2507,50 +2503,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 @media (max-width: 700px) {
   .slack-compose .mention-list { left: 14px; right: 14px; }
 }
-
-/* The bug reporter: a floating button (BugReporter.tsx), draggable, with a
-   popover that carries a screenshot and a note to the Fixer agent. */
-.bug-reporter { position: fixed; right: 18px; bottom: 72px; z-index: 46; }
-.bug-reporter[style] { right: auto; bottom: auto; }
-.bug-fab { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg); color: var(--muted); box-shadow: var(--shadow-pop); cursor: grab; touch-action: none; user-select: none; }
-.bug-fab:hover { color: var(--ink); border-color: var(--ink); }
-.bug-fab:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.bug-fab:active { cursor: grabbing; }
-.bug-fab.capturing { opacity: 0.55; cursor: progress; }
-.bug-menu { position: absolute; right: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; gap: 1px; min-width: 170px; padding: 5px; }
-/* A phone's composer fills the bottom of the window, Send included: a button
-   floating 72 px up sits right on top of it. There it starts at the top of the
-   page instead, and its menu opens downward, where there is room. */
-@media (max-width: 700px) {
-  .bug-reporter { top: 56px; right: 12px; bottom: auto; }
-  .bug-menu { top: calc(100% + 6px); bottom: auto; }
-}
-@media (max-width: 1100px) {
-  /* Dock the default button beside status, away from the composer and page
-     controls. A position chosen by dragging still takes precedence. */
-  body:has(.bug-reporter:not([style])) .usage-bar { min-height: 36px; padding-right: 40px; }
-  body:has(.usage-bar) .bug-reporter:not([style]) { top: auto; bottom: env(safe-area-inset-bottom); right: 2px; }
-  body:has(.usage-bar) .bug-reporter:not([style]) .bug-fab { width: 36px; height: 36px; border: 0; box-shadow: none; }
-  body:has(.usage-bar) .bug-reporter:not([style]) .bug-menu { top: auto; bottom: calc(100% + 6px); }
-}
-.bug-menu button { padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font-size: 13px; text-align: left; cursor: pointer; }
-.bug-menu button:hover { background: var(--fill); }
-.bug-menu button:disabled { color: var(--off); cursor: default; }
-.bug-report { display: flex; flex-direction: column; gap: 10px; }
-.bug-report-head { display: flex; align-items: center; gap: 8px; }
-.bug-report-head strong { flex: 1; font-size: 13px; }
-.bug-shots { display: flex; flex-wrap: wrap; gap: 8px; }
-.bug-shot { position: relative; width: 108px; height: 76px; margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--fill); }
-.bug-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.bug-shot .btn-icon { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: var(--shadow-pop); }
-.bug-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; }
-.bug-drop.over { border-color: var(--ink); background: var(--side); }
-.bug-drop .btn { margin-left: auto; height: 28px; }
-.bug-text { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; outline: 0; }
-.bug-text:focus { border-color: var(--ink); }
-.bug-error { color: var(--bad-ink); font-size: 12px; }
-.bug-report-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bug-report-foot .btn-primary { height: 30px; }
 
 /* Approvals: everything waiting on the owner, and its sidebar row's count. */
 .nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn); color: var(--bg); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }

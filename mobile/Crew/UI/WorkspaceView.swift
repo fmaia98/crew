@@ -47,9 +47,6 @@ struct WorkspaceView: View {
                 .navigationTitle(session?.displayTitle ?? "Workspace")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        BugReportButton(yard: yard, page: "#/s/\(sessionId) (\(tab.label))")
-                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done", systemImage: "checkmark") { dismiss() }
                     }

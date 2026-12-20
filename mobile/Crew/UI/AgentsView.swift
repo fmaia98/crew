@@ -126,7 +126,6 @@ struct AgentStartView: View {
         .navigationTitle(agent.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/agents/\(agent.id)") }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit", systemImage: "slider.horizontal.3") { app.agentForm = FormRoute(host: agent.host, id: agent.id) }
             }

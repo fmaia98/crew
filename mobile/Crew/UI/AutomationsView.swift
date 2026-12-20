@@ -84,7 +84,7 @@ struct AutomationsView: View {
             )
             .swipeActions(edge: .leading) {
                 Button { run(a, host: host) } label: { Label("Run now", systemImage: "play.fill") }
-                    .tint(MateGraphite.bubble)
+                    .tint(.yardGraphite)
             }
             .swipeActions(edge: .trailing) {
                 Button { deleting = FormRoute(host: host, id: a.id) } label: { Label("Delete", systemImage: "trash") }

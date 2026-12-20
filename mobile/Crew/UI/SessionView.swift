@@ -211,7 +211,6 @@ struct SessionView: View {
                     .accessibilityLabel("\(agent.name) profile")
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/s/\(id)") }
             ToolbarItem(placement: .topBarTrailing) { menu }
         }
         .onAppear {
@@ -311,7 +310,7 @@ struct SessionView: View {
         case .item(let item):
             switch item {
             case .user(_, let text, let attachments, let steered):
-                UserBubble(text: text, attachments: attachments, steered: steered, topFlush: topFlush, graphite: mate != nil, openAttachment: openAttachment)
+                UserBubble(text: text, attachments: attachments, steered: steered, topFlush: topFlush, openAttachment: openAttachment)
             case .assistant(_, _, let text, let streaming):
                 AssistantText(text: text, streaming: streaming, mate: mate, topFlush: topFlush, showFace: mate != nil && !same(row, below))
             case .reasoning(_, _, let text, let streaming):

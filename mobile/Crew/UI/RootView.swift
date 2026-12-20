@@ -1,9 +1,7 @@
 import SwiftUI
-import UIKit
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @State private var reportWindowAnchor = UIView()
 
     var body: some View {
         @Bindable var app = app
@@ -14,16 +12,10 @@ struct RootView: View {
                 ConnectView()
             }
         }
-        .background {
-            ReportWindowAnchor(view: reportWindowAnchor)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
         .sheet(isPresented: $app.showConnect) {
             ConnectView(sheet: true)
                 .presentationDetents([.large])
         }
-        .environment(\.reportWindowAnchor, reportWindowAnchor)
     }
 }
 

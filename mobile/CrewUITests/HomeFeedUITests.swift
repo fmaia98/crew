@@ -125,30 +125,15 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
-    func testReportBugFromSlackIncludesTheScreen() {
+    func testSlackConversationHasNoReportAction() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "slack:T01/C01"]
         app.launch()
 
         XCTAssertTrue(app.navigationBars["#deploys"].waitForExistence(timeout: 15))
-        let report = app.buttons["Report a bug"]
-        XCTAssertTrue(report.waitForExistence(timeout: 10))
-        report.tap()
-
-        XCTAssertTrue(app.navigationBars["Report a bug"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.images["Screenshot of this screen"].exists)
-        let preview = XCTAttachment(screenshot: app.screenshot())
-        preview.name = "iPhone bug report preview"
-        preview.lifetime = .keepAlways
-        add(preview)
-        let note = app.textViews["bug-report-note"]
-        note.tap()
-        note.typeText("Test report from Slack")
-        app.buttons["Send report"].tap()
-        XCTAssertTrue(app.alerts["Report sent"].waitForExistence(timeout: 10))
-        app.alerts.buttons["OK"].tap()
-        XCTAssertTrue(app.navigationBars["#deploys"].exists)
+        XCTAssertFalse(app.buttons["Report a bug"].exists)
+        XCTAssertTrue(app.textFields["slack-conversation-C01"].exists)
     }
 
     @MainActor
@@ -176,7 +161,7 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Message in Slack"].exists)
         XCTAssertTrue(app.buttons["Automations"].exists)
         XCTAssertTrue(app.buttons["Settings"].exists)
-        XCTAssertTrue(app.buttons["Report a bug"].exists)
+        XCTAssertFalse(app.buttons["Report a bug"].exists)
 
         app.buttons["new-session"].tap()
         XCTAssertTrue(app.navigationBars["New session"].waitForExistence(timeout: 5))
