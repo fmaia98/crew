@@ -150,12 +150,22 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .sidebar[hidden], .pane[hidden] { display: none; }
 .sidebar-heading { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0 8px; }
 /* A mate's Slack threads, nested under its row (the desktop design). */
-.agent-threads { display: grid; gap: 1px; margin: 0 8px 4px 30px; }
-.btn-quiet.agent-thread { height: auto; margin: 0; display: flex; align-items: baseline; gap: 6px; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; text-align: left; }
-.agent-thread:hover { background: var(--fill-strong); color: var(--ink); }
-.agent-thread.active { background: var(--fill-strong); color: var(--ink); }
-.agent-thread-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.agent-thread-kind { flex: none; font-size: 11px; opacity: 0.75; }
+.agent-item.has-threads { display: flex; align-items: center; padding-right: 36px; }
+.session-item.agent-item.has-threads .agent-row { flex: 1; min-width: 0; padding-right: 4px; }
+.agent-thread-toggle, .agent-thread, .agent-thread-more { border: 0; background: transparent; border-radius: 6px; color: var(--muted); text-align: left; font-size: 12px; }
+.agent-thread-toggle { display: flex; align-items: center; gap: 4px; flex: none; padding: 0 6px; height: 30px; font-variant-numeric: tabular-nums; }
+.agent-threads { display: grid; gap: 1px; margin: 0 4px 4px 18px; padding-left: 8px; border-left: 1px solid var(--line); }
+.agent-thread { min-width: 0; padding: 6px 10px; }
+.agent-thread-name, .agent-thread-channel { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.agent-thread-name { font-size: 13px; line-height: 18px; color: var(--ink); }
+.agent-thread-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 11px; line-height: 16px; }
+.agent-thread-meta time { flex: none; }
+.agent-thread-more { padding: 6px 10px; }
+:is(.agent-thread-toggle, .agent-thread, .agent-thread-more):hover { background: var(--fill); color: var(--ink); }
+.agent-thread.active { background: var(--fill-strong); }
+@media (hover: none) {
+  .agent-thread-toggle, .agent-thread-more { min-height: 40px; }
+}
 .sidebar-collapse { flex: none; }
 .sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
 /* The overlay puts the native window controls over this space. The collapsed
@@ -2330,7 +2340,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .select-panel > .choice-menu { overflow-y: auto; overscroll-behavior: contain; }
 .select-panel .popover-heading strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-.session-item.agent-item:is(:hover, :focus-within, :has(.row-more[aria-expanded="true"])) .session-row { padding-right: 36px; }
+.session-item.agent-item:not(.has-threads):is(:hover, :focus-within, :has(.row-more[aria-expanded="true"])) .session-row { padding-right: 36px; }
 .session-item:has(.row-more[aria-expanded="true"]) .row-more { opacity: 1; }
 .slack-face { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--slack-fill); color: var(--slack-ink); font-size: 8.5px; font-weight: 600; letter-spacing: -0.02em; }
 .slack-face-img { display: block; object-fit: cover; background: var(--fill); }
