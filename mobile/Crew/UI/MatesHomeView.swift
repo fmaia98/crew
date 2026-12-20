@@ -7,7 +7,7 @@ struct MatesHomeView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @Environment(\.reportWindowAnchor) private var anchor
-    @State private var tab: HomeTab = .mates
+    private var tab: HomeTab { app.homeTab }
     @State private var query = ""
     @State private var searching = false
     @State private var deleting: AgentInfo?
@@ -68,15 +68,19 @@ struct MatesHomeView: View {
 
             HStack(spacing: 0) {
                 Button {
-                    app.agentForm = FormRoute(host: "local", id: "new")
+                    if tab == .automations {
+                        app.automationForm = FormRoute(host: "local", id: "new")
+                    } else {
+                        app.agentForm = FormRoute(host: "local", id: "new")
+                    }
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 18, weight: .semibold))
                         .frame(width: 48, height: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("New mate")
-                .accessibilityIdentifier("new-agent")
+                .accessibilityLabel(tab == .automations ? "New automation" : "New mate")
+                .accessibilityIdentifier(tab == .automations ? "new-automation" : "new-agent")
                 Menu {
                     more
                 } label: {
@@ -96,15 +100,14 @@ struct MatesHomeView: View {
     @ViewBuilder private var more: some View {
         Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
             .accessibilityIdentifier("new-session")
-        Button("Message in Slack", systemImage: "bubble.left") { app.showSlackCompose = true }
-        Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
+        Button("Automations", systemImage: "clock.arrow.2.circlepath") { open(.automations) }
         if let url = slackConnectorsURL(yard.host) {
             Link(destination: url) { Label("Connectors", systemImage: "powerplug") }
         }
         Button("Settings", systemImage: "gearshape") { app.showSettings = true }
         Divider()
         Button("Report a bug", systemImage: "ladybug") {
-            report = ReportDraft(page: "#/", screenshot: anchor?.windowScreenshot)
+            report = ReportDraft(page: tab == .automations ? "#/automations" : "#/", screenshot: anchor?.windowScreenshot)
         }
     }
 
@@ -112,7 +115,7 @@ struct MatesHomeView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField(tab == .sessions ? "Search sessions" : "Search mates", text: $query)
+            TextField("Search " + tab.rawValue, text: $query)
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
                 .submitLabel(.done)
@@ -137,9 +140,11 @@ struct MatesHomeView: View {
     // MARK: Content
 
     @ViewBuilder private var content: some View {
-        // Automations opens over the home (app.showAutomations), so the bar's
-        // third item never leaves this at .automations.
-        if tab == .sessions { sessionsList } else { matesList }
+        switch tab {
+        case .mates: matesList
+        case .sessions: sessionsList
+        case .automations: AutomationsView(yard: yard, query: query)
+        }
     }
 
     private var matesList: some View {
@@ -173,7 +178,7 @@ struct MatesHomeView: View {
         }
         .listStyle(.plain)
         .contentMargins(.bottom, 100, for: .scrollContent)
-        .refreshable { yard.resume() }
+        .refreshable { yard.refresh() }
     }
 
     private var sessionsList: some View {
@@ -202,7 +207,7 @@ struct MatesHomeView: View {
         }
         .listStyle(.plain)
         .contentMargins(.bottom, 100, for: .scrollContent)
-        .refreshable { yard.resume() }
+        .refreshable { yard.refresh() }
     }
 
     @ViewBuilder private var offlineRow: some View {
@@ -348,13 +353,10 @@ struct MatesHomeView: View {
     }
 
     private func open(_ item: HomeTab) {
-        if item == .automations {
-            app.showAutomations = true
-            return
-        }
         withAnimation(.snappy) {
-            tab = item
-            if searching { query = "" }
+            app.homeTab = item
+            query = ""
+            searching = false
         }
     }
 }

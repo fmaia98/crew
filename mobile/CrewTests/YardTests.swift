@@ -9,6 +9,8 @@ final class FakeTransport: YardTransport {
     var onOpen: (() -> Void)?
     var sent: [JSON] = []
     var starts = 0
+    var probes = 0
+    func probe() { probes += 1 }
     func start() { starts += 1; onOpen?() }
     func stop() {}
     func send(_ msg: JSON) { sent.append(msg) }
@@ -68,10 +70,21 @@ final class YardTests: XCTestCase {
         yard.approve(id, requestId: a.requestId, decision: .allow)
         guard case .approval(let sending)? = yard.items(id).last else { return XCTFail() }
         XCTAssertTrue(sending.sending)
+        yard.approve(id, requestId: a.requestId, decision: .deny)
+        XCTAssertEqual(t.sent.filter { $0["op"].text == "session.approve" }.count, 1)
         t.say(["op": "error", "for": "session.approve", "message": "no such request"])
         guard case .approval(let back)? = yard.items(id).last else { return XCTFail() }
         XCTAssertFalse(back.sending)
         XCTAssertEqual(yard.problem, "no such request")
+        yard.approve(id, requestId: a.requestId, decision: .deny)
+        let next = try XCTUnwrap(yard.threads[id]?.next)
+        t.say(["op": "event", "sessionId": .string(id), "seq": .number(Double(next)),
+               "event": ["type": "approval_resolved", "requestId": .string(a.requestId), "decision": "deny"]])
+        yard.approve(id, requestId: a.requestId, decision: .allowAlways)
+        XCTAssertEqual(t.sent.filter { $0["op"].text == "session.approve" }.count, 2)
+        guard case .approval(let answered)? = yard.items(id).last else { return XCTFail() }
+        XCTAssertEqual(answered.decision, .deny)
+        XCTAssertFalse(answered.sending)
     }
 
     func testEveryCapturedHistoryEndsAsItsTurnDid() throws {
@@ -140,6 +153,75 @@ final class YardTests: XCTestCase {
         t.say(["op": "created", "sessionId": "s-new", "ref": .string(ref)])
         let result = await created
         XCTAssertEqual(try result.get(), "s-new")
+    }
+
+    func testActivityPreservesLiveThinkingFailuresAndTiming() {
+        let work = ToolItem(key: "two", itemId: "cmd", toolKind: "command", title: "Build", detail: "make", state: .failed, output: "No target")
+        let items: [Item] = [
+            .turn(key: "start", start: 1, end: 2, status: "completed"),
+            .reasoning(key: "one", itemId: "r", text: "Read the logs", streaming: true),
+            .tool(work)
+        ]
+        let rows = ThreadRow.build(items, compactWork: true, keepTiming: true)
+        guard case .activity(_, let steps)? = rows.first else { return XCTFail("No activity") }
+        XCTAssertEqual(steps.map(\.title), ["Thinking", "Build · failed"])
+        XCTAssertTrue(steps.last?.failed == true)
+        guard case .item(.turn)? = rows.last else { return XCTFail("Missing duration") }
+    }
+
+    func testResumeKeepsHealthySocketAndRetriesOfflineImmediately() throws {
+        let (yard, t, cap) = try connected()
+        let (id, history) = try self.history(cap, titled: "TEST-say hello")
+        yard.view(id)
+        t.say(history)
+        yard.resume()
+        XCTAssertEqual(t.starts, 1)
+        XCTAssertEqual(t.probes, 1)
+        XCTAssertEqual(yard.link, .online)
+        XCTAssertTrue(yard.loaded(id))
+        t.onClosed?("gone")
+        yard.resume()
+        yard.resume()
+        XCTAssertEqual(t.starts, 2)
+    }
+
+    func testAttentionAcrossSnapshotsAndDirectApproval() {
+        let t = FakeTransport()
+        let yard = Yard(host: URL(string: "https://yard.test")!, transport: t)
+        var alerts: [String] = []
+        yard.onAttention = { alerts.append($0.id) }
+        yard.start()
+        let start: JSON = ["op": "snapshot", "sessions": [["id": "a", "status": "running"], ["id": "b", "status": "idle"]]]
+        t.say(start)
+        XCTAssertTrue(alerts.isEmpty)
+        let done: JSON = ["op": "snapshot", "sessions": [["id": "a", "status": "idle"], ["id": "b", "status": "idle"]]]
+        t.say(done)
+        t.say(done)
+        t.say(["op": "session", "session": ["id": "b", "status": "needs_approval"]])
+        t.say(["op": "session", "session": ["id": "b", "status": "needs_approval"]])
+        let remote: JSON = ["op": "host.snapshot", "hostId": "remote", "sessions": [["id": "remote~s1", "status": "running"]]]
+        t.say(remote)
+        t.say(["op": "session", "hostId": "remote", "session": ["id": "remote~s1", "status": "error"]])
+        XCTAssertEqual(alerts, ["a", "b", "remote~s1"])
+    }
+
+    func testShortHistoryAndLiveEventsShareAbsoluteSequence() throws {
+        let (yard, t, cap) = try connected()
+        let (id, _) = try history(cap, titled: "TEST-say hello")
+        yard.view(id)
+        XCTAssertEqual(t.sent.last?["recentTurns"].int, 8)
+        t.say(["op": "event", "sessionId": .string(id), "seq": 101, "event": ["type": "user_message", "text": "live"]])
+        t.say(["op": "history", "sessionId": .string(id), "startSeq": 100, "events": [["type": "user_message", "text": "recent"]]])
+        XCTAssertEqual(yard.threads[id]?.next, 102)
+        XCTAssertEqual(yard.items(id).count, 2)
+        XCTAssertTrue(yard.hasEarlier(id))
+        yard.loadEarlier(id)
+        XCTAssertEqual(t.sent.last?["recentTurns"].int, 16)
+        XCTAssertEqual(yard.items(id).count, 2)
+        let all = Array(repeating: JSON(dictionaryLiteral: ("type", "user_message")), count: 102)
+        t.say(["op": "history", "sessionId": .string(id), "events": .array(all)])
+        XCTAssertFalse(yard.hasEarlier(id))
+        XCTAssertEqual(yard.items(id).count, 102)
     }
 
     func testADroppedSocketReconnectsAndReloadsWhatIsOnScreen() async throws {

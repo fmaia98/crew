@@ -17,6 +17,28 @@ extension Color {
     static let yardBubble = Color(uiColor: .secondarySystemBackground)
 }
 
+/// The owner's side of a mate's chat: graphite, with white text, in both modes
+/// (Mate chat · iPhone, the owner's third design round).
+enum MateGraphite {
+    static let bubble = Color(uiColor: UIColor { style in
+        style.userInterfaceStyle == .dark
+            ? UIColor(red: 58 / 255, green: 58 / 255, blue: 60 / 255, alpha: 1)
+            : UIColor(red: 44 / 255, green: 44 / 255, blue: 46 / 255, alpha: 1)
+    })
+    static let ink = Color.white
+}
+
+/// A 20 pt bubble; the top corner on the sender's side is 6 pt when it continues
+/// a run of messages (the design's "corner shrinks between consecutive bubbles").
+func bubbleShape(leading: Bool, topFlush: Bool) -> UnevenRoundedRectangle {
+    UnevenRoundedRectangle(
+        topLeadingRadius: leading && topFlush ? 6 : 20,
+        bottomLeadingRadius: 20,
+        bottomTrailingRadius: 20,
+        topTrailingRadius: !leading && topFlush ? 6 : 20,
+        style: .continuous)
+}
+
 extension Engine {
     /// Each engine's colour, as its maker uses it.
     var tint: Color {

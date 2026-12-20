@@ -1220,6 +1220,16 @@
     "itemId": "ra1",
     "text": "PR #418 looks good. The tests pass and the migration is reversible.\n\nThe offline queue keeps items in the order they were submitted. It saves progress after each acknowledgement, so a restarted host can resume the queue without resending completed entries. The migration initializes the cursor for older installations and leaves existing pending entries available to process.\n\nOne nit: the retry loop in `sync.ts` never backs off, so an unreachable host receives repeated requests. A capped exponential delay would give the host time to recover.\n\nThe retry delay is the last follow-up."
    },
+
+   {
+    "type": "turn_completed",
+    "status": "completed",
+    "at": 1799997480000
+   },
+   {
+    "type": "turn_started",
+    "at": 1799997600000
+   },
    {
     "type": "approval_request",
     "requestId": "claude-418",
@@ -1227,12 +1237,7 @@
     "title": "gh pr merge 418 --squash",
     "detail": "Merges PR #418 into main",
     "itemId": "ra1-merge",
-    "at": 1799997480000
-   },
-   {
-    "type": "turn_completed",
-    "status": "completed",
-    "at": 1799997480000
+    "at": 1799997600000
    }
   ]
  },

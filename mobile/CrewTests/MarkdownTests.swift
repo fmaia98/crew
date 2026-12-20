@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Crew
 
@@ -42,6 +43,17 @@ final class MarkdownTests: XCTestCase {
 
     func testAnUnclosedFenceWhileStreamingRunsToTheEnd() {
         XCTAssertEqual(Markdown.parse("Start:\n```sh\nrm -rf build"), [.paragraph("Start:"), .code(language: "sh", text: "rm -rf build")])
+    }
+
+    @MainActor
+    func testMateInkCoversTheWholeReply() {
+        let text = "Review **done**. Read [docs](https://example.com) or run `make`."
+        let reply = MarkdownView.inline(text, ink: Color.white)
+        var expected = reply
+        expected.foregroundColor = Color.white
+        XCTAssertEqual(reply, expected, "Plain text, emphasis, links and inline code must all use the bubble ink")
+        XCTAssertNotNil(reply.runs.first { $0.link != nil })
+        XCTAssertEqual(MarkdownView.inline(text, ink: nil), Markdown.inline(text))
     }
 
     func testInlineMarksBecomeAttributes() {

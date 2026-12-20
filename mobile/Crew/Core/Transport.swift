@@ -8,8 +8,13 @@ protocol YardTransport: AnyObject {
     var onClosed: ((String?) -> Void)? { get set }
     var onOpen: (() -> Void)? { get set }
     func start()
+    func probe()
     func stop()
     func send(_ msg: JSON)
+}
+
+extension YardTransport {
+    func probe() {} // Offline demo transports have no socket.
 }
 
 /// yardd's `/ws`, as the web page opens it. yardd allows a client with no
@@ -26,6 +31,31 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     private var task: URLSessionWebSocketTask?
     private var pinger: Task<Void, Never>?
     private var generation = 0
+    private var probeDeadline: Task<Void, Never>?
+    private var probeID = 0
+
+    /// Check a suspended connection without replacing a working socket. A
+    /// blackholed network may never call the ping handler, so bound the wait.
+    func probe() {
+        guard let task, probeDeadline == nil else { return }
+        let gen = generation
+        probeID += 1
+        let id = probeID
+        probeDeadline = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.closed("The host stopped responding.", gen)
+        }
+        task.sendPing { [weak self] error in
+            let failure = error.map(WebSocketTransport.describe)
+            Task { @MainActor in
+                guard let self, self.generation == gen, self.probeID == id else { return }
+                self.probeDeadline?.cancel()
+                self.probeDeadline = nil
+                if let failure { self.closed(failure, gen) }
+            }
+        }
+    }
 
     init(host: URL) { self.host = host }
 
@@ -56,28 +86,35 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
 
     private func receive(_ task: URLSessionWebSocketTask, _ gen: Int) {
         task.receive { [weak self] result in
-            Task { @MainActor in
-                guard let self, self.generation == gen else { return }
-                switch result {
-                case .success(let message):
+            switch result {
+            case .success(let message):
+                Task.detached(priority: .userInitiated) { [weak self] in
                     let json: JSON?
                     switch message {
                     case .string(let text): json = JSON.parse(text)
                     case .data(let data): json = JSON.parse(data)
                     @unknown default: json = nil
                     }
-                    if let json { self.onMessage?(json) }
-                    self.receive(task, gen)
-                case .failure(let error):
-                    self.closed(Self.describe(error), gen)
+                    await self?.received(json, gen)
                 }
+            case .failure(let error):
+                let reason = WebSocketTransport.describe(error)
+                Task { @MainActor in self?.closed(reason, gen) }
             }
         }
+    }
+
+    private func received(_ json: JSON?, _ gen: Int) {
+        guard generation == gen, let task else { return }
+        if let json { onMessage?(json) }
+        if generation == gen { receive(task, gen) }
     }
 
     private func closed(_ reason: String?, _ gen: Int) {
         guard generation == gen else { return }
         generation += 1
+        probeDeadline?.cancel()
+        probeDeadline = nil
         pinger?.cancel()
         task?.cancel(with: .goingAway, reason: nil)
         task = nil
@@ -88,6 +125,8 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
 
     func stop() {
         generation += 1
+        probeDeadline?.cancel()
+        probeDeadline = nil
         pinger?.cancel()
         pinger = nil
         task?.cancel(with: .goingAway, reason: nil)
@@ -97,7 +136,12 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     }
 
     func send(_ msg: JSON) {
-        task?.send(.string(msg.encoded())) { _ in }
+        let gen = generation
+        task?.send(.string(msg.encoded())) { [weak self] error in
+            guard let error else { return }
+            let reason = WebSocketTransport.describe(error)
+            Task { @MainActor in self?.closed(reason, gen) }
+        }
     }
 
     nonisolated func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?) {
@@ -109,12 +153,8 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
             pinger = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(20))
-                    guard let self, self.generation == gen, let task = self.task else { return }
-                    task.sendPing { [weak self] error in
-                        guard let error else { return }
-                        let reason = WebSocketTransport.describe(error)
-                        Task { @MainActor in self?.closed(reason, gen) }
-                    }
+                    guard let self, !Task.isCancelled, self.generation == gen else { return }
+                    self.probe()
                 }
             }
         }

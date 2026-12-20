@@ -51,8 +51,10 @@ final class Yard {
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var started = false
-    /// Sessions' last status, to notice a turn ending in another session.
-    @ObservationIgnored private var lastStatus: [String: SessionStatus] = [:]
+    /// How much of a long session the user has asked to see.
+    @ObservationIgnored private var recentTurns: [String: Int] = [:]
+    private(set) var loadingEarlier = Set<String>()
+    @ObservationIgnored var onSessionsChanged: (() -> Void)?
     @ObservationIgnored var onConnected: (() -> Void)?
     /// A session finished or needs approval while the user looked elsewhere.
     @ObservationIgnored var onAttention: ((SessionMeta) -> Void)?
@@ -80,11 +82,21 @@ final class Yard {
         failAll()
     }
 
-    /// iOS may suspend a socket without telling it; coming back reconnects.
     func resume() {
+        guard started else { return }
+        switch link {
+        case .online: transport.probe()
+        case .offline: refresh()
+        case .connecting: break
+        }
+    }
+
+    /// An explicit pull to refresh requests new snapshots.
+    func refresh() {
         guard started else { return }
         retry?.cancel()
         failures = 0
+        failAll()
         link = .connecting
         transport.start()
     }
@@ -93,6 +105,7 @@ final class Yard {
         failAll()
         link = .offline(reason ?? "Disconnected.")
         opened.removeAll()
+        loadingEarlier.removeAll()
         guard started else { return }
         failures += 1
         let delay = min(10.0, 1.5 * Double(failures))
@@ -138,6 +151,20 @@ final class Yard {
 
     // MARK: Receiving
 
+    /// The first snapshot is a baseline. Later snapshots can contain a
+    /// completion or approval missed while the phone had no connection.
+    private func checkAttention(_ current: SessionMeta, previous: SessionMeta?) {
+        guard let previous else { return }
+        let ended = current.turnEndedAt.map { $0 > (previous.turnEndedAt ?? 0) } ?? false
+        switch current.status {
+        case .needsApproval, .error:
+            if previous.status != current.status || ended { onAttention?(current) }
+        case .idle:
+            if previous.isBusy || ended { onAttention?(current) }
+        case .running, .queued: break
+        }
+    }
+
     private func receive(_ msg: JSON) {
         if let ref = msg["ref"].string, waiting[ref] != nil {
             reply(ref, msg)
@@ -152,7 +179,9 @@ final class Yard {
             let remote = Set(msg["hosts"].list.compactMap { $0["id"].string })
             var next = sessions.filter { $0.value.host != "local" && remote.contains($0.value.host) }
             for s in msg["sessions"].list.compactMap(SessionMeta.init) { next[s.id] = s }
+            let previous = sessions
             sessions = next
+            for s in next.values { checkAttention(s, previous: previous[s.id]) }
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             agents = msg["agents"].list.compactMap(AgentInfo.init)
             automations["local"] = msg["automations"].list.compactMap(Automation.init)
@@ -161,7 +190,7 @@ final class Yard {
             stats = HostStats(msg["host"]) ?? stats
             home["local"] = msg["home"].text
             workspace["local"] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
-            lastStatus = sessions.mapValues(\.status)
+            loadingEarlier.removeAll()
             slack.snapshot(msg, hosts: hosts.map(\.id))
             // Events may have been missed while away: reload what is on screen.
             for id in threads.keys { threads[id]?.next = nil }
@@ -170,6 +199,7 @@ final class Yard {
             // The hub shows which phone is connected now; an older host has no phone state.
             if msg["mobile"].object != nil { send(["op": "mobile.connected", "device": .string(deviceName)]) }
             onConnected?()
+            onSessionsChanged?()
         case "host.snapshot":
             guard let hostId = msg["hostId"].string else { return }
             var next = sessions.filter { $0.value.host != hostId }
@@ -177,16 +207,19 @@ final class Yard {
                 if s.host == "local" { s.host = hostId }
                 next[s.id] = s
             }
+            let previous = sessions
             sessions = next
+            for s in next.values { checkAttention(s, previous: previous[s.id]) }
             models[hostId] = parseModels(msg["models"])
             automations[hostId] = msg["automations"].list.compactMap(Automation.init)
             home[hostId] = msg["home"].text
             workspace[hostId] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
             slack.hostSnapshot(hostId, msg, hosts: hosts.map(\.id))
             for (id, s) in sessions where s.host == hostId {
-                if threads[id] != nil { threads[id]?.next = nil; opened.remove(id) }
+                if threads[id] != nil { threads[id]?.next = nil; opened.remove(id); loadingEarlier.remove(id) }
                 if viewing[id] != nil { open(id) }
             }
+            onSessionsChanged?()
         case "hosts":
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             let known = Set(["local"] + hosts.map(\.id))
@@ -200,17 +233,16 @@ final class Yard {
         case "session":
             guard var s = SessionMeta(msg["session"]) else { return }
             if let h = msg["hostId"].string, s.host == "local" { s.host = h }
-            let before = lastStatus[s.id]
-            sessions[s.id] = s
-            lastStatus[s.id] = s.status
-            if let before, before != s.status, before == .running || before == .queued,
-               s.status == .idle || s.status == .needsApproval || s.status == .error {
-                onAttention?(s)
-            }
+            let before = sessions.updateValue(s, forKey: s.id)
+            checkAttention(s, previous: before)
+            onSessionsChanged?()
         case "session.deleted":
             guard let id = msg["sessionId"].string else { return }
             sessions.removeValue(forKey: id)
             threads.removeValue(forKey: id)
+            recentTurns.removeValue(forKey: id)
+            loadingEarlier.remove(id)
+            opened.remove(id)
             work.forget(id)
         case "models":
             models[msg["hostId"].string ?? "local"] = parseModels(msg["models"])
@@ -219,7 +251,8 @@ final class Yard {
         case "history":
             guard let id = msg["sessionId"].string else { return }
             var t = threads[id] ?? ThreadState()
-            t.history(msg["events"].list)
+            t.history(msg["events"].list, start: msg["startSeq"].int ?? 0)
+            loadingEarlier.remove(id)
             threads[id] = t
         case "event":
             guard let id = msg["sessionId"].string, threads[id] != nil, let seq = msg["seq"].int else { return }
@@ -233,6 +266,13 @@ final class Yard {
             dirs[DirListing.key(listing.host, listing.path)] = listing
         case "error":
             let what = msg["for"].text
+            if what == "session.open" {
+                // A remote can go offline between the tap and the reply.
+                // Keep rendered rows, and let the user retry.
+                for id in loadingEarlier { opened.remove(id) }
+                loadingEarlier.removeAll()
+                for id in viewing.keys where threads[id]?.next == nil { opened.remove(id) }
+            }
             if what == "session.approve" {
                 for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
             }
@@ -259,11 +299,28 @@ final class Yard {
         if viewing[id] == 0 { viewing.removeValue(forKey: id) }
     }
 
-    private func open(_ id: String) {
+    /// Start the fetch at selection time, before the navigation animation.
+    func open(_ id: String) {
         guard case .online = link, !opened.contains(id), sessions[id] != nil else { return }
         opened.insert(id)
         if threads[id] == nil { threads[id] = ThreadState() }
-        send(["op": "session.open", "sessionId": .string(id)])
+        requestHistory(id)
+    }
+
+    private func requestHistory(_ id: String) {
+        send(["op": "session.open", "sessionId": .string(id), "recentTurns": .number(Double(recentTurns[id] ?? 8))])
+    }
+
+    func hasEarlier(_ id: String) -> Bool { (threads[id]?.start ?? 0) > 0 }
+
+    func loadEarlier(_ id: String) {
+        guard link == .online, hasEarlier(id), loadingEarlier.insert(id).inserted else { return }
+        opened.insert(id)
+        recentTurns[id, default: 8] += 8
+        // Keep the current rows visible and buffer live events until the
+        // replacement arrives, just as on the first open.
+        threads[id]?.next = nil
+        requestHistory(id)
     }
 
     func items(_ id: String) -> [Item] { threads[id]?.items ?? [] }
@@ -282,7 +339,12 @@ final class Yard {
     func interrupt(_ id: String) { send(["op": "session.interrupt", "sessionId": .string(id)]) }
 
     func approve(_ id: String, requestId: String, decision: Decision) {
-        if let items = threads[id]?.items { threads[id]?.items = ThreadReducer.deciding(items, requestId: requestId) }
+        guard let session = sessions[id], isOnline(session.host),
+              let items = threads[id]?.items, items.contains(where: {
+                  guard case .approval(let card) = $0 else { return false }
+                  return card.requestId == requestId && !card.sending && !card.unanswered && card.decision == nil
+              }) else { return }
+        threads[id]?.items = ThreadReducer.deciding(items, requestId: requestId)
         send(["op": "session.approve", "sessionId": .string(id), "requestId": .string(requestId), "decision": .string(decision.rawValue)])
     }
 

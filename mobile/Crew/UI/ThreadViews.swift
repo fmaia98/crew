@@ -15,7 +15,7 @@ enum ThreadRow: Identifiable {
         }
     }
 
-    static func build(_ items: [Item], compactWork: Bool = false) -> [ThreadRow] {
+    static func build(_ items: [Item], compactWork: Bool = false, keepTiming: Bool = false) -> [ThreadRow] {
         // Steps under an Agent call are drawn inside it.
         var children: [String: [ToolItem]] = [:]
         var agents = Set<String>()
@@ -52,10 +52,10 @@ enum ThreadRow: Identifiable {
             }
         }
         close()
-        return compactWork ? collapseActivity(rows) : rows
+        return compactWork ? collapseActivity(rows, keepTiming: keepTiming) : rows
     }
 
-    private static func collapseActivity(_ rows: [ThreadRow]) -> [ThreadRow] {
+    private static func collapseActivity(_ rows: [ThreadRow], keepTiming: Bool) -> [ThreadRow] {
         var result: [ThreadRow] = []
         var activity: [ThreadActivity] = []
         func flush() {
@@ -66,13 +66,13 @@ enum ThreadRow: Identifiable {
             switch row {
             case .tools(_, let nodes):
                 activity.append(contentsOf: nodes.map(ThreadActivity.tool))
-            case .item(.reasoning(let key, _, let text, _)):
-                activity.append(.thought(key: key, text: text))
+            case .item(.reasoning(let key, _, let text, let streaming)):
+                activity.append(.thought(key: key, text: text, streaming: streaming))
             case .item(.diff(let key, let files)):
                 activity.append(.diff(key: key, files: files))
             case .item(.turn(_, _, _, let status)):
                 flush()
-                if status == "failed" || status == "interrupted" { result.append(row) }
+                if keepTiming || status == "failed" || status == "interrupted" { result.append(row) }
             case .item(.user):
                 flush()
                 result.append(row)
@@ -94,13 +94,45 @@ struct ToolNode: Identifiable {
 
 enum ThreadActivity: Identifiable {
     case tool(ToolNode)
-    case thought(key: String, text: String)
+    case thought(key: String, text: String, streaming: Bool)
     case diff(key: String, files: [ChangedFile])
+
+    var failed: Bool {
+        if case .tool(let node) = self { return node.failed }
+        return false
+    }
+
+    var title: String {
+        switch self {
+        case .thought(_, _, let streaming): return streaming ? "Thinking" : "Thought"
+        case .diff(_, let files): return files.count == 1 ? "1 file changed" : "\(files.count) files changed"
+        case .tool(let node):
+            let name = node.tool.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let action = name.isEmpty ? node.tool.toolKind.capitalized : name
+            return node.failed ? "\(action) · failed" : action
+        }
+    }
+
+    var symbol: String {
+        if failed { return "exclamationmark.triangle.fill" }
+        switch self {
+        case .thought: return "sparkles"
+        case .diff: return "pencil.line"
+        case .tool(let node):
+            switch node.tool.toolKind {
+            case "read": return "doc.text"
+            case "search": return "magnifyingglass"
+            case "command": return "terminal"
+            case "edit", "write": return "pencil.line"
+            default: return "wrench.and.screwdriver"
+            }
+        }
+    }
 
     var id: String {
         switch self {
         case .tool(let node): node.id
-        case .thought(let key, _), .diff(let key, _): key
+        case .thought(let key, _, _), .diff(let key, _): key
         }
     }
 }
@@ -111,7 +143,11 @@ struct UserBubble: View {
     let text: String
     let attachments: [Attachment]
     let steered: Bool
-    var paint: MatePaint?
+    /// It follows another message of yours, so its top corner tightens.
+    var topFlush = false
+    /// A mate's chat draws the owner's side graphite; an ordinary session keeps
+    /// the neutral bubble.
+    var graphite = false
     let openAttachment: (Attachment) -> Void
 
     var body: some View {
@@ -122,15 +158,15 @@ struct UserBubble: View {
                     FlowChips(attachments: attachments, open: openAttachment)
                 }
                 if !text.isEmpty {
-                    Text(MarkdownView.inline(text, ink: paint?.ink))
+                    Text(MarkdownView.inline(text, ink: graphite ? MateGraphite.ink : nil))
                         .font(.body)
-                        .foregroundStyle(paint?.ink ?? .primary)
-                        .tint(paint?.ink ?? .primary)
+                        .foregroundStyle(graphite ? MateGraphite.ink : .primary)
+                        .tint(graphite ? MateGraphite.ink : .primary)
                         .textSelection(.enabled)
                         .accessibilityLabel("You: \(text)")
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
-                        .background(paint?.fill ?? .yardBubble, in: .rect(cornerRadius: paint == nil ? 22 : 20, style: .continuous))
+                        .background(graphite ? MateGraphite.bubble : Color.yardBubble, in: bubbleShape(leading: false, topFlush: topFlush))
                 }
                 if steered {
                     Label("Sent while it worked", systemImage: "arrow.turn.down.right")
@@ -172,31 +208,47 @@ struct FlowChips: View {
 struct AssistantText: View {
     let text: String
     let streaming: Bool
-    var mate = false
+    /// The mate this reply belongs to: its bubble colour, white text.
+    var mate: AgentInfo?
+    /// It follows another reply of the same mate, so its top corner tightens.
+    var topFlush = false
+    /// The last reply of a run shows the mate's face under it.
+    var showFace = false
     @State private var expanded = false
 
+    private var paint: MatePaint? { mate.map { MatePaint($0.color) } }
+
     var body: some View {
-        if mate {
-            HStack(alignment: .top, spacing: 0) {
-                content
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.yardBubble, in: .rect(cornerRadius: 18, style: .continuous))
-                Spacer(minLength: 36)
+        if let mate, let paint {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top, spacing: 0) {
+                    content(ink: paint.ink)
+                        .foregroundStyle(paint.ink)
+                        .tint(paint.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(paint.fill, in: bubbleShape(leading: true, topFlush: topFlush))
+                    Spacer(minLength: 36)
+                }
+                if showFace {
+                    MateFace(color: mate.color, face: mate.face, size: 26)
+                        .padding(.leading, 2)
+                        .padding(.top, 2)
+                }
             }
         } else {
-            content.frame(maxWidth: .infinity, alignment: .leading)
+            content(ink: nil).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private func content(ink: Color?) -> some View {
+        let ink = ink ?? .primary
+        return VStack(alignment: .leading, spacing: 6) {
             if let preview {
                 if expanded {
-                    MarkdownView(text: text, ink: .primary)
+                    MarkdownView(text: text, ink: ink)
                 } else {
-                    Text(MarkdownView.inline(preview, ink: .primary))
+                    Text(MarkdownView.inline(preview, ink: ink))
                         .lineLimit(4)
                 }
                 Button {
@@ -208,7 +260,7 @@ struct AssistantText: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                MarkdownView(text: text, ink: mate ? .primary : nil)
+                MarkdownView(text: text, ink: mate == nil ? nil : ink)
             }
             if streaming {
                 StreamingCaret().padding(.top, 4)
@@ -217,7 +269,7 @@ struct AssistantText: View {
     }
 
     private var preview: String? {
-        guard mate, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
+        guard mate != nil, !streaming, text.count > 480 || text.split(separator: "\n").count > 8 else { return nil }
         let opening = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let paragraph = opening.range(of: "\n\n").map { opening[..<$0.lowerBound] } ?? opening[...]
         if paragraph.count <= 300 { return String(paragraph) + " …" }
@@ -280,37 +332,6 @@ struct ReasoningView: View {
 }
 
 // MARK: Tools
-
-struct ThreadActivityView: View {
-    let entries: [ThreadActivity]
-    @State private var expanded = false
-
-    private var label: String {
-        let failed = entries.contains { if case .tool(let node) = $0 { return node.failed }; return false }
-        return failed ? "Activity · Failed step" : "Activity"
-    }
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(entries) { entry in
-                    switch entry {
-                    case .tool(let node): ToolRowView(node: node, depth: 0)
-                    case .diff(_, let files): DiffCard(files: files)
-                    case .thought(_, let text):
-                        Text(Markdown.inline(text))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-        } label: {
-            Text(label).font(.footnote.weight(.medium))
-        }
-        .tint(.secondary)
-    }
-}
 
 struct ToolGroupView: View {
     let nodes: [ToolNode]
@@ -504,7 +525,7 @@ struct ApprovalCard: View {
             HStack(spacing: 8) {
                 Image(systemName: approval.decision == nil && !approval.unanswered ? "hand.raised.fill" : "hand.raised")
                     .foregroundStyle(Color.yardWarn)
-                Text(heading)
+                Text(approval.heading())
                     .font(.subheadline.weight(.semibold))
                 Spacer()
             }
@@ -551,14 +572,16 @@ struct ApprovalCard: View {
         .background(Color.yardWarn.opacity(0.08), in: .rect(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.yardWarn.opacity(0.35), lineWidth: 1))
     }
+}
 
-    private var heading: String {
-        if approval.sending { return "Sending…" }
-        switch approval.decision {
+private extension ApprovalItem {
+    func heading(pending: String = "Needs your approval") -> String {
+        if sending { return "Sending…" }
+        switch decision {
         case .allow: return "Allowed once"
         case .allowAlways: return "Always allowed"
         case .deny: return "Denied"
-        case nil: return approval.unanswered ? "Not answered" : "Needs your approval"
+        case nil: return unanswered ? "Not answered" : pending
         }
     }
 }
@@ -637,5 +660,238 @@ struct WorkingIndicator: View {
             .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+
+// MARK: The mate's chat (design round 3)
+
+/// An approval in the mate's own colour: "Firefighter wants to", the request,
+/// then Allow in white, Always and Not now.
+struct MateApprovalCard: View {
+    let approval: ApprovalItem
+    let mate: AgentInfo
+    let paint: MatePaint
+    let decide: (Decision) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(approval.heading(pending: "\(mate.name) wants to"))
+                .font(.footnote.weight(.semibold))
+                .opacity(0.85)
+            if !approval.title.isEmpty {
+                Text(approval.title)
+                    .font(.callout.weight(.semibold))
+                    .textSelection(.enabled)
+            }
+            if !approval.detail.isEmpty {
+                Text(approval.detail).font(.footnote).opacity(0.85)
+            }
+            if approval.decision == nil, !approval.unanswered {
+                HStack(spacing: 8) {
+                    Button {
+                        decide(.allow)
+                    } label: {
+                        Text("Allow")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(.white, in: .capsule)
+                            .foregroundStyle(paint.fill)
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        decide(.allowAlways)
+                    } label: {
+                        Text("Always")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(.white.opacity(0.18), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        decide(.deny)
+                    } label: {
+                        Text("Not now")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(.white.opacity(0.18), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .disabled(approval.sending)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .frame(maxWidth: 520, alignment: .leading)
+        .background(paint.fill, in: .rect(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// A single live summary in each turn. Details stay attached to the same
+/// row while streamed events update its thought, command or result.
+struct ActivityCard: View {
+    let mate: AgentInfo?
+    let entries: [ThreadActivity]
+    let live: Bool
+    @State private var open = false
+
+    private var failed: Bool { entries.contains(where: \.failed) }
+    private var title: String {
+        if live { return entries.last?.title ?? "Working" }
+        return mate == nil ? "Activity" : "What I did"
+    }
+    private var accent: Color { mate.map { MatePaint($0.color).accent } ?? .yardInfo }
+
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: 10) {
+                if live, let mate {
+                    MateFace(color: mate.color, face: mate.face, mood: title == "Thinking" ? .thinking : .working, size: 30)
+                } else {
+                    Image(systemName: failed ? "exclamationmark.triangle.fill" : live ? (entries.last?.symbol ?? "sparkles") : "list.bullet")
+                        .foregroundStyle(failed ? Color.yardBad : accent)
+                        .symbolEffect(.pulse, isActive: live)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    if live, case .thought(_, let text, true)? = entries.last {
+                        Text(String(text.suffix(160))).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    if failed { Text("A step failed").font(.caption).foregroundStyle(Color.yardBad) }
+                }
+                Spacer(minLength: 4)
+                Text(entries.count == 1 ? "1 step" : "\(entries.count) steps")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(.fill.quinary, in: .rect(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(failed ? "\(title), a step failed" : title)
+        .accessibilityValue("\(entries.count) steps")
+        .sheet(isPresented: $open) {
+            NavigationStack {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(entries) { entry in
+                            ActivityStep(entry: entry, accent: accent)
+                        }
+                    }
+                    .padding(16)
+                }
+                .navigationTitle(mate.map { "What I did · \($0.name)" } ?? "Activity")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { open = false } }
+                }
+            }
+            .presentationDetents([.large])
+        }
+    }
+}
+
+private struct ActivityStep: View {
+    let entry: ThreadActivity
+    let accent: Color
+    @State private var expanded = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: entry.symbol)
+                .font(.callout)
+                .foregroundStyle(entry.failed ? Color.yardBad : accent)
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(entry.title).font(.callout.weight(.semibold))
+                    Spacer(minLength: 0)
+                    if case .tool(let node) = entry {
+                        if node.tool.state == .running { ProgressView().controlSize(.small) }
+                        else if let ms = node.tool.ms { Text(duration(ms)).font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+                switch entry {
+                case .thought(_, let text, let streaming):
+                    Text(text)
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .lineLimit(expanded ? nil : 3).textSelection(.enabled)
+                    if streaming { StreamingCaret() }
+                    disclosure
+                case .diff(_, let files):
+                    DiffCard(files: files)
+                case .tool(let node):
+                    if !node.tool.detail.isEmpty {
+                        Text(node.tool.detail).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            .lineLimit(expanded ? nil : 2).textSelection(.enabled)
+                    }
+                    if expanded {
+                        if let output = node.tool.output, !output.isEmpty {
+                            Text(output).font(.caption.monospaced()).textSelection(.enabled)
+                                .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                        }
+                        ForEach(node.children) { child in ToolRowView(node: child, depth: 1) }
+                    }
+                    if !node.tool.detail.isEmpty || !(node.tool.output ?? "").isEmpty || !node.children.isEmpty {
+                        disclosure
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(.fill.quinary, in: .rect(cornerRadius: 16))
+    }
+
+    private var disclosure: some View {
+        Button(expanded ? "Hide details" : entry.failed ? "Show failure" : "Show details") { expanded.toggle() }
+            .font(.footnote.weight(.medium)).padding(.vertical, 4)
+    }
+}
+
+struct MateWorkingLine: View {
+    let mate: AgentInfo
+    let line: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            MateFace(color: mate.color, face: mate.face, mood: .working, size: 30)
+            Text(line)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(mate.name): \(line)")
+    }
+}
+
+enum MateWorking {
+    /// The line under the face, from the step the mate is on, in plain words.
+    static func line(_ items: [Item]) -> String {
+        for item in items.reversed() {
+            switch item {
+            case .tool(let tool):
+                switch tool.toolKind {
+                case "read": return "Reading the files…"
+                case "search": return "Searching the code…"
+                case "command": return "Running the checks…"
+                case "edit", "write": return "Writing the fix…"
+                case "fetch": return "Looking it up…"
+                default: return "Working…"
+                }
+            case .assistant: return "Working…"
+            case .reasoning: return "Thinking it through…"
+            default: continue
+            }
+        }
+        return "Working…"
     }
 }

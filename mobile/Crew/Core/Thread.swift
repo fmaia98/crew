@@ -91,9 +91,9 @@ enum ThreadReducer {
         }
     }
 
-    static func apply(_ items: [Item], _ ev: JSON, seq: Int) -> [Item] {
+    // Replaying a long turn must not copy the growing row array on every event.
+    static func apply(_ items: inout [Item], _ ev: JSON, seq: Int) {
         let key = "e\(seq)"
-        var items = items
         switch ev["type"].text {
         case "user_message":
             items.append(.user(key: key, text: ev["text"].text, attachments: ev["attachments"].list.compactMap(Attachment.init), steered: ev["steered"].bool ?? false))
@@ -125,7 +125,7 @@ enum ThreadReducer {
                 tool.key = old.key
                 if tool.detail.isEmpty { tool.detail = old.detail }
                 items[i] = .tool(tool)
-                return items
+                return
             }
             // Some engines ask before they announce the call.
             let from = turnStart(items)
@@ -222,7 +222,7 @@ enum ThreadReducer {
         case "error":
             // Codex reports a failed turn twice: as an error and as the turn's end.
             let message = ev["message"].text
-            if case .error(_, let last)? = items.last, last == message { return items }
+            if case .error(_, let last)? = items.last, last == message { return }
             items.append(.error(key: key, message: message))
         case "note":
             items.append(.note(key: key, text: ev["text"].text))
@@ -231,7 +231,6 @@ enum ThreadReducer {
         default:
             break
         }
-        return items
     }
 
     /// Marks approvals as sent until yardd resolves them, so a second tap sends nothing.
@@ -255,24 +254,26 @@ enum ThreadReducer {
 /// the history arrives (`next == nil`), live events wait in `early`.
 struct ThreadState: Equatable, Sendable {
     var next: Int?
+    private(set) var start = 0
     var items: [Item] = []
     var early: [(seq: Int, event: JSON)] = []
     private(set) var boards = BoardHistory()
 
     static func == (a: ThreadState, b: ThreadState) -> Bool {
-        a.next == b.next && a.items == b.items && a.early.count == b.early.count && a.boards == b.boards
+        a.start == b.start && a.next == b.next && a.items == b.items && a.early.count == b.early.count && a.boards == b.boards
     }
 
-    mutating func history(_ events: [JSON]) {
+    mutating func history(_ events: [JSON], start: Int = 0) {
+        self.start = start >= 0 && start <= Int.max - events.count ? start : 0
         var built: [Item] = []
         boards = BoardHistory()
         for (seq, ev) in events.enumerated() {
-            built = ThreadReducer.apply(built, ev, seq: seq)
+            ThreadReducer.apply(&built, ev, seq: self.start + seq)
             boards.record(ev)
         }
-        var n = events.count
+        var n = self.start + events.count
         for e in early.sorted(by: { $0.seq < $1.seq }) where e.seq == n {
-            built = ThreadReducer.apply(built, e.event, seq: e.seq)
+            ThreadReducer.apply(&built, e.event, seq: e.seq)
             boards.record(e.event)
             n += 1
         }
@@ -284,7 +285,7 @@ struct ThreadState: Equatable, Sendable {
     mutating func event(_ ev: JSON, seq: Int) {
         guard let n = next else { early.append((seq, ev)); return }
         guard seq == n else { return } // already applied through history
-        items = ThreadReducer.apply(items, ev, seq: seq)
+        ThreadReducer.apply(&items, ev, seq: seq)
         boards.record(ev)
         next = n + 1
     }
