@@ -1,0 +1,40 @@
+$ verify/yv map run processes --recipe narrow-command
+# exit 1 after 15702 ms at 0f92ab0b8cb2e194209cf742d34f125e5e06b624
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "processes",
+      "at": "2026-12-20T03:31:40.141Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "narrow-command",
+          "status": "fail",
+          "ms": 7535,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 5 {\"eval\":\"document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce/.verify/drives/2026-12-20T03-31-32-736Z/fail-mobile-step5.png and the aria snapshot"
+            }
+          ],
+          "tail": "ySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2\",\n          \"equals\": true\n        },\n        \"reason\": \"eval returned false, expected true\",\n        \"screenshot\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce/.verify/drives/2026-12-20T03-31-32-736Z/fail-mobile-step5.png\",\n        \"aria\": \"- region \\\"Workspace\\\":\\n  - button \\\"Back to conversation\\\"\\n  - button \\\"Terminal\\\"\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\" [pressed]\\n  - button \\\"Refresh processes\\\"\\n  - text: 1 process · 0% CPU · 5 MB\\n  - table:\\n    - rowgroup:\\n      - row \\\"PID Command CPU Memory Running Stop\\\":\\n        - cell \\\"PID\\\"\\n        - cell \\\"Command\\\"\\n        - cell \\\"CPU\\\"\\n        - cell \\\"Memory\\\"\\n        - cell \\\"Running\\\"\\n        - cell \\\"Stop\\\"\\n    - rowgroup:\\n      - row \\\"2902477 terminal/bin/bash -l 0% 5 MB 4s Stop process 2902477 /bin/bash -l\\\":\\n        - cell \\\"2902477\\\"\\n        - cell \\\"terminal/bin/bash -l\\\":\\n          - button \\\"terminal/bin/bash -l\\\":\\n            - text: terminal\\n            - code: /bin/bash -l\\n        - cell \\\"0%\\\"\\n        - cell \\\"5 MB\\\"\\n        - cell \\\"4s\\\"\\n        - cell \\\"Stop process 2902477 /bin/bash -l\\\":\\n          - button \\\"Stop process 2902477 /bin/bash -l\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 22%\\\": iso-host 0% · 22%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 5,\n          \"eval\": \"document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 5 {\\\"eval\\\":\\\"document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce/.verify/drives/2026-12-20T03-31-32-736Z/fail-mobile-step5.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "processes/narrow-command",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

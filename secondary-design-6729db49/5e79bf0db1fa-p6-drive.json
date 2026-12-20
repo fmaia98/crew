@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "session:s1a2918e7da82",
+  "build": {
+    "sha": "6729db4998b1c7121903d437a15f2eef387aafb4",
+    "short": "6729db4",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T03:46:04.007Z"
+  },
+  "dir": ".verify/final/todo",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6453,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/final/todo/todo-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 6048,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/todo/todo-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

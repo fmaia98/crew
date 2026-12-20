@@ -1,0 +1,62 @@
+{
+  "ok": false,
+  "route": "session:s1a2917619946",
+  "build": {
+    "sha": "9b30b144edc779fa7b909fd5dae5765997466181",
+    "short": "9b30b14",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T03:19:25.469Z"
+  },
+  "dir": ".verify/compact-before",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4656,
+      "steps": 7,
+      "failed": {
+        "step": 6,
+        "action": {
+          "eval": "document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": ".verify/compact-before/fail-mobile-step6.png",
+        "aria": "- region \"Workspace\":\n  - button \"Back to conversation\"\n  - button \"Terminal\"\n  - button \"Subagents\"\n  - button \"Processes\" [pressed]\n  - button \"Refresh processes\"\n  - text: 1 process · 0% CPU · 5 MB\n  - table:\n    - rowgroup:\n      - row \"PID Command CPU Memory Running Stop\":\n        - cell \"PID\"\n        - cell \"Command\"\n        - cell \"CPU\"\n        - cell \"Memory\"\n        - cell \"Running\"\n        - cell \"Stop\"\n    - rowgroup:\n      - row \"2532348 terminal/bin/bash -l 0% 5 MB 31s Stop process 2532348 /bin/bash -l\":\n        - cell \"2532348\"\n        - cell \"terminal/bin/bash -l\":\n          - button \"terminal/bin/bash -l\":\n            - text: terminal\n            - code: /bin/bash -l\n        - cell \"0%\"\n        - cell \"5 MB\"\n        - cell \"31s\"\n        - cell \"Stop process 2532348 /bin/bash -l\":\n          - button \"Stop process 2532348 /bin/bash -l\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Claude · TEST-Work usage\": Claude TEST-Work Sign in\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 23%\": iso-host 0% · 23%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/compact-before/commands-mobile.png",
+          "size": {
+            "width": 640,
+            "height": 1136
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "bad-shot-size",
+      "msg": ".verify/compact-before/commands-mobile.png is 640x1136, expected 780x1688"
+    },
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 6 {\"eval\":\"document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see .verify/compact-before/fail-mobile-step6.png and the aria snapshot"
+    }
+  ]
+}

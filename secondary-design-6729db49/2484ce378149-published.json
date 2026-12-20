@@ -1,0 +1,30 @@
+{
+  "label": "secondary-design-fdfdb7f3",
+  "commit": "39e63029684c2e5a43acd9c9aec9eee2baaf5302",
+  "urls": {
+    "p5-voice-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/2cb888fe0ab8-p5-voice-mobile.png",
+    "p5-voice-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/eb1f4c1e8798-p5-voice-desktop.png",
+    "p5-settings-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/06340fd51025-p5-settings-mobile.png",
+    "p5-settings-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/cc4d2b53482d-p5-settings-desktop.png",
+    "p1-commands-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/7f512270954d-p1-commands-mobile.png",
+    "p4-terminal-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/2f72bdd41e79-p4-terminal-mobile.png",
+    "p4-attach-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/b638a342b054-p4-attach-mobile.png",
+    "p1-fail-mobile-step6.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/7f512270954d-p1-fail-mobile-step6.png",
+    "p3-steps-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/f03b15620a90-p3-steps-desktop.png",
+    "p1-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/b273271d3a36-p1-drive.json",
+    "p2-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/0fbeffc1be26-p2-cmd.log",
+    "p4-subagents-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/8ce7d7f4600d-p4-subagents-mobile.png",
+    "p4-steps-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/d21da9028eae-p4-steps-mobile.png",
+    "p5-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/eaa21fc630a9-p5-drive.json",
+    "bundle.json": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/a5f6f5ca68fd-bundle.json",
+    "p4-processes-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/ca1b29e911c4-p4-processes-mobile.png",
+    "p3-terminal-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/13895210d56e-p3-terminal-desktop.png",
+    "p6-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/1e066b15411c-p6-cmd.log",
+    "p3-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/77bb0b6c693d-p3-drive.json",
+    "p3-attach-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/98850e61ec12-p3-attach-desktop.png",
+    "p7-design.json": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/7b2d45005c0e-p7-design.json",
+    "p4-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/5100a914393b-p4-drive.json",
+    "p3-subagents-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/372608ed343c-p3-subagents-desktop.png",
+    "p3-processes-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/39e63029684c2e5a43acd9c9aec9eee2baaf5302/secondary-design-fdfdb7f3/3f3357174483-p3-processes-desktop.png"
+  }
+}
