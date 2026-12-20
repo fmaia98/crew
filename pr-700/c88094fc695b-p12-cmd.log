@@ -1,0 +1,10 @@
+$ set -o pipefail; gh run view 50556951136 --json headSha,conclusion,jobs,url | jq -e --arg sha "510e0773580e8dfbb9d3ecc0e128bffe37460f6a" '. as $r | {url,headSha,conclusion},($r.headSha==$sha and $r.conclusion=="success" and any($r.jobs[].steps[]; .name=="Build and test on iPhone simulator" and .conclusion=="success"))'
+# exit 0 after 1049 ms at 510e0773580e8dfbb9d3ecc0e128bffe37460f6a
+
+{
+  "url": "https://github.com/giovaniif/crew/actions/runs/50556951136",
+  "headSha": "510e0773580e8dfbb9d3ecc0e128bffe37460f6a",
+  "conclusion": "success"
+}
+true
+
