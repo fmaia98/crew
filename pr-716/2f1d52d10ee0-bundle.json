@@ -1,0 +1,252 @@
+{
+  "v": 1,
+  "claim": "While iOS suspends Crew, local alerts miss approvals and completed turns. A push-enabled hub now advertises Apple push on Hosts and accepts private device registration, so the signed app can receive generic alerts without an open socket.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-iphone-push",
+  "base": "9a4bb1d0166681143cfeef888ff2c3065b4406eb",
+  "head": "8923ebbdbd442fc776bb63d9f2217c5cabd6b555",
+  "changed": [
+    {
+      "status": "M",
+      "path": ".gitignore"
+    },
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "PRIVACY.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/mobile.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/push.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/mobile.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/IOS_BUILDS.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Transport.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/SwitchyardApp.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SettingsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/YardTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/project.yml"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/MobileSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/mobile.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/mobile.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-20T03:12:58.571Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "c1f4fd48a1d6317fd5241626d63a28df960a7570",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "aa44d5a0162c5d1307d240c02cd36423a17c3a8a2e30427dc6edf49d87509f44"
+        },
+        {
+          "path": "p1-setup-desktop.png",
+          "sha256": "c443d7fbda4340f24354df9ef96f877fa3d98e11ff342990a32d0ffcc91a7ffb"
+        }
+      ],
+      "addedAt": "2026-12-20T03:12:58.640Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "c1f4fd48a1d6317fd5241626d63a28df960a7570",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "4005beeafad3f6a3fc687cf8b72948c70a1138e896f0045b19d7ae3359bad518"
+        },
+        {
+          "path": "p2-setup-mobile.png",
+          "sha256": "bef9558ef7a01faefbbd0bf576eb5c513fe873c7d11c1105f295589b5ba4fe64"
+        }
+      ],
+      "addedAt": "2026-12-20T03:12:58.693Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "c1f4fd48a1d6317fd5241626d63a28df960a7570",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "900810727eb238b970579bcd240d433f93d2123a00e5b81c2f2ba3b0716f52f8"
+        }
+      ],
+      "addedAt": "2026-12-20T03:12:58.748Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test mobile push_registration",
+      "exit": 101
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8923ebbdbd442fc776bb63d9f2217c5cabd6b555",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "00c3bf9eeeb0f94147a5666833eb1b5a3e54662b93020c6a847f83a56d3e5efb"
+        },
+        {
+          "path": "p4-registration-desktop.png",
+          "sha256": "34aa6e5f46ae3b16d65fd8cda6a6aadf2f867f263c16468d7cb1b8f2e8f386e9"
+        }
+      ],
+      "addedAt": "2026-12-20T03:13:42.846Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8923ebbdbd442fc776bb63d9f2217c5cabd6b555",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "4c0c2695753033d03440aae261fca05f7acf8bcb389ae01754d766a90eca2b10"
+        },
+        {
+          "path": "p5-registration-mobile.png",
+          "sha256": "f7dcc005f4aed1341882e1af0eb510135ad3159002d5a8db4192b32705b4cec3"
+        }
+      ],
+      "addedAt": "2026-12-20T03:13:46.923Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "8923ebbdbd442fc776bb63d9f2217c5cabd6b555",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "513a2c7065c789ded663080899bc81e642336c8e8a33d60e6ea8d46325cec8d0"
+        }
+      ],
+      "addedAt": "2026-12-20T03:13:46.966Z",
+      "cmd": "verify/yv design-check --base 9a4bb1d01666",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "8923ebbdbd442fc776bb63d9f2217c5cabd6b555",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "d1420d832b1ed84d5d04267f813339265b13fbc0e768345bd23f7d266d01a9a2"
+        }
+      ],
+      "addedAt": "2026-12-20T03:13:47.052Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}

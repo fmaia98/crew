@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "hosts",
+  "build": {
+    "sha": "c1f4fd48a1d6317fd5241626d63a28df960a7570",
+    "short": "c1f4fd4",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T03:05:50.831Z"
+  },
+  "dir": ".verify/base-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2199,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/base-mobile/setup-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

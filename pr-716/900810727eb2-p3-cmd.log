@@ -1,0 +1,29 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test mobile push_registration
+# exit 101 after 4115 ms at c1f4fd48a1d6317fd5241626d63a28df960a7570
+
+
+running 1 test
+test push_registration_is_private_revocable_and_survives_reconnects ... FAILED
+
+failures:
+
+---- push_registration_is_private_revocable_and_survives_reconnects stdout ----
+
+thread 'push_registration_is_private_revocable_and_survives_reconnects' (2416897) panicked at crates/yardd/tests/mobile.rs:59:5:
+assertion `left == right` failed
+  left: Null
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-2416896-push-register-0 for inspection
+
+
+failures:
+    push_registration_is_private_revocable_and_survives_reconnects
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.17s
+
+
+   Compiling yardd v0.36.0 (/home/giovani/.yard/wt/switchyard/fix-iphone-push/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 3.88s
+     Running tests/mobile.rs (target/debug/build/yardd/3dd318ed39dcae0f/out/mobile-3dd318ed39dcae0f)
+error: test failed, to rerun pass `-p yardd --test mobile`
