@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.2 (2026-12-20)
+
+- On desktop and mobile web, Slack threads now start collapsed under each mate. Select the count beside a mate’s name to see three recent conversations, or **Show more** to browse the rest.
+- Thread subjects appear above the channel and time, so you can tell alerts from the same channel apart. **Show fewer** keeps the open thread visible.
+
 ## 0.36.1 (2026-12-20)
 
 - Get iPhone alerts for approvals, errors and completed turns while Crew is in the background. On a [push-enabled host](https://github.com/giovaniif/crew/blob/v0.36.1/docs/IOS_BUILDS.md#optional-apple-push-alerts), turn on **Notify me** and **Background alerts** in Crew’s iPhone settings. Tap an alert to open its chat.
