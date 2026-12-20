@@ -1,0 +1,28 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd voice_recordings_follow
+# exit 101 after 4543 ms at e529f3164b7cd90b949ed8a32d5372e778a0d0f3
+
+
+running 1 test
+test remote::tests::voice_recordings_follow_the_session_or_the_explicit_transcriber ... FAILED
+
+failures:
+
+---- remote::tests::voice_recordings_follow_the_session_or_the_explicit_transcriber stdout ----
+
+thread 'remote::tests::voice_recordings_follow_the_session_or_the_explicit_transcriber' (2029199) panicked at crates/yardd/src/remote.rs:1481:9:
+assertion `left == right` failed
+  left: None
+ right: Some("h1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    remote::tests::voice_recordings_follow_the_session_or_the_explicit_transcriber
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 214 filtered out; finished in 0.00s
+
+
+   Compiling yardd v0.36.2 (/home/giovani/.yard/wt/switchyard/fix-voice-reporter/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 4.49s
+     Running unittests src/main.rs (target/debug/build/yardd/aaf01dd907374691/out/yardd-aaf01dd907374691)
+error: test failed, to rerun pass `-p yardd --bin yardd`

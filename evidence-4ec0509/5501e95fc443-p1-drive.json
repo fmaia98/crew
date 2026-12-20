@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "route": "session:h1a29522e6edd~s1a29522e7601",
+  "build": {
+    "sha": "c9aa02d57f9977f8e40e6a234c3b7e378db4b227",
+    "short": "c9aa02d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T20:26:46.612Z"
+  },
+  "dir": ".verify/voice-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 10474,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/voice-base/wrong-host-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{window.__said=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()",
+          "value": 1
+        },
+        {
+          "step": 3,
+          "eval": "(()=>{window.__before=(document.querySelector(\".thread\")?.textContent.match(/Echo: And so my fellow Americans/gi)||[]).length;return 1})()",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "voice.text",
+          "message": "This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it."
+        },
+        {
+          "op": "voice.text",
+          "message": "This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it."
+        }
+      ],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 10449,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/voice-base/wrong-host-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{window.__said=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()",
+          "value": 1
+        },
+        {
+          "step": 3,
+          "eval": "(()=>{window.__before=(document.querySelector(\".thread\")?.textContent.match(/Echo: And so my fellow Americans/gi)||[]).length;return 1})()",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "voice.text",
+          "message": "This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it."
+        },
+        {
+          "op": "voice.text",
+          "message": "This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it."
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

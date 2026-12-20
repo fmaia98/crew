@@ -1,0 +1,324 @@
+{
+  "v": 1,
+  "claim": "Recordings reach the ready remote transcriber and voice mode sends, reads and resumes. Sent bubbles use standard grey. No reporter remains in chats or Settings.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-voice-reporter",
+  "base": "c9aa02d57f9977f8e40e6a234c3b7e378db4b227",
+  "head": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "D",
+      "path": "mobile/Crew/Core/BugReport.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "D",
+      "path": "mobile/Crew/UI/BugReportView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MatesHomeView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "D",
+      "path": "mobile/CrewTests/BugReportTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "ui/package.json"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "D",
+      "path": "ui/src/BugReporterButton.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "D",
+      "path": "ui/src/bugReporter.test.ts"
+    },
+    {
+      "status": "D",
+      "path": "ui/src/bugReporter.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/README.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/bug-reporter.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/settings.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/voice.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-20T20:29:42.261Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "c9aa02d57f9977f8e40e6a234c3b7e378db4b227",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "5501e95fc443cc87cc33f6fd7505e0fbad7300c3da7db5d8cf7c158ba0b06fd9"
+        },
+        {
+          "path": "p1-wrong-host-mobile.png",
+          "sha256": "572bb3411cf8b0b64c6789db06f8ebfbbaa738db769657fd11ed739d032f9fdb"
+        },
+        {
+          "path": "p1-wrong-host-desktop.png",
+          "sha256": "7da3235da30ff3a8a659df806c09ddea8c1dfbee647c4166b6bf1b76fad2198b"
+        }
+      ],
+      "addedAt": "2026-12-20T20:29:42.304Z",
+      "failedApi": [
+        "voice.text: This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it.",
+        "voice.text: This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it.",
+        "voice.text: This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it.",
+        "voice.text: This host has no speech-to-text (whisper-cli, a whisper model missing). Run scripts/install-whisper.sh on it."
+      ]
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "c9aa02d57f9977f8e40e6a234c3b7e378db4b227",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "feb4656ffec764762aef51c160d36417deb7969e1771f743ff1f991438016f96"
+        },
+        {
+          "path": "p2-graphite-mobile.png",
+          "sha256": "13d93cb02fa100b03d3758d07cc2d2b5f605eed88f94921159161765f10ca706"
+        },
+        {
+          "path": "p2-graphite-desktop.png",
+          "sha256": "38c317ac916e66c42f3cc3d58895ca2e0aa3ce77dd46aafab92793033cb0ad0a"
+        }
+      ],
+      "addedAt": "2026-12-20T20:29:42.352Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "e529f3164b7cd90b949ed8a32d5372e778a0d0f3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "0e840f152adb0f3b4240f2420a487a70831cd604fdbfa445f2c67c68659bdb77"
+        }
+      ],
+      "addedAt": "2026-12-20T20:29:42.429Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd voice_recordings_follow",
+      "exit": 101
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "44e13b2df8010e7e4401e1cd5032ee00572f44fa8d1b1a1c69ecdfb727a9a8ba"
+        }
+      ],
+      "addedAt": "2026-12-20T20:31:58.962Z",
+      "cmd": "YARD_TEST_VOICE_SAMPLE=\"$HOME/.local/share/crew/whisper/src/samples/jfk.wav\" YARD_DATA_DIR=\"$(mktemp -d)\" CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd voice && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "d4c13537e8656c3c4259539a32d15b938b409815a4d0ca231b2f0ba2ee570f36"
+        }
+      ],
+      "addedAt": "2026-12-20T20:32:09.311Z",
+      "cmd": "verify/yv design-check --base c9aa02d57f99",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "9175593a954cb27185376dc1564c9b5fe0b9478d463423c46bcaa9cc80f0de10"
+        },
+        {
+          "path": "p6-remote-transcribed-mobile.png",
+          "sha256": "7cbde3184732f25e59eec1511748aa6a9ee7979eafdb8532610ab6a884392f5c"
+        },
+        {
+          "path": "p6-remote-transcribed-desktop.png",
+          "sha256": "10fad70ec668024d11a55f665fedffdbb7b60da6b17a9537f129fa7fea01dc16"
+        }
+      ],
+      "addedAt": "2026-12-20T20:32:39.896Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "6c38282343ca77f1d60b33c21c7ab62e881d30272236a3e6b1f4eeea14d1b69e"
+        },
+        {
+          "path": "p7-grey-mobile.png",
+          "sha256": "fb45b6f62fbec3151d219ea2b8188d3d284f4c3d5b6ad971aa033d69c167552e"
+        },
+        {
+          "path": "p7-grey-desktop.png",
+          "sha256": "69e48010ddb9e687f96ab58f3307c1759e86c5dbb296d04802cac9554cf13c99"
+        }
+      ],
+      "addedAt": "2026-12-20T20:32:39.942Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "caf8caaefee650681d41d2cd9e7660e2a508b9297e5e08a08256986e6fdfa4ae"
+        },
+        {
+          "path": "p8-settings-mobile.png",
+          "sha256": "2b8c41f71094b79346346b7ad084d34260239370ee157e11aaa8e2aa797ec7c7"
+        },
+        {
+          "path": "p8-settings-desktop.png",
+          "sha256": "1d213f74d62a077e37fa6534954dc3dd0af4c88e56a30ff15f500dbff6ffdaca"
+        }
+      ],
+      "addedAt": "2026-12-20T20:32:39.992Z",
+      "failedApi": []
+    }
+  ]
+}

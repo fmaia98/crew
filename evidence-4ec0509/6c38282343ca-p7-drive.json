@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "4ec0509cab1bafd78a8ceb9f47bb3ebc7cc866c2",
+    "short": "4ec0509",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T20:31:52.882Z"
+  },
+  "dir": ".verify/chat-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4176,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/chat-head/grey-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "getComputedStyle(document.querySelector(\".mate-thread .bubble\")).backgroundColor",
+          "value": "rgb(243, 243, 243)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3208,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/chat-head/grey-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "getComputedStyle(document.querySelector(\".mate-thread .bubble\")).backgroundColor",
+          "value": "rgb(243, 243, 243)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
