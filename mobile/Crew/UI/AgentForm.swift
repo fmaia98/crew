@@ -131,11 +131,11 @@ struct AgentFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 Section {
                     HStack(spacing: 14) {
                         AgentAvatar(id: existing?.id ?? "new", color: color, face: face, size: 56)
-                        TextField("Name it", text: $name)
+                        TextField("Mate name", text: $name)
                             .font(.title3.weight(.semibold))
                             .textInputAutocapitalization(.words)
                             .accessibilityLabel("Name")
@@ -144,11 +144,11 @@ struct AgentFormView: View {
                     if !name.isEmpty, let nameIssue {
                         Text(nameIssue).foregroundStyle(Color.yardBad)
                     } else {
-                        Text(name.trimmingCharacters(in: .whitespaces).isEmpty ? "A word or a few: it is @mentioned by a handle made from them." : "Mention it as @\(AgentRules.handleBase(AgentRules.cleanName(name))) in any message.")
+                        Text(name.trimmingCharacters(in: .whitespaces).isEmpty ? "Give your mate a name to create its @handle." : "Mention it as @\(AgentRules.handleBase(AgentRules.cleanName(name))) in any message.")
                     }
                 }
-                Section("Look") {
-                    HStack(spacing: 0) {
+                Section("Appearance") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 0)]) {
                         ForEach(AgentRules.colors, id: \.self) { c in
                             Button {
                                 color = c
@@ -173,7 +173,7 @@ struct AgentFormView: View {
                         if !AgentRules.faces.contains(face) { Text("From its id").tag(face) }
                     }
                 }
-                Section("What it is for") {
+                Section("Description") {
                     TextField("Reviews my pull requests", text: $about)
                 }
                 Section {
@@ -182,7 +182,7 @@ struct AgentFormView: View {
                 } header: {
                     Text("Instructions")
                 } footer: {
-                    Text("Given at the start of its conversation. A change reaches it with its next message.")
+                    Text("Changes take effect on the next message.")
                 }
                 Section {
                     TextField("Facts to keep in mind: names, conventions, where things live", text: $memory, axis: .vertical)
@@ -190,7 +190,7 @@ struct AgentFormView: View {
                 } header: {
                     Text("Memory")
                 } footer: {
-                    Text("It edits its memory itself too.")
+                    Text("Your mate can also update these notes.")
                 }
                 Section {
                     if yard.launchHosts.count > 1 || host != "local" {
@@ -210,7 +210,7 @@ struct AgentFormView: View {
                     }
                     RunPickers(yard: yard, host: host, choice: $choice, permission: $permission)
                 } header: {
-                    Text("Where and how")
+                    Text("Workspace")
                 } footer: {
                     Text(whereNote)
                 }
@@ -219,13 +219,14 @@ struct AgentFormView: View {
                 }
                 if let existing, !existing.builtin {
                     Section {
-                        Button("Delete agent", role: .destructive) { confirmDelete = true }
+                        Button("Delete mate", role: .destructive) { confirmDelete = true }
                     }
                 }
             }
+            .crewList()
             .pickerStyle(.menu)
             .folderPicker($pickFolder, yard: yard, host: host, cwd: $cwd)
-            .navigationTitle(existing.map { "Edit \($0.name)" } ?? "New agent")
+            .navigationTitle(existing.map { "Edit \($0.name)" } ?? "New mate")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -1,3 +1,4 @@
+import { SelectPicker } from "./SelectPicker";
 import { useRef, useState, type DragEvent, type FormEvent, type PointerEvent } from "react";
 import { Icon, PLUS } from "./App";
 import { useArtifact } from "./ArtifactView";
@@ -192,9 +193,14 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
                 {step.detail && <div className={`small ${step.status === "blocked" ? "warn" : "muted"}`}>{step.detail}</div>}
                 {step.user && <div className="muted small">Edited by you</div>}
               </div>
-              <select className="todo-status" aria-label={`Status for ${step.text}`} value={step.status} disabled={saving} onChange={(event) => setStatus(step, event.target.value as Status)}>
-                {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <SelectPicker
+                className="todo-status"
+                label={`Status for ${step.text}`}
+                value={step.status}
+                disabled={saving}
+                onChange={(value) => setStatus(step, value)}
+                options={(Object.keys(statuses) as Status[]).map((value) => ({ value, label: statuses[value] }))}
+              />
             </li>
           ))}
         </ol>

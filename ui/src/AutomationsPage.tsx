@@ -16,6 +16,7 @@ import { AnchoredPopover } from "./AnchoredPopover";
 import { SessionLinkMenu } from "./SessionLinks";
 import {
   BranchPicker,
+  CLOCK,
   Cloud,
   FolderPicker,
   HostPicker,
@@ -139,6 +140,7 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
   return (
     <section className="automation" aria-label={a.name}>
       <div className="automation-head">
+        <Icon d={CLOCK} size={16} />
         <strong className="automation-name" title={a.name}>
           {a.name}
         </strong>
@@ -376,14 +378,14 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
               id="automation-prompt"
               className="field automation-prompt"
               aria-label="Prompt"
-              rows={6}
+              rows={4}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="What each run should do"
             />
           </div>
           <div className="automation-field">
-            <span className="automation-label">Where and how</span>
+            <span className="automation-label">Workspace</span>
             <div className="new-chips">
               {editing ? (
                 <span className="muted small">Runs on {hostName(state, host0)}</span>
@@ -481,20 +483,8 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
               {error ?? problem}
             </div>
           )}
-          <div className="row">
-            <button type="button" className="btn-primary" disabled={!!problem || saving || !state.connected} onClick={() => void save()}>
-              {saving ? "Saving" : "Save automation"}
-            </button>
-            <button type="button" className="btn-text" onClick={() => actions.go({ page: "automations" })}>
-              Cancel
-            </button>
-            <span className="spacer" />
-            {editing && !confirmDelete && (
-              <button type="button" className="btn-text danger" onClick={() => setConfirmDelete(true)}>
-                Delete automation
-              </button>
-            )}
-            {editing && confirmDelete && (
+          <div className="form-actions">
+            {editing && confirmDelete ? (
               <>
                 <span className="muted small">Its runs stay as sessions.</span>
                 <button
@@ -509,6 +499,21 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                 </button>
                 <button type="button" className="btn-text" onClick={() => setConfirmDelete(false)}>
                   Keep it
+                </button>
+              </>
+            ) : (
+              <>
+                {editing && (
+                  <button type="button" className="btn-text danger" aria-label="Delete automation" onClick={() => setConfirmDelete(true)}>
+                    Delete<span className="action-detail"> automation</span>
+                  </button>
+                )}
+                <span className="spacer" />
+                <button type="button" className="btn-text" onClick={() => actions.go({ page: "automations" })}>
+                  Cancel
+                </button>
+                <button type="button" className="btn-primary" disabled={!!problem || saving || !state.connected} onClick={() => void save()}>
+                  {saving ? "Saving" : "Save automation"}
                 </button>
               </>
             )}

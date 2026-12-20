@@ -101,7 +101,7 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
             aria-autocomplete="list"
             aria-controls={listId}
             aria-activedescendant={rows.length ? optionId(selected) : undefined}
-            placeholder="Search sessions, pages and Slack…"
+            placeholder="Search Crew…"
             spellCheck={false}
             value={query}
             onChange={(e) => { setQuery(e.target.value); setActive(null); }}

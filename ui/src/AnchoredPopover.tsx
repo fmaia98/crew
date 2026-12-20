@@ -20,6 +20,7 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
   close.current = onClose;
   const escape = useRef(onEscape);
   escape.current = onEscape;
+  const rowMenu = variant === "row-menu";
   const usage = variant === "usage-popover";
   useLayoutEffect(() => {
     const el = panel.current;
@@ -38,28 +39,35 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
       const usageBelow = below >= 400 || below >= above;
       const room = Math.max(above, below);
       el.style.maxHeight = `${phone ? Math.max(0, Math.min(height - 16, height * .88)) : usage ? Math.min(480, Math.max(0, usageBelow ? below : above)) : room >= 96 ? room : height - 16}px`;
-      el.style.maxWidth = `${Math.max(0, width - (phone && usage ? 0 : 16))}px`;
-      el.style.width = phone && usage ? `${width}px` : "";
+      el.style.maxWidth = `${Math.max(0, width - (phone ? 0 : 16))}px`;
+      el.style.width = phone ? `${width}px` : "";
       const box = el.getBoundingClientRect();
       if (phone) {
-        const inset = usage ? 0 : 8;
-        el.style.left = `${leftEdge + inset}px`;
-        el.style.top = `${topEdge + height - box.height - inset}px`;
+        el.style.left = `${leftEdge}px`;
+        el.style.top = `${topEdge + height - box.height}px`;
         return;
       }
-      const left = usage && (r.left + r.right) / 2 > leftEdge + width / 2 ? r.right - box.width : r.left;
-      const opensAbove = above >= box.height + 2 || above > below;
+      const left = rowMenu || (usage && (r.left + r.right) / 2 > leftEdge + width / 2) ? r.right - box.width : r.left;
+      const opensAbove = rowMenu ? below < box.height && above > below : above >= box.height + 2 || above > below;
       const top = usage ? (usageBelow ? r.bottom + 6 : r.top - box.height - 6)
         : opensAbove ? r.top - box.height - 8 : r.bottom + 8;
       el.style.left = `${Math.max(leftEdge + 8, Math.min(left, leftEdge + width - box.width - 8))}px`;
       el.style.top = `${Math.max(topEdge + 8, Math.min(top, topEdge + height - box.height - 8))}px`;
     };
     position();
-    (el.querySelector<HTMLElement>("[aria-checked=true], [aria-current=true]") ?? [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].find((item) => item.getClientRects().length) ?? el).focus({ preventScroll: true });
+    const selected = el.querySelector<HTMLElement>("[aria-checked=true], [aria-current=true]");
+    const first = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].find((item) => item.getClientRects().length);
+    (first instanceof HTMLInputElement ? first : selected ?? first ?? el).focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: "nearest" });
     const resize = new ResizeObserver(position);
     resize.observe(el);
     window.addEventListener("resize", position);
-    window.addEventListener("scroll", position, true);
+    const onScroll = (event: Event) => {
+      // A menu belongs to a single row, which can scroll out of the sidebar.
+      if (rowMenu && (!(event.target instanceof Node) || !el.contains(event.target))) close.current();
+      else position();
+    };
+    window.addEventListener("scroll", onScroll, true);
     viewport?.addEventListener("resize", position);
     viewport?.addEventListener("scroll", position);
     const key = (event: KeyboardEvent) => {
@@ -95,20 +103,21 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
     return () => {
       resize.disconnect();
       window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
+      window.removeEventListener("scroll", onScroll, true);
       viewport?.removeEventListener("resize", position);
       viewport?.removeEventListener("scroll", position);
       document.removeEventListener("keydown", key, true);
       if (trigger.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [anchor, usage, variant]);
+  }, [anchor, usage, rowMenu, variant]);
   return createPortal(
     <>
       <div className="anchored-scrim" style={{ zIndex: layer }} onPointerDown={onClose} />
-      <div ref={panel} data-anchored-panel="" className={`anchored-popover ${variant}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={{ zIndex: layer + 1 }}>
+      <div ref={panel} data-anchored-panel="" className={`anchored-popover ${variant}`} role={rowMenu ? "menu" : "dialog"} aria-modal={rowMenu ? undefined : true} aria-label={label} tabIndex={-1} style={{ zIndex: layer + 1 }}>
         <Depth.Provider value={depth + 1}>{children}</Depth.Provider>
       </div>
     </>,
-    document.body,
+    // A modal dialog makes everything outside it inert, including body portals.
+    anchor.current?.closest("dialog[open]") ?? document.body,
   );
 }

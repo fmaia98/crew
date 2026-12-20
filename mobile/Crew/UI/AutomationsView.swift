@@ -21,9 +21,9 @@ struct AutomationsView: View {
             let now = context.date.timeIntervalSince1970 * 1000
             List(selection: $app.selected) {
                 Text("Automations")
-                    .font(.system(size: 34, weight: .bold))
+                    .font(.largeTitle.bold())
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
                 if case .offline(let why) = yard.link {
                     OfflineRow(reason: why) { yard.resume() }
                         .listRowSeparator(.hidden)
@@ -35,7 +35,7 @@ struct AutomationsView: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .crewList()
             .contentMargins(.bottom, 100, for: .scrollContent)
         }
         .overlay {
@@ -84,7 +84,7 @@ struct AutomationsView: View {
             )
             .swipeActions(edge: .leading) {
                 Button { run(a, host: host) } label: { Label("Run now", systemImage: "play.fill") }
-                    .tint(.yardInfo)
+                    .tint(MateGraphite.bubble)
             }
             .swipeActions(edge: .trailing) {
                 Button { deleting = FormRoute(host: host, id: a.id) } label: { Label("Delete", systemImage: "trash") }
@@ -175,7 +175,7 @@ struct AutomationRow: View {
                 .disabled(!online)
                 .accessibilityLabel("Enabled: \(automation.name)")
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 8)
     }
 }
 

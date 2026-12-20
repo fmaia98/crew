@@ -148,6 +148,14 @@ wrapped inside the pane; tapping again folds it back to one line.
 yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Workspace"},{"click":"role:button:Terminal"},{"wait":"label:Terminal input"},{"type":"sh -c \"sleep 309 & wait\" TEST-the-end-of-a-long-command-line\n","target":"label:Terminal input"},{"click":"role:button:Processes"},{"expect":{"css":".proc-row","hasText":"sleep 309 & wait"},"timeout":20000},{"eval":"(() => { const td=[...document.querySelectorAll(\".proc-row .proc-cmd\")].find((e)=>e.textContent.includes(\"sleep 309\")); const c=td.querySelector(\"code\"); return c.getBoundingClientRect().right <= td.getBoundingClientRect().right + 1 && td.innerText.includes(\"TEST-the-end-of-a-long-command-line\"); })()","equals":false},{"click":{"css":".proc-row .proc-cmd","hasText":"sleep 309 & wait"}},{"eval":"(() => { const td=[...document.querySelectorAll(\".proc-row .proc-cmd\")].find((e)=>e.textContent.includes(\"sleep 309\")); const c=td.querySelector(\"code\"); return c.getBoundingClientRect().right <= td.getBoundingClientRect().right + 1 && td.innerText.includes(\"TEST-the-end-of-a-long-command-line\"); })()","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"command-open"},{"click":{"css":".proc-row .proc-cmd","hasText":"sleep 309 & wait"}},{"eval":"(() => { const td=[...document.querySelectorAll(\".proc-row .proc-cmd\")].find((e)=>e.textContent.includes(\"sleep 309\")); const c=td.querySelector(\"code\"); return c.getBoundingClientRect().right <= td.getBoundingClientRect().right + 1 && td.innerText.includes(\"TEST-the-end-of-a-long-command-line\"); })()","equals":false},{"click":"css:.proc-row:has-text(\"sleep 309 & wait\") .proc-kill"},{"click":"role:button:with its children"},{"expect":{"css":".proc-row","hasText":"sleep 309"},"visible":false,"timeout":10000}]'
 ```
 
+### narrow-command
+Viewports: mobile
+The command gets at least half the width of a small phone before expansion.
+
+```sh
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"resize":{"width":320,"height":568}},{"click":"role:button:Workspace"},{"expect":"css:.xterm","text":"$"},{"click":"role:button:Processes"},{"expect":"css:.proc-cmd-toggle"},{"eval":"document.querySelector(\u0027.proc-cmd-toggle\u0027).clientWidth >= innerWidth / 2","equals":true}]'
+```
+
 ## Gotchas
 - Below 1100 px the docked pane is hidden (`@media (max-width: 1100px)`); the Processes view is reached through the header's Workspace button. Mobile recipes open it first with `role:button:Workspace`, then pick the view with `role:button:Processes` (the view switches are buttons, not tabs). `.workspace-open` is the class the session gets while that sheet is open, not the button: a `click` on it times out (patrol 2026-11-27).
 - The list is the host sampler's, up to 3 s old, so a process that started a moment ago shows on the next refresh.

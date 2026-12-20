@@ -52,11 +52,7 @@ struct NewSessionView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background {
-                LinearGradient(colors: [engine.tint.opacity(0.14), .clear], startPoint: .top, endPoint: .center)
-                    .ignoresSafeArea()
-                    .animation(.smooth, value: engineRaw)
-            }
+            .tint(Color.yardAccent)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Composer(
                     text: draft, uploads: $uploads,
@@ -109,7 +105,7 @@ struct NewSessionView: View {
                             .padding(.vertical, 6)
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(e == engine ? .regular.tint(e.tint.opacity(0.35)).interactive() : .regular.interactive(), in: .capsule)
+                        .background(e == engine ? Color.yardBubble : Color.clear, in: .rect(cornerRadius: 12))
                         .accessibilityAddTraits(e == engine ? .isSelected : [])
                     }
                 }
@@ -178,13 +174,13 @@ struct NewSessionView: View {
         }
         .pickerStyle(.menu)
         .padding(.vertical, 4)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .overlay { RoundedRectangle(cornerRadius: 16).stroke(.quaternary) }
     }
 
     private func row<Trailing: View>(_ title: String, _ symbol: String, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .foregroundStyle(engine.tint)
+                .foregroundStyle(.secondary)
                 .frame(width: 24)
             Text(title)
             Spacer(minLength: 12)
@@ -281,6 +277,7 @@ struct FolderPicker: View {
             }
         }
         .foregroundStyle(.primary)
+        .crewList()
         .navigationTitle(path.map { SessionMeta.name(of: $0) } ?? title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: path == nil ? "Search projects" : "Filter folders")

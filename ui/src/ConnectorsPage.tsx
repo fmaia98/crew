@@ -250,7 +250,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           <div className="cx-head">
             <div className="cx-head-text">
               <h1>Connectors</h1>
-              <p className="muted">The services your sessions and mates can use. Connect one once per account and every session on that account has it.</p>
+              <p className="muted">Connect a service once for all sessions on an account.</p>
             </div>
             {hosts.length > 1 && <SelectPicker label="Connector host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />}
             {refresh}

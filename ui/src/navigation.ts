@@ -71,7 +71,11 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
       return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Mate", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Mates", mark: chat ? markFor(chat) : undefined, engine: chat?.engine, route: { page: "agent", id: a.id } };
     })
     .filter(matches);
-  const pages = PAGES.filter(matches);
+  // Enter should open Sessions even when earlier page descriptions mention sessions.
+  const title = words.join(" ");
+  const pages = PAGES.filter(matches).sort((a, b) =>
+    Number(b.title.toLowerCase() === title) - Number(a.title.toLowerCase() === title),
+  );
   // The empty palette is for Crew work; a Slack conversation shows after a search.
   const slack = withoutMateDms(context.slackInbox ?? [], context.agents ?? [], context.slack?.agentApps)
     .map((c): NavigationEntry => ({

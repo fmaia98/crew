@@ -1,3 +1,4 @@
+import { SelectPicker } from "./SelectPicker";
 import { createContext, useContext, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Icon } from "./App";
 import { imageMime } from "./filePreview";
@@ -314,9 +315,12 @@ export function ImageGallery({ initial: defaultImage, pixels, extra = [] }: { in
           onClick={() => setBefore(comparison ? undefined : files.find((item) => item.key !== active.key)?.key)}>Compare</button>
       </div>
       {comparison && <div className="image-compare">
-        <select aria-label="Compare with" value={before} onChange={(event) => setBefore(event.target.value)}>
-          {files.filter((item) => item.key !== active.key).map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
-        </select>
+        <SelectPicker
+          label="Compare with"
+          value={before}
+          onChange={setBefore}
+          options={files.filter((item) => item.key !== active.key).map((item) => ({ value: item.key, label: item.name }))}
+        />
         <input type="range" min="0" max="100" step="1" value={split} onChange={(event) => setSplit(Number(event.target.value))} aria-label="Compare divider" />
       </div>}
       <div ref={frame} className={`image-stage image-tool-${tool}`}>

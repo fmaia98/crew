@@ -44,11 +44,18 @@ export function ProcPane(props: { meta: SessionMeta; state: State; actions: Acti
   };
 
   const blank = procsBlank(rows, connected);
-  if (blank !== null || !rows) return <div className="scroll pane-body" style={{ display: visible ? "flex" : "none" }}><div className="muted">{blank}</div></div>;
+  if (blank !== null || !rows) return (
+    <div className="scroll pane-body" style={{ display: visible ? "flex" : "none" }}>
+      <div className="workspace-empty" role="status">
+        <Icon d="M3 12h4l3-8 4 16 3-8h4" size={20} />
+        <p>{blank}</p>
+      </div>
+    </div>
+  );
   const tree = procTree(rows);
   return (
     <div className="scroll pane-body" style={{ display: visible ? "flex" : "none" }}>
-      <div className="muted small">{procSummary(rows)}</div>
+      <div className="workspace-summary">{procSummary(rows)}</div>
       <table className="proc-table">
         <thead>
           <tr>
@@ -101,7 +108,7 @@ function ProcLine(props: { row: ProcRow; depth: number; offers: ReturnType<typeo
   return (
     <>
       <tr className={whole ? "proc-row whole" : "proc-row"}>
-        <td className="muted">{row.pid}</td>
+        <td className="muted proc-id">{row.pid}</td>
         <td className="proc-cmd" title={whole ? undefined : row.cmd}>
           <button type="button" className="proc-cmd-toggle" aria-expanded={whole} style={{ paddingLeft: `${depth * 12}px` }} onClick={() => setWhole(!whole)}>
             {depth === 0 && (
