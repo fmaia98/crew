@@ -10,10 +10,12 @@ protocol YardTransport: AnyObject {
     func start()
     func probe()
     func stop()
+    func finish(with message: JSON)
     func send(_ msg: JSON)
 }
 
 extension YardTransport {
+    func finish(with message: JSON) { send(message); stop() }
     func probe() {} // Offline demo transports have no socket.
 }
 
@@ -121,6 +123,17 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         session?.invalidateAndCancel()
         session = nil
         onClosed?(reason ?? "The connection closed.")
+    }
+
+    func finish(with message: JSON) {
+        guard let socket = task, let previous = session else { stop(); return }
+        task = nil
+        session = nil
+        stop()
+        socket.send(.string(message.encoded())) { _ in
+            socket.cancel(with: .goingAway, reason: nil)
+            previous.invalidateAndCancel()
+        }
     }
 
     func stop() {

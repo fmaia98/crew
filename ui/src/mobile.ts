@@ -7,6 +7,8 @@ export interface PhoneDevice {
 /** A host's phones, from yardd's `mobile` (snapshot) and `mobile.status`. */
 export interface MobileStatus {
   configured: boolean;
+  /** This hub accepts private device registrations for Apple push alerts. */
+  push?: boolean;
   testFlightUrl?: string | null;
   /** Phones that connected, most recent first. Missing from an older yardd. */
   devices?: PhoneDevice[];

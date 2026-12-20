@@ -644,7 +644,8 @@ mod tests {
     fn an_answer_is_logged_before_the_sidecar_reads_it() {
         let dir = std::env::temp_dir().join(format!("yardd-unit-{}-approve", std::process::id()));
         let (store, _) = crate::store::open(&dir).unwrap();
-        let app = Arc::new(App::new(dir.clone(), 0, store));
+        let app = Arc::new(App::new(dir.clone(), 0, store, &dir));
+        assert!(app.mobile.push.is_none());
         let sid = app.new_session("claude", "claude-opus-5-5", "high", "/tmp", "t", None, crate::accounts::DEFAULT);
         let (tx, mut rx) = mpsc::unbounded_channel();
         let (stop, _keep) = oneshot::channel();

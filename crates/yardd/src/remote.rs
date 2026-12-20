@@ -583,6 +583,19 @@ async fn serve_host(
                         }
                         continue;
                     }
+                    // This persistent hub connection sees a remote turn once,
+                    // even when all the phone and window pipes are gone.
+                    if let Some(push) = &app.mobile.push {
+                        if text.contains(r#""op":"event""#) && ["approval_request", "turn_completed", "fatal"].iter().any(|kind| text.contains(kind)) {
+                            if let Ok(msg) = serde_json::from_str::<Value>(&text) {
+                                if msg["op"] == "event" {
+                                    if let Some(id) = msg["sessionId"].as_str() {
+                                        push.observe(&format!("{host}{SEP}{id}"), &msg["event"]);
+                                    }
+                                }
+                            }
+                        }
+                    }
                     // Everything the host broadcasts comes here too: parse only what is ours.
                     if !text.contains("\"agent.hub.") {
                         continue;

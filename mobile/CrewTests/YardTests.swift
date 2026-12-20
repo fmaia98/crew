@@ -185,6 +185,68 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(t.starts, 2)
     }
 
+    func testLegacyLocalAlertsNeverGrantPushOrUndoAnOptOut() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "notify")
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertNil(defaults.object(forKey: "notify"))
+        let host = "https://yard.test"
+        defaults.set(host, forKey: "selectedHost")
+        defaults.set(false, forKey: "notify." + host)
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertFalse(defaults.bool(forKey: "notify." + host))
+        defaults.set(true, forKey: "notify")
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertFalse(defaults.bool(forKey: "notify." + host))
+        defaults.removeObject(forKey: "notify." + host)
+        defaults.set(true, forKey: "notify")
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertTrue(defaults.bool(forKey: "notify." + host))
+        XCTAssertFalse(defaults.bool(forKey: "backgroundAlerts." + host))
+    }
+
+    func testPushOnlyRegistersWithACapableHubAndRevokesOnLeaving() {
+        let t = FakeTransport()
+        let url = URL(string: "https://yard.test")!
+        let yard = Yard(host: url, transport: t)
+        yard.start()
+        t.say(["op": "snapshot", "mobile": ["configured": true]])
+        yard.registerPush("test")
+        XCTAssertFalse(t.sent.contains { $0["op"] == "mobile.push" })
+        t.say(["op": "snapshot", "mobile": ["push": true]])
+        yard.registerPush("device")
+        XCTAssertEqual(t.sent.suffix(2).map { $0["op"].text }, ["mobile.connected", "mobile.push"])
+        XCTAssertEqual(t.sent.last?["registration"].string, yard.pushID)
+        XCTAssertEqual(t.sent.last?["token"].string, "device")
+        XCTAssertFalse(yard.pushRegistered)
+        t.say(["op": "mobile.push", "enabled": true])
+        XCTAssertTrue(yard.pushRegistered)
+        XCTAssertEqual(Yard(host: url, transport: FakeTransport()).pushID, yard.pushID)
+        XCTAssertNotEqual(Yard(host: URL(string: "https://other.test")!, transport: FakeTransport()).pushID, yard.pushID)
+        t.say(["op": "error", "for": "mobile.push"])
+        XCTAssertFalse(yard.pushRegistered)
+        yard.stop()
+        XCTAssertEqual(t.sent.last?["op"].text, "mobile.push")
+        XCTAssertEqual(t.sent.last?["token"], JSON.null)
+    }
+
+    func testNotificationTapStaysOnItsHostAndOpensTheRightChat() async throws {
+        let app = AppModel(arguments: ["-demo"])
+        let yard = try XCTUnwrap(app.yard)
+        let hash = AppModel.sessionHash("private-host~session")
+        XCTAssertEqual(hash, "44s2qt9VHtT1pHhVg2EXWzaCGjHU61UaQtsE8+DUfe4=")
+        let connected = expectation(description: "demo snapshot")
+        yard.onConnected = { connected.fulfill() }
+        await fulfillment(of: [connected], timeout: 5)
+        let id = try XCTUnwrap(yard.sessions.keys.first)
+        app.openFromNotification(["registration": "other", "sessionHash": AppModel.sessionHash(id)])
+        XCTAssertNil(app.selected)
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash(id)])
+        XCTAssertEqual(app.selected, id)
+    }
+
     func testAttentionAcrossSnapshotsAndDirectApproval() {
         let t = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: t)

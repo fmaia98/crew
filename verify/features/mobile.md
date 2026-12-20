@@ -101,6 +101,8 @@ validation, the thread built from recorded yardd messages, and the voice rules.
 
 ## Gotchas
 
-- No push delivery while the app is suspended; no APNs service exists.
+- Background alerts require a signed device, permission and a hub with APNs
+  configured. Run the locked-phone and opt-out checks in mobile/README.md.
+  The isolated sender test uses disposable keys and a local HTTP/2 server.
 - The TestFlight invitation stays pending until Apple signing and beta setup
   are completed. A simulator artifact cannot be installed with TestFlight.

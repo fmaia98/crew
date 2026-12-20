@@ -24,6 +24,7 @@ fn testflight_url(var: Option<String>) -> Option<String> {
 }
 
 pub struct Mobile {
+    pub push: Option<crate::push::Push>,
     data: PathBuf,
     inner: Mutex<Inner>,
 }
@@ -48,13 +49,14 @@ impl Mobile {
             devices: saved["devices"].as_array().cloned().unwrap_or_default(),
             live: Vec::new(),
         };
-        Self { data, inner: Mutex::new(inner) }
+        Self { push: crate::push::Push::load(&data), data, inner: Mutex::new(inner) }
     }
 
     pub fn status(&self) -> Value {
         let inner = self.inner.lock().unwrap();
         json!({
             "configured": inner.configured,
+            "push": self.push.is_some(),
             "testFlightUrl": testflight_url(std::env::var("YARD_TESTFLIGHT_URL").ok()),
             "devices": inner.devices,
             "live": inner.live,

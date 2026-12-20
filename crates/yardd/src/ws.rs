@@ -151,6 +151,18 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
+                    // Never route device credentials, even if the request
+                    // also carries a host id. Acknowledge on this socket only.
+                    if msg["op"] == "mobile.push" {
+                        let enabled = app.mobile.push.as_ref().filter(|_| phone.is_some())
+                            .and_then(|push| push.register(&msg).ok());
+                        let reply = match enabled {
+                            Some(enabled) => json!({"op":"mobile.push", "enabled":enabled}),
+                            None => json!({"op":"error","for":"mobile.push","message":"Could not register this phone for push."}),
+                        };
+                        let _ = direct.send(reply.to_string());
+                        continue;
+                    }
                     // An op for a session on another host goes to that host, as
                     // does one for an agent that host owns, unless it moves the
                     // agent away (the hub hands it over: `agents::transfer`).

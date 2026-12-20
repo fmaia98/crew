@@ -1555,7 +1555,9 @@ export interface Automation {
    *  Metabase (a record saved before the list); new ones start empty. */
   mcp?: string[] | null;
 }
-/** Hub setup discovery; `mobile.connected` records a successful iOS UI connection. */
+/** Hub setup discovery. After mobile.connected, a push-capable hub accepts
+ * mobile.push {registration, token} (null token revokes) and replies with
+ * mobile.push {enabled} only on the originating socket. */
 export type { MobileStatus } from "./mobile";
 
 /** An avatar colour; styles.css has a token for each. */
