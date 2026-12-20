@@ -30,3 +30,26 @@ export function placeKind(place: SlackPlace): string | null {
   if (!thread) return null;
   return place.name.toLowerCase().includes("thread") ? null : "thread";
 }
+
+/** Keep an older selection visible when folding a long list back to the preview. */
+export function threadPreview(threads: SlackPlace[], current?: string): SlackPlace[] {
+  const preview = threads.slice(0, 3);
+  if (current && !preview.some((p) => p.sessionId === current)) {
+    const selected = threads.find((p) => p.sessionId === current);
+    if (selected) preview[preview.length - 1] = selected;
+  }
+  return preview;
+}
+
+/** yardd prefixes a thread with its channel. Give the topic the full first line. */
+export function threadTitle(place: SlackPlace) {
+  const separator = " · thread · ";
+  const split = place.name.indexOf(separator);
+  if (split > 0 && place.key.split("/")[2]) {
+    const topic = place.name.slice(split + separator.length).trim();
+    if (topic) {
+      return { subject: topic.replace(/\*([^*]+)\*/g, "$1"), channel: place.name.slice(0, split) };
+    }
+  }
+  return { subject: place.name, channel: null };
+}

@@ -56,7 +56,7 @@ import type { ArtifactRef, SlackPlace } from "./protocol";
 import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
 import { HandbackCard, pickedLabel } from "./DesignHandback";
 import { WidgetFrame } from "./WidgetFrame";
-import { hiddenFromSidebar, runsAttention } from "./automations";
+import { hiddenFromSidebar, runsAttention, runTime } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
 import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelProvider, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
 import { didNotRun, duration, handoffLinks, layout, sessionSubagents, stillPinned, summarize, stepCommand, thoughtLine, toolLabel, type Row, type WorkItem } from "./thread";
@@ -73,7 +73,7 @@ export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
 import { useOffscreenUnread } from "./offscreenUnread";
 import { historyShortcut, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
-import { mateThreads, placeKind, placeLabel, placeRoute } from "./mateThreads";
+import { mateThreads, placeKind, placeLabel, placeRoute, threadPreview, threadTitle } from "./mateThreads";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -776,55 +776,97 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
 }) {
   const { online, chat, asks, unread, mark, where, detail } = agentRowInfo(state, agent, seen);
   const threads = mateThreads(activePlaces(state, agent), agent.id);
-  const here = (place: SlackPlace) => route.page === "session" && route.id === place.sessionId;
+  const current = route.page === "session" ? route.id : undefined;
+  const [view, setView] = useState<"closed" | "recent" | "all">("closed");
+  const open = view !== "closed" && threads.length > 0;
+  const selected = current && threads.some((place) => place.sessionId === current);
   const marked = unread || mark === "answered";
   return (
-    <div className="session-item agent-item">
-      <button
-        className={`session-row agent-row ${active ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
-        title={detail}
-        onClick={() => {
-          if (chat) seen.markRead(chat.id);
-          actions.go({ page: "agent", id: agent.id });
-        }}
-      >
-        <span className="row-engine row-agent-face">
-          <AgentAvatar agent={agent} size="sm" busy={mark === "working"} />
-          <RowMark state={mark} />
-        </span>
-        <span className="session-text">
-          <span className="session-title">{agent.name}</span>
-          <span className="sr-only">
-            {" · "}
-            <span className={`row-status row-status-${mark}`}>{asks ? "Asks you for something" : ROW_LABEL[mark]}</span>
-            {where && ` · ${where}`}
+    <>
+      <div className={`session-item agent-item${threads.length ? " has-threads" : ""}`}>
+        <button
+          className={`session-row agent-row ${active || (!open && selected) ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
+          title={detail}
+          onClick={() => {
+            if (chat) seen.markRead(chat.id);
+            actions.go({ page: "agent", id: agent.id });
+          }}
+        >
+          <span className="row-engine row-agent-face">
+            <AgentAvatar agent={agent} size="sm" busy={mark === "working"} />
+            <RowMark state={mark} />
           </span>
-        </span>
-      </button>
-      {menu(chat ? {
-        marked,
-        toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
-      } : undefined)}
-      {threads.length > 0 && (
-        <div className="agent-threads" aria-label={`${agent.name}'s Slack threads`}>
-          {threads.map((place) => {
-            const to = placeRoute(place);
-            if (!to) return null;
-            const kind = placeKind(place);
-            return (
-              <button
-                key={place.sessionId}
-                className={`btn-quiet agent-thread ${here(place) ? "active" : ""}`}
-                aria-current={here(place) ? "page" : undefined}
-                title={placeLabel(place)}
-                onClick={() => actions.go(to)}
-              >
-                <span className="agent-thread-name">{placeLabel(place)}</span>
-                {kind && <span className="agent-thread-kind">{kind}</span>}
-              </button>
-            );
-          })}
-        </div>
+          <span className="session-text">
+            <span className="session-title">{agent.name}</span>
+            <span className="sr-only">
+              {" · "}
+              <span className={`row-status row-status-${mark}`}>{asks ? "Asks you for something" : ROW_LABEL[mark]}</span>
+              {where && ` · ${where}`}
+            </span>
+          </span>
+        </button>
+        {threads.length > 0 && (
+          <button
+            className="agent-thread-toggle"
+            aria-expanded={open}
+            aria-label={`${threads.length} Slack ${threads.length === 1 ? "thread" : "threads"} for ${agent.name}`}
+            title={open ? "Hide Slack threads" : "Show Slack threads"}
+            onClick={() => setView(open ? "closed" : "recent")}
+          >
+            {threads.length}
+            <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
+          </button>
+        )}
+        {menu(chat ? {
+          marked,
+          toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
+        } : undefined)}
+      </div>
+      {open && (
+        <MateThreadList agent={agent} threads={threads} current={current} actions={actions}
+          all={view === "all"} toggle={() => setView(view === "all" ? "recent" : "all")} />
+      )}
+    </>
+  );
+}
+
+function MateThreadList({ agent, threads, current, actions, all, toggle }: {
+  agent: Agent;
+  threads: SlackPlace[];
+  current?: string;
+  actions: Actions;
+  all: boolean;
+  toggle(): void;
+}) {
+  const recent = threadPreview(threads, current);
+  const more = threads.length - recent.length;
+  return (
+    <div className="agent-threads" role="group" aria-label={`${agent.name}'s Slack threads`}>
+      {(all ? threads : recent).map((place) => {
+        const to = placeRoute(place);
+        if (!to) return null;
+        const { subject, channel } = threadTitle(place);
+        const active = current === place.sessionId;
+        return (
+          <button
+            key={place.sessionId}
+            className={`agent-thread ${active ? "active" : ""}`}
+            aria-current={active ? "page" : undefined}
+            title={placeLabel(place)}
+            onClick={() => actions.go(to)}
+          >
+            <span className="agent-thread-name">{subject}</span>
+            <span className="agent-thread-meta">
+              <span className="agent-thread-channel">{channel ?? placeKind(place) ?? "Slack"}</span>
+              <time dateTime={new Date(place.at).toISOString()}>{runTime(place.at, Date.now())}</time>
+            </span>
+          </button>
+        );
+      })}
+      {more > 0 && (
+        <button className="agent-thread-more" aria-expanded={all} onClick={toggle}>
+          {all ? "Show fewer" : `Show ${more} more`}
+        </button>
       )}
     </div>
   );

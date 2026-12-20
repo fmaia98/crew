@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mateThreads, placeKind, placeLabel, placeRoute } from "./mateThreads";
+import { mateThreads, placeKind, placeLabel, placeRoute, threadTitle, threadPreview } from "./mateThreads";
 import type { SlackPlace } from "./protocol";
 
 const place = (key: string, agentId: string, at: number, name = "#eng-alerts"): SlackPlace => ({ key, agentId, sessionId: `s-${key}`, name, at });
@@ -19,4 +19,22 @@ test("a place opens its Slack thread, and reads as one", () => {
   expect(placeKind(place("T1/C1/1.1", "oncall", 1, "#general · thread · TEST"))).toBeNull();
   expect(placeKind(place("T1/C1/1.1", "oncall", 1, "#general"))).toBe("thread");
   expect(placeKind(place("T1/C1", "oncall", 1, "#general"))).toBeNull();
+});
+
+test("show the topic before a long channel name and keep the full label available", () => {
+  const label = "#eng-notifications-customer-domains · thread · *DNS failure* · retry";
+  const message = place("T1/C1/1.1", "oncall", 1, label);
+  expect(threadTitle(message)).toEqual({ subject: "DNS failure · retry", channel: "#eng-notifications-customer-domains" });
+  expect(placeLabel(message)).toBe(label);
+  expect(threadTitle(place("T1/D1/", "oncall", 2, "DM with Ana"))).toEqual({ subject: "DM with Ana", channel: null });
+  expect(threadTitle(place("T1/C1/2.2", "oncall", 3))).toEqual({ subject: "#eng-alerts", channel: null });
+});
+
+test("a short preview keeps the current thread without growing as more arrive", () => {
+  const threads = [5, 4, 3, 2, 1].map((n) => place(`T1/C1/${n}`, "oncall", n));
+  expect(threadPreview(threads)).toEqual(threads.slice(0, 3));
+  expect(threadPreview(threads, threads[4].sessionId)).toEqual([threads[0], threads[1], threads[4]]);
+  expect(threadPreview(threads, threads[0].sessionId)).toEqual(threads.slice(0, 3));
+  expect(threadPreview(threads, "unrelated")).toEqual(threads.slice(0, 3));
+  expect(threadPreview(threads.slice(0, 1))).toEqual([threads[0]]);
 });

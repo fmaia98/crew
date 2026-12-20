@@ -83,7 +83,8 @@ rm -rf "$D"
 ### mate-thread-in-sidebar
 Viewports: both
 A mate’s app can see a thread without a connected personal inbox. Only
-the currently open session is selected, and its origin is visible.
+the currently open session is selected, and its origin is visible. The list
+starts closed. Opening it shows up to three threads, with access to the rest.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
@@ -96,7 +97,11 @@ for vp in desktop mobile; do
   drawer='[]'
   if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
   steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
-    {expect:"css:.agent-thread",text:"#general · thread · TEST-from its own app"},
+    {expect:"css:.agent-thread",count:0},
+    {click:"css:.agent-thread-toggle"},
+    {expect:"css:.agent-thread[title=\"#general · thread · TEST-from its own app\"]",count:1},
+    {expect:"css:.agent-thread-name",text:"TEST-from its own app"},
+    {expect:"css:.agent-thread-channel",text:"#general"},
     {expect:"css:.agent-thread.active",count:0},
     {eval:"document.documentElement.scrollWidth <= document.documentElement.clientWidth",equals:true},
     {shot:"nested"},
@@ -104,6 +109,34 @@ for vp in desktop mobile; do
     {expect:"css:.origin-badge.origin-slack",text:"From TEST-Owner on Slack · #general"},
     {expect:"css:.thread",text:"TEST-from its own app"},
     {shot:"opened"}] + $drawer + [{expect:"css:.agent-thread.active[aria-current=page]",count:1}]')
+  yv drive new --viewport "$vp" --steps "$steps"
+done
+
+# Several alerts in one channel should not push the rest of the sidebar away.
+slack=$(v slack)
+for topic in Alpha Bravo Charlie Delta; do
+  TS=$(curl -sf -XPOST "$slack/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-'$topic'"}' | jq -er .ts)
+  for i in $(seq 100); do curl -sf "$slack/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
+done
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
+    {expect:"css:.agent-thread-toggle",text:"5"},
+    {expect:"css:.agent-thread",count:0},
+    {click:"css:.agent-thread-toggle"},
+    {expect:"css:.agent-thread",count:3},
+    {expect:{css:".agent-thread-name",nth:0},text:"TEST-Delta"},
+    {click:"role:button:Show 2 more"},
+    {expect:"css:.agent-thread",count:5},
+    {eval:"Math.abs(document.querySelector(\".agent-item .row-more\").getBoundingClientRect().y - document.querySelector(\".agent-item .agent-row\").getBoundingClientRect().y) < 10",equals:true},
+    {click:{css:".agent-thread",hasText:"TEST-Alpha"}},
+    {expect:"css:.thread",text:"TEST-Alpha"}] + $drawer + [
+    {click:"role:button:Show fewer"},
+    {expect:"css:.agent-thread",count:3},
+    {expect:"css:.agent-thread.active[aria-current=page]",text:"TEST-Alpha"},
+    {click:"css:.agent-thread-toggle"},
+    {expect:"css:.agent-thread",count:0}]')
   yv drive new --viewport "$vp" --steps "$steps"
 done
 ```
