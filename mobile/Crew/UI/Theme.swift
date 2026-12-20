@@ -15,17 +15,11 @@ extension Color {
     static let yardOnAccent = Color(uiColor: .systemBackground)
     /// The user's bubble: the web page's grey fill.
     static let yardBubble = Color(uiColor: .secondarySystemBackground)
-}
-
-/// The owner's side of a mate's chat: graphite, with white text, in both modes
-/// (Mate chat · iPhone, the owner's third design round).
-enum MateGraphite {
-    static let bubble = Color(uiColor: UIColor { style in
+    static let yardGraphite = Color(uiColor: UIColor { style in
         style.userInterfaceStyle == .dark
             ? UIColor(red: 58 / 255, green: 58 / 255, blue: 60 / 255, alpha: 1)
             : UIColor(red: 44 / 255, green: 44 / 255, blue: 46 / 255, alpha: 1)
     })
-    static let ink = Color.white
 }
 
 /// A 20 pt bubble; the top corner on the sender's side is 6 pt when it continues

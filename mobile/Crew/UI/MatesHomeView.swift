@@ -6,13 +6,10 @@ import SwiftUI
 struct MatesHomeView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
-    @Environment(\.reportWindowAnchor) private var anchor
     private var tab: HomeTab { app.homeTab }
     @State private var query = ""
     @State private var searching = false
     @State private var deleting: AgentInfo?
-    @State private var report: ReportDraft?
-    @State private var reportSent = false
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -22,12 +19,6 @@ struct MatesHomeView: View {
             tabBar
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $report) { draft in
-            BugReportView(yard: yard, draft: draft) { reportSent = true }
-        }
-        .alert("Report sent", isPresented: $reportSent) {
-            Button("OK", role: .cancel) {}
-        }
         .confirmationDialog("Delete this mate?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { agent in
             Button("Delete \(agent.name)", role: .destructive) {
                 Task { if let problem = await yard.deleteAgent(agent.id) { yard.problem = problem } }
@@ -105,10 +96,6 @@ struct MatesHomeView: View {
             Link(destination: url) { Label("Connectors", systemImage: "powerplug") }
         }
         Button("Settings", systemImage: "gearshape") { app.showSettings = true }
-        Divider()
-        Button("Report a bug", systemImage: "ladybug") {
-            report = ReportDraft(page: tab == .automations ? "#/automations" : "#/", screenshot: anchor?.windowScreenshot)
-        }
     }
 
     private var searchField: some View {

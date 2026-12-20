@@ -11,7 +11,7 @@ and stores no engine credentials.
 - **Home** opens on Mates, with requests for attention first. Use the bottom
   bar to switch to Sessions or Automations. Search works within each tab.
   On iPad, the list sits beside the open conversation.
-- **More** lets you start a session, open Settings or report a bug. Use the
+- **More** lets you start a session or open Settings. Use the
   plus button to create a mate or, in Automations, a schedule.
 - **Chats** open on the latest eight turns when the host supports it. Tap
   Load earlier messages for more. Each turn groups thinking, tool output

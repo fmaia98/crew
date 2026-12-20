@@ -145,9 +145,6 @@ struct UserBubble: View {
     let steered: Bool
     /// It follows another message of yours, so its top corner tightens.
     var topFlush = false
-    /// A mate's chat draws the owner's side graphite; an ordinary session keeps
-    /// the neutral bubble.
-    var graphite = false
     let openAttachment: (Attachment) -> Void
 
     var body: some View {
@@ -158,15 +155,15 @@ struct UserBubble: View {
                     FlowChips(attachments: attachments, open: openAttachment)
                 }
                 if !text.isEmpty {
-                    Text(MarkdownView.inline(text, ink: graphite ? MateGraphite.ink : nil))
+                    Text(MarkdownView.inline(text, ink: nil))
                         .font(.body)
-                        .foregroundStyle(graphite ? MateGraphite.ink : .primary)
-                        .tint(graphite ? MateGraphite.ink : .primary)
+                        .foregroundStyle(Color.primary)
+                        .tint(Color.primary)
                         .textSelection(.enabled)
                         .accessibilityLabel("You: \(text)")
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
-                        .background(graphite ? MateGraphite.bubble : Color.yardBubble, in: bubbleShape(leading: false, topFlush: topFlush))
+                        .background(Color.yardBubble, in: bubbleShape(leading: false, topFlush: topFlush))
                 }
                 if steered {
                     Label("Sent while it worked", systemImage: "arrow.turn.down.right")

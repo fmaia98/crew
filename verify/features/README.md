@@ -68,7 +68,7 @@ when you touch it.
 | [models](models.md) | Model and effort switches, Codex speed, permission modes, hand-off to another engine |
 | [worktrees](worktrees.md) | A worktree per session, in-place folders, removing a worktree |
 | [notifications](notifications.md) | OS notifications: the switch on the Settings page, when a session or the `notify` op shows one |
-| [bug-reporter](bug-reporter.md) | The floating bug button: capture, drag and hide, images, a note, and the Fixer agent that gets the report |
+| [bug-reporter](bug-reporter.md) | Retired screenshot controls stay absent in chats and Settings. |
 | [settings](settings.md) | The Settings page: notifications, which hosts the sidebar shows, the usage strip from the shown hosts |
 | [security](security.md) | Origin checks on the WebSocket, loopback binding |
 | [import](import.md) | Importing Claude Code sessions from the host, with history and resume |

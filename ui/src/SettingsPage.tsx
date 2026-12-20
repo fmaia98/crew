@@ -15,7 +15,6 @@ import { pickerEngines } from "./engines";
 // the sidebar lists), and Voice, whose language and model each host keeps.
 import { useNotifySetting } from "./notify";
 import { setHostShown, useHiddenHosts } from "./sidebarHosts";
-import { useBugReporterSetting } from "./bugReporter";
 import { VoiceSettings } from "./VoiceSettings";
 import { hostName, modelsOn, type Actions, type State } from "./store";
 import {
@@ -174,7 +173,6 @@ export function SettingsPage({
 }) {
   const notify = useNotifySetting();
   const hidden = useHiddenHosts();
-  const bugReporter = useBugReporterSetting();
   const hosts = ["local", ...state.hosts.map((h) => h.id)];
   return (
     <div className="hosts settings">
@@ -211,21 +209,6 @@ export function SettingsPage({
                 {notify.hint}
               </div>
             )}
-          </section>
-          <section className="host-card" aria-labelledby="settings-bug-reporter">
-            <div className="settings-row">
-              <span className="settings-text">
-                <h2 id="settings-bug-reporter">Bug reporter</h2>
-                <span className="muted small">
-                  Show a movable button to send a screenshot, images and a note to the mate that fixes and merges bug reports.
-                </span>
-              </span>
-              <Switch
-                label="Bug reporter"
-                on={bugReporter.place.on}
-                onChange={() => bugReporter.update({ on: !bugReporter.place.on })}
-              />
-            </div>
           </section>
           <section className="host-card" aria-labelledby="settings-bottom-bar">
             <div className="settings-text">

@@ -22,7 +22,6 @@ import { approvalCount } from "./approvals";
 import { agentHost, agentOf, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { queueWait, size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
-import { BugReporter } from "./BugReporterButton";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
 import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
@@ -582,7 +581,6 @@ export function App() {
       {navigating && <NavigationPalette state={state} actions={actions} markFor={markFor} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
       {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
       <SlackIcons state={state} actions={actions} />
-      <BugReporter state={state} actions={actions} />
     </DrawerContext.Provider>
     </HistoryContext.Provider>
   );

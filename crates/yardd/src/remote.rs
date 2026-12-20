@@ -1155,14 +1155,14 @@ pub fn route(msg: &Value) -> Option<String> {
     if crate::slack::is_access_approval(msg) {
         return None;
     }
-    // Ops that name no session say which host they are for. An upload names
+    // Ops that name no session say which host they are for. An upload or voice clip names
     // either: a host from the new-session page, a session from a reply box.
     if ["session.create", "skills.list", "git.branches", "fs.dirs", "attach.put", "engines.status", "account.add", "account.remove", "login.start", "login.code", "login.choose", "login.cancel", "claude.sessions", "session.import", "automation.list", "automation.save", "automation.delete", "automation.run", "mcp.status", "mcp.auth", "mcp.callback", "mcp.reconnect", "mcp.add", "mcp.remove", "host.pressure", "voice.transcribe", "voice.status", "voice.configure", "voice.model.get"]
         .iter()
         .any(|op| msg["op"] == *op)
     {
         let host = msg["host"].as_str().filter(|h| !h.is_empty() && *h != "local").map(str::to_string);
-        if host.is_some() || msg["op"] != "attach.put" {
+        if host.is_some() || !matches!(msg["op"].as_str(), Some("attach.put" | "voice.transcribe")) {
             return host;
         }
     }
@@ -1474,6 +1474,17 @@ pub fn sync_pipes(app: &Arc<App>, pipes: &mut HashMap<String, Pipe>, ids: &[Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn voice_recordings_follow_the_session_or_the_explicit_transcriber() {
+        let session = json!({ "op": "voice.transcribe", "sessionId": "h1~s9" });
+        assert_eq!(route(&session).as_deref(), Some("h1"));
+        assert_eq!(outgoing(session)["sessionId"], "s9");
+        assert_eq!(route(&json!({ "op": "voice.transcribe", "sessionId": "s9" })), None);
+        assert_eq!(route(&json!({ "op": "voice.transcribe", "host": "local" })), None);
+        assert_eq!(route(&json!({ "op": "voice.transcribe", "host": "h2" })).as_deref(), Some("h2"));
+        assert_eq!(route(&json!({ "op": "voice.status", "host": "h1" })).as_deref(), Some("h1"));
+    }
 
     #[test]
     fn ids_get_the_host_prefix_and_lose_it_on_the_way_back() {

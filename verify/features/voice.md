@@ -228,6 +228,27 @@ for vp in desktop mobile; do
 done
 ```
 
+### remote-session-dictation
+A hub with no model connects to a server with a scripted transcriber. The
+recorder must deliver its clip there and leave the transcript in the draft.
+
+```sh
+W=$(mktemp -d)
+trap 'yv iso down --name voice-remote >/dev/null; rm -rf "$W"' EXIT
+mkdir "$W/models"
+printf '#!/bin/sh\necho TEST-remote-words\n' > "$W/whisper-cli"
+chmod +x "$W/whisper-cli"
+touch "$W/models/ggml-small.bin"
+export YV_FAKE_AUDIO="$W/mic.wav"
+ffmpeg -loglevel error -f lavfi -i 'sine=frequency=440:duration=2' -af 'adelay=500,apad=pad_dur=6' -ar 48000 "$YV_FAKE_AUDIO"
+yv var set remote_port "$(yv iso up --name voice-remote --env "YARD_WHISPER_DIR=$W" | jq -er .iso.port)"
+yv var set remote_work "$(yv var get work --iso voice-remote | jq -er .value)"
+yv api '{"op":"host.add","name":"TEST-remote","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-remote","status":"connected"}]}' --save remote_id='hosts[name=TEST-remote].id'
+yv api '{"op":"session.create","host":"{{remote_id}}","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{remote_work}}","text":"TEST-on the remote"}' --wait '{"op":"created"}' --save rsid=sessionId
+yv drive 'session:{{rsid}}' --steps '[{"expect":"label:Message"},{"wait":1500},{"click":"role:button:Dictate"},{"expect":"css:.composer textarea:not(:placeholder-shown)","timeout":12000},{"expect":"label:Message","value":"TEST-remote-words"},{"click":"role:button:Stop dictation"},{"shot":"remote-draft"}]'
+yv api '{"op":"host.remove","hostId":"{{remote_id}}"}' --wait '{"op":"hosts","hosts":[]}'
+```
+
 ## Gotchas
 - The stubs stand in for the browser's speech engines: real recognition,
   real voices, the permission prompts and echo cancellation through real
