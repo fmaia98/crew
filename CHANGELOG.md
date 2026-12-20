@@ -2,6 +2,14 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.1 (2026-12-20)
+
+- Get iPhone alerts for approvals, errors and completed turns while Crew is in the background. On a [push-enabled host](https://github.com/giovaniif/crew/blob/v0.36.1/docs/IOS_BUILDS.md#optional-apple-push-alerts), turn on **Notify me** and **Background alerts** in Crew’s iPhone settings. Tap an alert to open its chat.
+- Each host has its own notification preference. Apple receives a generic alert without chat text, commands or host addresses. Other hosts continue to use local alerts and catch up on reconnect.
+
+- Settings, mate and automation forms, and workspace views now share a more consistent layout on iPhone, desktop and the web. Narrow process lists show the command above its metrics.
+- Menus stay near their button on desktop and open as sheets on phones. Filter long lists, navigate with the keyboard, and change a task status while the plan stays open.
+
 ## 0.36.0 (2026-12-19)
 
 - On iPhone, Automations now stays in the tab bar, with search and a shortcut to create a schedule. Mates move with their mood and respect Reduce Motion.
