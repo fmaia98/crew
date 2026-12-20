@@ -1,0 +1,40 @@
+$ verify/yv map run terminal --recipe crowded-active-tab
+# exit 1 after 21510 ms at 81517bb0fbbcb39420a973fe4d44303c5727cb89
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "terminal",
+      "at": "2026-12-20T04:19:44.605Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "crowded-active-tab",
+          "status": "fail",
+          "ms": 14097,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 17 {\"eval\":\"const list = document.querySelector(\\\".term-tabs\\\").getBoundingClientRect(), tab = document.querySelector(\\\".term-tab.active\\\").getBoundingClientRect(), close = document.querySelector(\\\".term-x\\\").getBoundingClientRect(); tab.left >= list.left - 1 && close.width > 0 && close.right <= list.right + 1\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-717-push/.verify/drives/2026-12-20T04-19-30-696Z/fail-desktop-step17.png and the aria snapshot"
+            }
+          ],
+          "tail": "Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\"\\n    - tab \\\"2\\\"\\n    - tab \\\"3\\\"\\n    - tab \\\"4\\\"\\n    - tab \\\"5\\\"\\n    - tab \\\"6\\\"\\n    - tab \\\"7\\\"\\n    - tab \\\"8\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n  - button \\\"New terminal\\\"\\n  - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 22%\\\": iso-host 0% · 22%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-717-push/.verify/drives/2026-12-20T04-19-30-696Z/crowded-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 17,\n          \"eval\": \"const list = document.querySelector(\\\".term-tabs\\\").getBoundingClientRect(), tab = document.querySelector(\\\".term-tab.active\\\").getBoundingClientRect(), close = document.querySelector(\\\".term-x\\\").getBoundingClientRect(); tab.left >= list.left - 1 && close.width > 0 && close.right <= list.right + 1\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 17 {\\\"eval\\\":\\\"const list = document.querySelector(\\\\\\\".term-tabs\\\\\\\").getBoundingClientRect(), tab = document.querySelector(\\\\\\\".term-tab.active\\\\\\\").getBoundingClientRect(), close = document.querySelector(\\\\\\\".term-x\\\\\\\").getBoundingClientRect(); tab.left >= list.left - 1 && close.width > 0 && close.right <= list.right + 1\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-717-push/.verify/drives/2026-12-20T04-19-30-696Z/fail-desktop-step17.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "terminal/crowded-active-tab",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

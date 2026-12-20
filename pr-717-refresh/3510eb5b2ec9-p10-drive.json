@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a291ae0ac113",
+  "build": {
+    "sha": "9359f0cbc175501ec04270c66d88fea68891c682",
+    "short": "9359f0c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T04:19:51.296Z"
+  },
+  "dir": ".verify/h-todo-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4401,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/h-todo-desktop/task-status-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a291ad90a41",
+  "build": {
+    "sha": "9359f0cbc175501ec04270c66d88fea68891c682",
+    "short": "9359f0c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T04:19:51.296Z"
+  },
+  "dir": ".verify/h-crowded-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 10429,
+      "steps": 18,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/h-crowded-desktop/crowded-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 17,
+          "eval": "const list = document.querySelector(\".term-tabs\").getBoundingClientRect(), tab = document.querySelector(\".term-tab.active\").getBoundingClientRect(), close = document.querySelector(\".term-x\").getBoundingClientRect(); tab.left >= list.left - 1 && close.width > 0 && close.right <= list.right + 1",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
