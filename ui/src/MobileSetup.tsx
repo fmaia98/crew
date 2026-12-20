@@ -103,6 +103,9 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
                 <>Enter the HTTPS address you open this host at on your phone.</>
               )}
             </li>
+            {status?.push && !editing && (!custom || !typed) && (
+              <li>This host supports Apple push. Turn on <strong>Notify me</strong> and <strong>Background alerts</strong> in Crew’s iPhone settings.</li>
+            )}
           </ol>
 
           {!custom && targets.length > 1 && (

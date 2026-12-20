@@ -326,12 +326,14 @@ fn save_usage(data: &std::path::Path, usage: &Value) {
 }
 
 impl App {
-    pub fn new(root: PathBuf, port: u16, store: crate::store::Store) -> Self {
+    // Use the store's directory for hub services too. A sandbox store must
+    // never start the user's push sender or load their device registry.
+    pub fn new(root: PathBuf, port: u16, store: crate::store::Store, data: &std::path::Path) -> Self {
         let (tx, _) = broadcast::channel(2048);
         let (next_turns, next_turns_rx) = mpsc::unbounded_channel();
         let (naming, naming_rx) = mpsc::unbounded_channel();
         let (replies, replies_rx) = mpsc::unbounded_channel();
-        let accounts = crate::accounts::Accounts::load(crate::store::data_dir());
+        let accounts = crate::accounts::Accounts::load(data.to_owned());
         let claude_lists = crate::claude::load_model_lists();
         App {
             root,
@@ -343,22 +345,22 @@ impl App {
             models: Mutex::new(json!({ "claude": crate::claude::merged_models(&claude_lists, &crate::claude::claude_accounts(&accounts)), "codex": [] })),
             claude_models: Mutex::new(claude_lists),
             accounts,
-            usage: Mutex::new(load_usage(&crate::store::data_dir())),
+            usage: Mutex::new(load_usage(data)),
             host: Mutex::new(Value::Null),
             cpu_history: Mutex::new(VecDeque::new()),
             terms: crate::pty::Terms::default(),
             guard: crate::guard::Guard::default(),
-            pressure: crate::pressure::Pressure::load(&crate::store::data_dir()),
+            pressure: crate::pressure::Pressure::load(data),
             store,
             private: crate::private::Private::default(),
-            agents: crate::agents::Agents::load(crate::store::data_dir()),
-            remotes: crate::remote::Remotes::new(crate::store::data_dir()),
-            automations: crate::automations::Automations::load(crate::store::data_dir()),
+            agents: crate::agents::Agents::load(data.to_owned()),
+            remotes: crate::remote::Remotes::new(data.to_owned()),
+            automations: crate::automations::Automations::load(data.to_owned()),
             logins: crate::login::Logins::default(),
             mcp: crate::mcp::Connectors::default(),
-            held: crate::held::Held::load(crate::store::data_dir()),
-            mobile: crate::mobile::Mobile::load(crate::store::data_dir()),
-            slack: crate::slack::Slack::load(crate::store::data_dir()),
+            held: crate::held::Held::load(data.to_owned()),
+            mobile: crate::mobile::Mobile::load(data.to_owned()),
+            slack: crate::slack::Slack::load(data.to_owned()),
             tools: crate::agent_tools::Tools::default(),
             keeper: crate::kept::Slot::default(),
             next_turns,
@@ -855,6 +857,7 @@ impl App {
             // from another and leave the UI showing `running` on an idle session.
             self.store.event(sid, &event);
             self.broadcast(json!({ "op": "event", "sessionId": sid, "seq": seq, "event": event }));
+            if let Some(push) = &self.mobile.push { push.observe(sid, &event); }
             // An agent's card quotes its last answer; a context that ran out
             // is replaced before the conversation's next turn.
             if s.meta.agent.is_some() {

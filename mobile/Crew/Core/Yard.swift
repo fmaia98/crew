@@ -17,6 +17,25 @@ final class Yard {
     private(set) var link: Link = .connecting
     /// The first snapshot arrived; until then the list is not known.
     private(set) var ready = false
+    private(set) var pushAvailable = false
+    private(set) var pushRegistered = false
+    // One opaque installation id per hub. Never persist the APNs token.
+    var pushID: String {
+        let key = "pushID." + host.absoluteString
+        if let id = UserDefaults.standard.string(forKey: key) { return id }
+        let id = UUID().uuidString
+        UserDefaults.standard.set(id, forKey: key)
+        return id
+    }
+
+    private func registration(_ token: String?) -> JSON {
+        ["op": "mobile.push", "registration": .string(pushID), "token": JSON(token)]
+    }
+
+    func registerPush(_ token: String?) {
+        guard !demo, pushAvailable, link == .online else { return }
+        send(registration(token))
+    }
 
     private(set) var sessions: [String: SessionMeta] = [:]
     private(set) var threads: [String: ThreadState] = [:]
@@ -78,7 +97,13 @@ final class Yard {
     func stop() {
         started = false
         retry?.cancel()
-        transport.stop()
+        // When deliberately leaving a host, let the revoke frame go
+        // out before closing the socket. Backgrounding never calls stop.
+        if pushAvailable && !demo && link == .online {
+            transport.finish(with: registration(nil))
+        } else {
+            transport.stop()
+        }
         failAll()
     }
 
@@ -173,7 +198,11 @@ final class Yard {
         }
         if work.take(msg) { return }
         switch msg["op"].text {
+        case "mobile.push":
+            pushRegistered = msg["enabled"].bool == true
         case "snapshot":
+            pushAvailable = msg["mobile"]["push"].bool == true
+            if !pushAvailable { pushRegistered = false }
             link = .online
             ready = true
             let remote = Set(msg["hosts"].list.compactMap { $0["id"].string })
@@ -266,6 +295,7 @@ final class Yard {
             dirs[DirListing.key(listing.host, listing.path)] = listing
         case "error":
             let what = msg["for"].text
+            if what == "mobile.push" { pushRegistered = false }
             if what == "session.open" {
                 // A remote can go offline between the tap and the reply.
                 // Keep rendered rows, and let the user retry.

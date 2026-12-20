@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import UserNotifications
+import CryptoKit
 
 /// The app's state above one host: which host, which session, voice, settings.
 @MainActor
@@ -50,10 +51,33 @@ final class AppModel {
 
     private(set) var notificationsDenied = false
     @ObservationIgnored private var pendingNotification: String?
+    @ObservationIgnored private var pushToken: String?
 
+    nonisolated static func sessionHash(_ id: String) -> String {
+        Data(SHA256.hash(data: Data(id.utf8))).base64EncodedString()
+    }
+
+    // Opting in on one server must not share the token with a new one.
+    private var notifyKey: String { "notify." + (yard?.host.absoluteString ?? "") }
     var notify: Bool {
-        get { access(keyPath: \.notify); return UserDefaults.standard.bool(forKey: "notify") }
-        set { withMutation(keyPath: \.notify) { UserDefaults.standard.set(newValue, forKey: "notify") } }
+        get { access(keyPath: \.notify); return UserDefaults.standard.bool(forKey: notifyKey) }
+        set { withMutation(keyPath: \.notify) { UserDefaults.standard.set(newValue, forKey: notifyKey) } }
+    }
+
+    private var pushKey: String { "backgroundAlerts." + (yard?.host.absoluteString ?? "") }
+    var backgroundAlerts: Bool {
+        get { access(keyPath: \.backgroundAlerts); return UserDefaults.standard.bool(forKey: pushKey) }
+        set { withMutation(keyPath: \.backgroundAlerts) { UserDefaults.standard.set(newValue, forKey: pushKey) } }
+    }
+
+    static func migrateLocalAlerts(_ defaults: UserDefaults) {
+        // Consume the local-only preference even on a disconnected launch.
+        // It must never override a later choice or grant permission for APNs.
+        defer { defaults.removeObject(forKey: "notify") }
+        guard defaults.bool(forKey: "notify"), let saved = defaults.string(forKey: "selectedHost"),
+              let url = HostAddress.parse(saved) else { return }
+        let key = "notify." + url.absoluteString
+        if defaults.object(forKey: key) == nil { defaults.set(true, forKey: key) }
     }
 
     @ObservationIgnored private var firstConnect: Task<Void, Never>?
@@ -65,8 +89,11 @@ final class AppModel {
         voice = VoiceController(demo: demo)
         if demo {
             startDemo()
-        } else if let saved = UserDefaults.standard.string(forKey: "selectedHost"), let url = HostAddress.parse(saved) {
-            open(url, saving: false)
+        } else {
+            Self.migrateLocalAlerts(.standard)
+            if let saved = UserDefaults.standard.string(forKey: "selectedHost"), let url = HostAddress.parse(saved) {
+                open(url, saving: false)
+            }
         }
     }
 
@@ -102,6 +129,9 @@ final class AppModel {
             guard let self, let yard, self.yard === yard else { return }
             self.firstConnect?.cancel()
             self.remember(url)
+            if yard.pushAvailable {
+                Task { await self.refreshNotificationPermission() }
+            }
             self.showConnect = false
         }
         yard.onSessionsChanged = { [weak self] in self?.openPendingNotification() }
@@ -127,6 +157,8 @@ final class AppModel {
     }
 
     func forget(_ value: String) {
+        UserDefaults.standard.removeObject(forKey: "notify." + value)
+        UserDefaults.standard.removeObject(forKey: "backgroundAlerts." + value)
         recent.removeAll { $0 == value }
         UserDefaults.standard.set(recent, forKey: "hosts")
     }
@@ -134,6 +166,10 @@ final class AppModel {
     func disconnect() {
         voice.turnOff()
         pendingNotification = nil
+        pushToken = nil
+        if UIApplication.shared.isRegisteredForRemoteNotifications {
+            UIApplication.shared.unregisterForRemoteNotifications()
+        }
         yard?.stop()
         yard = nil
         selection = nil
@@ -215,20 +251,71 @@ final class AppModel {
     // MARK: Notifications
 
     func setNotify(_ on: Bool) async {
-        guard on else { notify = false; return }
+        guard on else {
+            notify = false
+            backgroundAlerts = false
+            disablePush()
+            return
+        }
+        let requestedFor = yard
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        guard requestedFor === yard else { return }
         notify = granted
         await refreshNotificationPermission()
+    }
+
+    func setBackgroundAlerts(_ on: Bool) async {
+        backgroundAlerts = on && notify && yard?.pushAvailable == true
+        if backgroundAlerts { await refreshNotificationPermission() }
+        else { disablePush() }
     }
 
     func refreshNotificationPermission() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         notificationsDenied = settings.authorizationStatus == .denied
+        guard let yard, yard.pushAvailable, !yard.demo else { return }
+        guard notify, backgroundAlerts, settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+            disablePush()
+            return
+        }
+        if let pushToken { yard.registerPush(pushToken) }
+        UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    private func disablePush() {
+        pushToken = nil
+        yard?.registerPush(nil)
+        if UIApplication.shared.isRegisteredForRemoteNotifications {
+            UIApplication.shared.unregisterForRemoteNotifications()
+        }
+    }
+
+    func registeredForPush(_ token: Data) {
+        guard notify, backgroundAlerts, !notificationsDenied, yard?.pushAvailable == true else { return }
+        pushToken = token.map { String(format: "%02x", $0) }.joined()
+        yard?.registerPush(pushToken)
+    }
+
+    func pushFailed() {
+        guard notify, backgroundAlerts, yard?.pushAvailable == true else { return }
+        pushToken = nil
+        yard?.registerPush(nil)
+        yard?.problem = "Couldn’t register for Apple notifications. Crew will retry when you reconnect."
+    }
+
+    func shouldPresent(_ info: [AnyHashable: Any]) -> Bool {
+        guard notify, !notificationsDenied, let yard else { return false }
+        let reading = active && !showSettings && !showNew && workspace == nil && !showConnect
+        if let id = info["registration"] as? String {
+            guard backgroundAlerts, id == yard.pushID, let hash = info["sessionHash"] as? String else { return false }
+            return !reading || selected.map(Self.sessionHash) != hash
+        }
+        return info["host"] as? String == yard.host.absoluteString && (!reading || selected != info["sessionId"] as? String)
     }
 
     private func attention(_ session: SessionMeta) {
-        let reading = active && selected == session.id && !showSettings && !showNew && workspace == nil && !showConnect
-        guard notify, !notificationsDenied, !reading else { return }
+        guard let yard, !(backgroundAlerts && yard.pushRegistered),
+              shouldPresent(["host": yard.host.absoluteString, "sessionId": session.id]) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(session.displayTitle.prefix(120))
         switch session.status {
@@ -237,8 +324,8 @@ final class AppModel {
         default: content.body = session.lastTurn == "failed" ? "The turn failed." : "Finished."
         }
         content.sound = .default
-        content.userInfo = ["host": yard?.host.absoluteString ?? "", "sessionId": session.id]
-        let request = UNNotificationRequest(identifier: (yard?.host.absoluteString ?? "") + "/" + session.id, content: content, trigger: nil)
+        content.userInfo = ["host": yard.host.absoluteString, "sessionId": session.id]
+        let request = UNNotificationRequest(identifier: yard.host.absoluteString + "/" + session.id, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { [weak self] error in
             guard error != nil else { return }
             Task { @MainActor in self?.yard?.problem = "Couldn’t deliver an alert. Check Notifications in iPhone Settings." }
@@ -246,14 +333,21 @@ final class AppModel {
     }
 
     func openFromNotification(_ info: [AnyHashable: Any]) {
-        guard let yard, info["host"] as? String == yard.host.absoluteString,
-              let id = info["sessionId"] as? String else { return }
-        pendingNotification = id
+        guard let yard else { return }
+        if let registration = info["registration"] as? String {
+            guard registration == yard.pushID, let hash = info["sessionHash"] as? String else { return }
+            pendingNotification = hash
+        } else {
+            guard info["host"] as? String == yard.host.absoluteString,
+                  let id = info["sessionId"] as? String else { return }
+            pendingNotification = Self.sessionHash(id)
+        }
         openPendingNotification()
     }
 
     private func openPendingNotification() {
-        guard let id = pendingNotification, yard?.sessions[id] != nil else { return }
+        guard let hash = pendingNotification,
+              let id = yard?.sessions.keys.first(where: { Self.sessionHash($0) == hash }) else { return }
         pendingNotification = nil
         showNew = false
         showSettings = false

@@ -260,5 +260,29 @@ Tailscale Serve on this server (Traefik already owns port 443).
 
 Before inviting testers, complete the physical-device checks in
 [mobile/README.md](../mobile/README.md), especially voice permissions,
-dictation/readback, attachments and foreground recovery. There is no APNs
-push delivery while the app is suspended.
+dictation/readback, attachments, foreground recovery and background alerts.
+
+## Optional Apple push alerts
+
+For TestFlight, enable Push Notifications for sh.giovani.switchyard.mobile.
+Recreate the App Store provisioning profile with the existing distribution
+certificate. Confirm production aps-environment in its entitlements and
+update IOS_PROVISION_PROFILE with the base64 profile. XcodeGen generates
+the matching app entitlement. Simulator tests cannot verify production delivery.
+
+On the private hub, keep the production APNs key in an owner-only directory
+outside the checkout, mode 0600. Keep Apple's AuthKey_<key ID>.p8 filename.
+This is separate from the App Store Connect API key. Never upload it to CI.
+Create apns.json in the daemon data directory (normally ~/.yard), mode 0600,
+replacing the example values with your team ID and absolute key path.
+
+```json
+{"teamId":"YOURTEAMID","keyPath":"/absolute/private/directory/AuthKey_XXXXXXXXXX.p8"}
+```
+
+The next daemon start loads the key. Configure only the hub the phone
+connects to. A missing or invalid config leaves local alerts working. With
+push enabled, the hub needs outbound HTTPS over HTTP/2 to api.push.apple.com.
+The hub stores per-installation registrations in push-devices.json (0600).
+Opting out revokes the registration on the next connection. Apple’s invalid
+device response also removes it. Protect both files in backups.

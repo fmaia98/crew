@@ -16,16 +16,20 @@ analytics or advertising, and collects no data about you.
   on its servers under [Apple's privacy policy](https://www.apple.com/legal/privacy/).
   Only the transcribed text you send reaches your host. Recording stops when
   the app leaves the screen.
-- **Notifications** are local, created on the phone while it is connected. There
-  is no push service.
+- **Notifications** are optional for each host. If you enable Background alerts
+  on a host with Apple push, it stores your device token and a random
+  registration ID. It sends Apple the token, registration ID, a session ID
+  hash and a generic alert. Chat content and server addresses stay private.
+  Turning alerts off tells iOS to unregister and removes the registration
+  from the host when connected. Other hosts use local alerts.
 - **No tracking.** The app contains no analytics, crash reporting or third-party
-  SDKs, and shares nothing with anyone.
+  tracking SDKs.
 
 ## The desktop app and the daemon
 
 They run on your machines and talk to the AI services you sign in to (such as
-Claude, Codex or Grok) under those services' own terms. Crew itself sends
-nothing elsewhere, apart from checking GitHub for app updates.
+Claude, Codex or Grok) under those services' own terms. Crew also checks GitHub for app updates
+and can send alerts through Apple as described above.
 
 ## Contact
 

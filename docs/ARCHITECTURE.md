@@ -55,8 +55,13 @@ The setup card offers the public TestFlight beta; `YARD_TESTFLIGHT_URL` replaces
 The app sends the host's origin as `Origin`, so `YARD_ALLOW_ORIGIN` needs no
 new entry. Backgrounding stops speech. Foregrounding probes the socket with a
 five-second deadline and keeps a healthy connection. The phone compares session
-states across live updates and reconnect snapshots for local alerts. It cannot
-receive an alert while suspended without an APNs provider.
+states across live updates and reconnect snapshots for local alerts. When
+the user enables Background alerts on a hub with apns.json, the signed app registers
+with Apple and sends mobile.push after mobile.connected. The hub keeps tokens
+outside snapshots in push-devices.json. Its APNs worker observes local events
+and the persistent remote monitor, so a sleeping phone needs no socket.
+The app suppresses duplicate local alerts after registration and looks up the
+session hash in the selected host’s snapshots on tap. See docs/IOS_BUILDS.md.
 
 The phone sends `session.open` with `recentTurns` (initially eight, then eight
 more on request). A sliced history starts on a non-steering user message.
@@ -438,7 +443,7 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - **What waits on the owner** (`crates/yardd/src/approvals.rs`, 2026-12-04, after mates' alert runs sat overnight on a command nobody saw): every open `approval_request` is kept on its session's meta as `waiting` (`requestId`, `kind`, `title`, `detail`, `questions`, `at`), added by the request, removed by its `approval_resolved`, cleared when a turn starts or ends, and rebuilt at startup from the log for a session saved by an older yardd. Since it rides on the meta, every window lists it, a hub's included (a host's sessions come with their prefixed ids), without opening the session.
 - **The Approvals page** (`#/approvals`, `ui/src/ApprovalsPage.tsx`, `ui/src/approvals.ts`): every waiting request across sessions and hosts, mates' Slack places first, then the longest waiting; who waits (the mate, else the session), where it came from (Open in Slack), how long, and the thread's own card (Allow once, Always allow, Deny; a question card; a Slack guest's access), answered with `session.approve` like in the thread. A session an older host reports as `needs_approval` without `waiting` shows with "Open conversation" only. The sidebar shows an Approvals row with the count while anything waits (and while the page is open); Cmd-K always finds it.
 - **Telling him**: his open windows already notify when a session starts waiting (Notifications). The host that runs the session also DMs him from the waiting mate's own Slack app (`slack/waits.rs`): what it asks, the place it came from, a link back to Crew (the first https origin in `YARD_ALLOW_ORIGIN`), and for a command or an edit on a Socket Mode app Allow once, Always allow and Deny. A click counts only from the app's owner, on one of those DMs, for a request that still waits in that mate's session, and answers it like `session.approve`. Not for a guest's access request (its own DM) nor when the waiting turn answers him in his DM with the mate (its own note says it there), nor for sessions that are not a mate's (no app to write from). While it waits, after `YARD_APPROVAL_REMIND_FIRST_SECS` (15 min) and then every `YARD_APPROVAL_REMIND_EVERY_SECS` (1 h), a reminder: a new DM and a `notify` to his windows. Once it no longer waits, every DM about it is updated to how it ended (Allowed once, Always allowed, Denied, Answered, or the turn ended) and loses its buttons. What was sent is kept on the waiting entry (`notifiedAt`, `remindedAt`, `reminders`, `dms`), so a restart neither repeats nor forgets. Each host tells about its own sessions only, so a hub never doubles them. `YARD_APPROVAL_TICK_MS` (5 s) is how often it looks.
-- Not covered: the iPhone app shows its own banner only while it is connected (no push service), and does not show reminders.
+- Not covered: the iPhone app does not show reminders.
 
 ## Engine logins
 

@@ -25,6 +25,10 @@ targets:
         buildPhase: resources
     dependencies:
       - package: SwiftTerm
+    entitlements:
+      path: Crew/Crew.entitlements
+      properties:
+        aps-environment: production
     info:
       path: Crew/Info.plist
       properties:
