@@ -1,0 +1,325 @@
+{
+  "v": 1,
+  "claim": "At 320px the process command is squeezed between five columns. Give commands room and align secondary pages and menus with the conversation.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce",
+  "base": "9a4bb1d0166681143cfeef888ff2c3065b4406eb",
+  "head": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentForm.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AutomationForm.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/NewSessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SettingsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/WorkspaceTerminal.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AnchoredPopover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AutomationsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ImageGallery.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/NavigationPalette.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ProcPane.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SelectPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/TerminalPane.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/TodoArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/VoiceSettings.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/approved-design.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/dropdowns.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/focused-pages.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/processes.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/browser.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-20T03:21:13.182Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "9b30b144edc779fa7b909fd5dae5765997466181",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "b273271d3a36f1aa53aaff5b4a1098d1b70d648ee8b4f83ce5465710699a2137"
+        },
+        {
+          "path": "p1-commands-mobile.png",
+          "sha256": "7f512270954de1785f1003ef6620232a8d53888ccbafe778cbd3c72fd9f2cdeb"
+        },
+        {
+          "path": "p1-fail-mobile-step6.png",
+          "sha256": "7f512270954de1785f1003ef6620232a8d53888ccbafe778cbd3c72fd9f2cdeb"
+        }
+      ],
+      "addedAt": "2026-12-20T03:21:13.222Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "0f92ab0b8cb2e194209cf742d34f125e5e06b624",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "0fbeffc1be262b819401a0044ab234c0728db0341d4a28b004c76108620192a7"
+        }
+      ],
+      "addedAt": "2026-12-20T03:31:24.444Z",
+      "cmd": "verify/yv map run processes --recipe narrow-command",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "77bb0b6c693d406d88c2befca9910e46210e2be2e6674ed9fe0bcc0f5261f5c0"
+        },
+        {
+          "path": "p3-terminal-desktop.png",
+          "sha256": "13895210d56e4cca94c9581163f9b0d0e9f3f932b1bc75806c2ac9db09c8643e"
+        },
+        {
+          "path": "p3-attach-desktop.png",
+          "sha256": "98850e61ec1260c2dd51267fc4277753437f7f33f618138bba0298fdf4f5753a"
+        },
+        {
+          "path": "p3-subagents-desktop.png",
+          "sha256": "372608ed343cdbac8b54376c41c52ccabaf710419f3ef65a6142c5ae4475474e"
+        },
+        {
+          "path": "p3-steps-desktop.png",
+          "sha256": "f03b15620a906fc35296a4173e90a2cc35f8299c0e1c656aae010800b53a079a"
+        },
+        {
+          "path": "p3-processes-desktop.png",
+          "sha256": "3f3357174483f6192a103fb1437eb8309f7775ecce6b290e5b964351ffbedc87"
+        }
+      ],
+      "addedAt": "2026-12-20T03:40:23.045Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "5100a914393bbae4bf11e7b369b23670834fd6935a1e3e380198377cf2e44e8c"
+        },
+        {
+          "path": "p4-terminal-mobile.png",
+          "sha256": "2f72bdd41e790ddd5877b08bfa513c1e80c72521900b9eccf41194d10e369dc1"
+        },
+        {
+          "path": "p4-attach-mobile.png",
+          "sha256": "b638a342b0540ea08b89bb28b10acbf37bc83ad01222ac3aeda748d663cc6a7a"
+        },
+        {
+          "path": "p4-subagents-mobile.png",
+          "sha256": "8ce7d7f4600dc265e6ed1e30f41e0bfebfcf76853b8d75b8454b7479341d1ab8"
+        },
+        {
+          "path": "p4-steps-mobile.png",
+          "sha256": "d21da9028eae3fcb8b85099f6be2fc20abca74fecbb43017dfba054754492633"
+        },
+        {
+          "path": "p4-processes-mobile.png",
+          "sha256": "ca1b29e911c4b1b0a339f30972080598db4b686ecdd1fe9ec0dbede1fc0bd10e"
+        }
+      ],
+      "addedAt": "2026-12-20T03:40:23.106Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "eaa21fc630a9765e771a13c1206777b5e726a8aea35b6100540e5f81b3578aab"
+        },
+        {
+          "path": "p5-settings-mobile.png",
+          "sha256": "06340fd510253355697ff2584b3106b52c71ad4e93251c7e80b33f4615cdea53"
+        },
+        {
+          "path": "p5-voice-mobile.png",
+          "sha256": "2cb888fe0ab80a55d0127f3c682a9c631395c03a782c580c92b6ac9225de133a"
+        },
+        {
+          "path": "p5-settings-desktop.png",
+          "sha256": "cc4d2b53482d7231fc37576356ef4340e65aa02e1517652fd39a27c029940c5f"
+        },
+        {
+          "path": "p5-voice-desktop.png",
+          "sha256": "eb1f4c1e87987480c7d9e9cb1eb12d686174b57f46d8d604805c9584034344da"
+        }
+      ],
+      "addedAt": "2026-12-20T03:40:23.151Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "1e066b15411c07dce4d9b29f557e139b67fbc6015a945fec3826beb50f12f06c"
+        }
+      ],
+      "addedAt": "2026-12-20T03:40:23.200Z",
+      "cmd": "verify/yv map run processes --recipe narrow-command && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "7b2d45005c0e6fb8d9ee934a178cd528e74b5e07c37ca404ed5267a05a8e6289"
+        }
+      ],
+      "addedAt": "2026-12-20T03:40:33.281Z",
+      "cmd": "verify/yv design-check --base 9a4bb1d01666",
+      "exit": 0
+    }
+  ]
+}

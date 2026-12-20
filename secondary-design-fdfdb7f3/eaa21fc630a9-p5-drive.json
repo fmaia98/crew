@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "route": "settings",
+  "build": {
+    "sha": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+    "short": "fdfdb7f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T03:39:51.511Z"
+  },
+  "dir": ".verify/final/settings",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4542,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/final/settings/settings-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/final/settings/voice-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".voice-settings\").scrollIntoView({block:\"start\"})"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4489,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/settings/settings-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/settings/voice-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".voice-settings\").scrollIntoView({block:\"start\"})"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "route": "session:s1a29188cf6ba",
+  "build": {
+    "sha": "fdfdb7f3603acfcc7e0b2b98ada8352ec8c3c0b5",
+    "short": "fdfdb7f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T03:39:51.511Z"
+  },
+  "dir": ".verify/final/work-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 13651,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/work-desktop/terminal-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/work-desktop/attach-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/work-desktop/subagents-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/work-desktop/steps-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/final/work-desktop/processes-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
