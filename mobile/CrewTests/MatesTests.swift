@@ -11,6 +11,23 @@ final class MatesTests: XCTestCase {
         return yard
     }
 
+    func testMateSlackThreadOpensItsOwnSessionWithoutAPersonalInbox() {
+        let yard = yard([
+            "op": "snapshot",
+            "sessions": [["id": "place", "title": "Thread", "updatedAt": 6000, "status": "running"]],
+            "agents": [["id": "reviewer", "name": "Reviewer"]],
+            "slack": ["places": [
+                ["key": "T/C/123", "agentId": "reviewer", "sessionId": "place", "name": "#dev · thread · Review"],
+                ["key": "T/C/456", "agentId": "else", "sessionId": "place", "name": "Other"]
+            ]]
+        ])
+        guard let mate = yard.agents.first else { return XCTFail("Missing mate") }
+        let threads = yard.mateSlackThreads(mate).active
+        XCTAssertEqual(threads.count, 1)
+        XCTAssertEqual(threads.first?.route, .session("place"))
+        XCTAssertEqual(threads.first?.label, "#dev · thread · Review")
+    }
+
     func testMatesCarryTheirFaceStateAndLastLine() {
         let yard = yard([
             "op": "snapshot",

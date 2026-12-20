@@ -50,10 +50,13 @@ struct SettingsView: View {
                 }
                 Section {
                     Toggle("Notify me", isOn: Binding(get: { app.notify }, set: { on in Task { await app.setNotify(on) } }))
+                    if app.notificationsDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        Link("Allow notifications in iPhone Settings", destination: url)
+                    }
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    Text("When a session finishes or needs approval while the app is open on another screen. There is no push service: a closed app isn't told.")
+                    Text("Get alerts for approvals, errors and finished turns outside your current chat. While suspended, Crew catches up when you reconnect.")
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
@@ -67,6 +70,7 @@ struct SettingsView: View {
                     Button("Done", systemImage: "checkmark") { dismiss() }
                 }
             }
+            .task { await app.refreshNotificationPermission() }
             .onAppear { rate = Double(voice.rate) }
         }
     }

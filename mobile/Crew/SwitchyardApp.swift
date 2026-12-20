@@ -26,7 +26,15 @@ struct CrewApp: App {
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    weak var app: AppModel?
+    @MainActor private var pending: [AnyHashable: Any]?
+    @MainActor weak var app: AppModel? {
+        didSet {
+            if let app, let pending {
+                app.openFromNotification(pending)
+                self.pending = nil
+            }
+        }
+    }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
@@ -38,7 +46,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo
-        await MainActor.run { app?.openFromNotification(info) }
+        await MainActor.run {
+            let info = response.notification.request.content.userInfo
+            if let app { app.openFromNotification(info) }
+            else { pending = info }
+        }
     }
 }

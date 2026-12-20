@@ -703,7 +703,8 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         }
         "session.open" => {
             let sid = str_field(msg, "sessionId")?;
-            let _ = direct.send(app.history(sid).to_string());
+            let turns = msg["recentTurns"].as_u64().and_then(|n| usize::try_from(n).ok());
+            let _ = direct.send(app.recent_history(sid, turns).to_string());
         }
         op if IN_ORDER.contains(&op) => in_order(app, direct, msg)?,
         "session.interrupt" => {

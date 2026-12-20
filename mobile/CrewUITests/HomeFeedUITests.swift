@@ -17,24 +17,42 @@ final class HomeFeedUITests: XCTestCase {
         preview.lifetime = .keepAlways
         add(preview)
 
-        let failed = app.buttons.containing(NSPredicate(
-            format: "label CONTAINS %@ AND label ENDSWITH %@", "Check retry settings", "failed"
-        )).firstMatch
-        XCTAssertFalse(failed.exists)
-
-        let steps = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Activity · Failed step")).firstMatch
+        // The coding detail lives in the "What I did" sheet now.
+        XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
+        // The chip reads "What I did · a step failed"; VoiceOver hears it with a
+        // comma, and that accessibility label is what XCUITest matches.
+        let steps = app.buttons["What I did, a step failed"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["What I did"].exists)
         steps.tap()
-        XCTAssertTrue(failed.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
-        steps.tap()
+        XCTAssertTrue(app.navigationBars["What I did · Reviewer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Read sync.ts · failed"].exists)
+        XCTAssertTrue(app.staticTexts["Check retry settings · failed"].exists)
+        XCTAssertTrue(app.staticTexts["Thought"].exists)
+        app.buttons["Show failure"].tap()
+        XCTAssertTrue(app.staticTexts["retries.toml was not found."].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
 
         let expand = app.buttons["Show full reply"]
         XCTAssertTrue(expand.exists)
         XCTAssertFalse(textContaining("The retry delay is the last follow-up.").exists)
         expand.tap()
         XCTAssertTrue(textContaining("The retry delay is the last follow-up.").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testMateApprovalShowsTheDecision() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:a1"]
+        app.launch()
+        let deny = app.buttons["Not now"]
+        XCTAssertTrue(deny.waitForExistence(timeout: 15))
+        deny.tap()
+        XCTAssertTrue(app.staticTexts["Denied"].waitForExistence(timeout: 5))
+        XCTAssertFalse(deny.exists)
+        XCTAssertFalse(app.buttons["Always"].exists)
     }
 
     @MainActor
@@ -94,6 +112,14 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["session-row-d1"].firstMatch.waitForExistence(timeout: 15))
         XCTAssertFalse(mate.exists)
 
+        automations.tap()
+        XCTAssertTrue(app.staticTexts["Automations"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["new-automation"].exists)
+        XCTAssertTrue(automations.isSelected)
+        XCTAssertTrue(bar.isHittable && sessions.isHittable)
+        XCTAssertFalse(app.buttons["Home"].exists)
+        sessions.tap()
+        XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
         bar.tap()
         XCTAssertTrue(mate.waitForExistence(timeout: 5))
     }
@@ -126,7 +152,7 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
-    func testSlackDetailCanReturnToHomeAndComposeOffersAllThreeActions() {
+    func testSlackDetailCanReturnHomeAndComposeKeepsPersonalMessagingOut() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "slack:T01/C01"]
@@ -147,7 +173,9 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(compose.waitForExistence(timeout: 5))
         compose.tap()
         XCTAssertTrue(app.buttons["new-session"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Message in Slack"].exists)
+        XCTAssertFalse(app.buttons["Message in Slack"].exists)
+        XCTAssertTrue(app.buttons["Automations"].exists)
+        XCTAssertTrue(app.buttons["Settings"].exists)
         XCTAssertTrue(app.buttons["Report a bug"].exists)
 
         app.buttons["new-session"].tap()

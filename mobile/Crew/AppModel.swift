@@ -13,7 +13,11 @@ final class AppModel {
     /// An address from a `crew://connect` link, waiting for the user to choose Connect.
     var linkedAddress: String?
     var selection: FeedRoute? {
-        didSet { if oldValue != selection { slackPath = [] } }
+        didSet {
+            guard oldValue != selection else { return }
+            slackPath = []
+            if case .session(let id) = selection { yard?.open(id) }
+        }
     }
     var selected: String? {
         get { if case .session(let id) = selection { return id }; return nil }
@@ -31,8 +35,7 @@ final class AppModel {
     var slackPath: [SlackRoute] = []
     /// Text the next Slack reply box opens with (the demo's screenshots).
     var slackDraft: String?
-    var showAutomations = false
-    var showSlackCompose = false
+    var homeTab: HomeTab = .mates
     /// The agent form: an agent's id, or `new`.
     var agentForm: FormRoute?
     /// The automation form: `host` and the automation's id, or `new`.
@@ -44,6 +47,9 @@ final class AppModel {
     let demo: Bool
     /// `-screen <name>` for screenshots: which screen the demo opens on.
     let screen: String?
+
+    private(set) var notificationsDenied = false
+    @ObservationIgnored private var pendingNotification: String?
 
     var notify: Bool {
         get { access(keyPath: \.notify); return UserDefaults.standard.bool(forKey: "notify") }
@@ -85,10 +91,11 @@ final class AppModel {
     }
 
     private func open(_ url: URL, saving: Bool) {
+        pendingNotification = nil
         yard?.stop()
         voice.turnOff()
         selection = nil
-        showAutomations = false
+        homeTab = .mates
         let yard = Yard(host: url, transport: WebSocketTransport(host: url))
         yard.deviceName = UIDevice.current.name
         yard.onConnected = { [weak self, weak yard] in
@@ -97,6 +104,7 @@ final class AppModel {
             self.remember(url)
             self.showConnect = false
         }
+        yard.onSessionsChanged = { [weak self] in self?.openPendingNotification() }
         yard.onAttention = { [weak self] session in self?.attention(session) }
         self.yard = yard
         yard.start()
@@ -125,18 +133,20 @@ final class AppModel {
 
     func disconnect() {
         voice.turnOff()
+        pendingNotification = nil
         yard?.stop()
         yard = nil
         selection = nil
-        showAutomations = false
+        homeTab = .mates
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
 
     func startDemo() {
         voice.turnOff()
+        pendingNotification = nil
         yard?.stop()
         selection = nil
-        showAutomations = false
+        homeTab = .mates
         let transport = DemoTransport()
         let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: transport, demo: true)
         self.yard = yard
@@ -162,7 +172,7 @@ final class AppModel {
         // `home`, `agents` (the same mates home), `automations`; `agent-edit:<id>`,
         // `automation-edit:<id>`, `agent-start:<id>`.
         let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-        if screen.hasPrefix("automation") { showAutomations = true }
+        if screen.hasPrefix("automation") { homeTab = .automations }
         // Forms read the record when they open: once the snapshot is in.
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
@@ -194,6 +204,7 @@ final class AppModel {
         switch phase {
         case .active:
             yard?.resume()
+            if notify { Task { await refreshNotificationPermission() } }
         case .background:
             // Recording and speech stop in the background; sessions go on on the host.
             voice.turnOff()
@@ -207,10 +218,17 @@ final class AppModel {
         guard on else { notify = false; return }
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         notify = granted
+        await refreshNotificationPermission()
+    }
+
+    func refreshNotificationPermission() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsDenied = settings.authorizationStatus == .denied
     }
 
     private func attention(_ session: SessionMeta) {
-        guard notify, !(active && selected == session.id) else { return }
+        let reading = active && selected == session.id && !showSettings && !showNew && workspace == nil && !showConnect
+        guard notify, !notificationsDenied, !reading else { return }
         let content = UNMutableNotificationContent()
         content.title = String(session.displayTitle.prefix(120))
         switch session.status {
@@ -220,12 +238,29 @@ final class AppModel {
         }
         content.sound = .default
         content.userInfo = ["host": yard?.host.absoluteString ?? "", "sessionId": session.id]
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: session.id, content: content, trigger: nil))
+        let request = UNNotificationRequest(identifier: (yard?.host.absoluteString ?? "") + "/" + session.id, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { [weak self] error in
+            guard error != nil else { return }
+            Task { @MainActor in self?.yard?.problem = "Couldn’t deliver an alert. Check Notifications in iPhone Settings." }
+        }
     }
 
     func openFromNotification(_ info: [AnyHashable: Any]) {
-        guard info["host"] as? String == yard?.host.absoluteString, let id = info["sessionId"] as? String, yard?.sessions[id] != nil else { return }
+        guard let yard, info["host"] as? String == yard.host.absoluteString,
+              let id = info["sessionId"] as? String else { return }
+        pendingNotification = id
+        openPendingNotification()
+    }
+
+    private func openPendingNotification() {
+        guard let id = pendingNotification, yard?.sessions[id] != nil else { return }
+        pendingNotification = nil
         showNew = false
+        showSettings = false
+        showConnect = false
+        automationForm = nil
+        agentForm = nil
+        workspace = nil
         selected = id
     }
 }

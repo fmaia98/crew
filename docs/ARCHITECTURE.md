@@ -53,8 +53,16 @@ the hub (`host.snapshot.mobile`, `mobile.status` with `hostId`): a phone
 connects to the host it can reach, usually not the desktop.
 The setup card offers the public TestFlight beta; `YARD_TESTFLIGHT_URL` replaces it (`none` removes it).
 The app sends the host's origin as `Origin`, so `YARD_ALLOW_ORIGIN` needs no
-new entry. Backgrounding stops speech; foregrounding reconnects the socket.
-Notifications are local, from the live socket: there is no APNs service.
+new entry. Backgrounding stops speech. Foregrounding probes the socket with a
+five-second deadline and keeps a healthy connection. The phone compares session
+states across live updates and reconnect snapshots for local alerts. It cannot
+receive an alert while suspended without an APNs provider.
+
+The phone sends `session.open` with `recentTurns` (initially eight, then eight
+more on request). A sliced history starts on a non-steering user message.
+`startSeq` is the original event index of its first event, so live events
+and edit acknowledgements keep their original sequence numbers. Without
+either field the full-history protocol still works.
 
 ## Events
 

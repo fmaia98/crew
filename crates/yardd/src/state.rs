@@ -1071,9 +1071,25 @@ impl App {
     }
 
     pub fn history(&self, sid: &str) -> Value {
+        self.recent_history(sid, None)
+    }
+
+    /// Keep whole turns, including steering, tools and approvals. A mobile
+    /// client uses the absolute start to join this slice to live event seqs.
+    pub fn recent_history(&self, sid: &str, turns: Option<usize>) -> Value {
         let map = self.sessions.lock().unwrap();
-        let events = map.get(sid).map(|s| s.events.clone()).unwrap_or_default();
-        json!({ "op": "history", "sessionId": sid, "events": events })
+        let events = map.get(sid).map(|s| s.events.as_slice()).unwrap_or_default();
+        let start = turns.and_then(|count| count.checked_sub(1)).and_then(|n| {
+            events.iter().enumerate().rev()
+                .filter(|(_, ev)| ev["type"] == "user_message" && ev["steered"] != true)
+                .nth(n).map(|(i, _)| i)
+        }).unwrap_or(0);
+        let tail = events[start..].to_vec();
+        drop(map);
+        let mut reply = json!({ "op": "history", "sessionId": sid });
+        reply["events"] = Value::Array(tail);
+        if start > 0 { reply["startSeq"] = json!(start); }
+        reply
     }
 
     /// Plan usage is per account: Default's is `usage[engine]`, an added

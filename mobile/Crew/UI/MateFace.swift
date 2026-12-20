@@ -17,6 +17,20 @@ struct MateFace: View {
     @State private var spinning = false
     @State private var pulsing = false
     @State private var dot = 0
+    @State private var lifted = false
+    @Environment(\.scenePhase) private var phase
+
+    private var moving: Bool { !reduceMotion && phase == .active }
+    private var dance: (height: CGFloat, tilt: Double, seconds: Double) {
+        switch mood {
+        case .idle: (0.035, 3, 1.6)
+        case .thinking: (0.055, -8, 0.95)
+        case .working: (0.07, 6, 0.55)
+        case .waiting: (0.065, -4, 0.8)
+        case .blocked: (0.015, -5, 1.6)
+        case .done: (0.085, 7, 1.15)
+        }
+    }
 
     private var accent: Color { MatePaint(color).accent }
 
@@ -27,16 +41,34 @@ struct MateFace: View {
             sphere
             Canvas { context, box in paint(&context, box) }
                 .frame(width: size, height: size)
+                .offset(x: moving && lifted ? size * 0.025 : 0)
             if mood == .thinking { thinkingBubble }
             if mood == .blocked { blockedBadge }
         }
         .frame(width: size, height: size)
-        .onAppear {
-            guard !reduceMotion else { return }
-            spinning = true
-            pulsing = true
+        .rotationEffect(.degrees(lifted && moving ? dance.tilt : 0))
+        .scaleEffect(x: lifted && moving ? 0.985 : 1, y: lifted && moving ? 1.025 : 1, anchor: .bottom)
+        .offset(y: lifted && moving ? -size * dance.height : 0)
+        .task(id: mood.rawValue + (moving ? "-live" : "-still")) {
+            lifted = false
+            spinning = false
+            pulsing = false
+            blinking = false
+            guard moving else { return }
+            // Stagger neighbouring faces. Motion pauses off screen and when
+            // Reduce Motion is enabled. Tiny reply signatures stay quiet.
+            let beat = (face + color).utf8.reduce(0) { $0 + Int($1) } % 9
+            try? await Task.sleep(for: .milliseconds(beat * 45 + 20))
+            guard !Task.isCancelled else { return }
+            spinning = mood == .working
+            pulsing = mood == .waiting
+            if size >= 30 {
+                withAnimation(.easeInOut(duration: dance.seconds).repeatForever(autoreverses: true)) {
+                    lifted = true
+                }
+            }
+            await settle()
         }
-        .task(id: mood) { await settle() }
         .accessibilityHidden(true)
     }
 
@@ -69,7 +101,7 @@ struct MateFace: View {
             .stroke(accent, style: StrokeStyle(lineWidth: size * 0.04, lineCap: .round))
             .frame(width: size * 1.2, height: size * 1.2)
             .rotationEffect(.degrees(spinning ? 360 : 0))
-            .animation(reduceMotion ? nil : .linear(duration: 1.4).repeatForever(autoreverses: false), value: spinning)
+            .animation(!moving ? nil : .linear(duration: 1.4).repeatForever(autoreverses: false), value: spinning)
     }
 
     /// Waiting on you: a ring that grows from the edge and fades, every 1.6 s.
@@ -79,7 +111,7 @@ struct MateFace: View {
             .frame(width: size * 1.02, height: size * 1.02)
             .scaleEffect(pulsing ? 1.29 : 1)
             .opacity(pulsing ? 0 : 0.8)
-            .animation(reduceMotion ? nil : .easeOut(duration: 1.6).repeatForever(autoreverses: false), value: pulsing)
+            .animation(!moving ? nil : .easeOut(duration: 1.6).repeatForever(autoreverses: false), value: pulsing)
     }
 
     /// Thinking: a white bubble of three dots over the shoulder.
@@ -97,7 +129,7 @@ struct MateFace: View {
                             .opacity(dot == index ? 1 : 0.25)
                     }
                 }
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: dot)
+                .animation(!moving ? nil : .easeInOut(duration: 0.2), value: dot)
             }
             .offset(x: size * 0.41, y: -size * 0.48)
     }
@@ -229,11 +261,12 @@ struct MateFace: View {
         case .thinking:
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled else { return }
                 dot = (dot + 1) % 3
             }
         case .idle, .working, .waiting, .done:
             blinkLoop: while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(4.2))
+                try? await Task.sleep(for: .seconds(2.7))
                 guard !Task.isCancelled else { break blinkLoop }
                 blinking = true
                 try? await Task.sleep(for: .milliseconds(180))

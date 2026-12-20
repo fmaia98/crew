@@ -4,6 +4,7 @@ import SwiftUI
 /// their runs (sessions kept out of the Sessions list), which open as sessions.
 struct AutomationsView: View {
     let yard: Yard
+    let query: String
     @Environment(AppModel.self) private var app
     /// Automations showing every run, not just the newest few.
     @State private var expanded = Set<String>()
@@ -19,6 +20,10 @@ struct AutomationsView: View {
         TimelineView(.periodic(from: .now, by: live ? 1 : 15)) { context in
             let now = context.date.timeIntervalSince1970 * 1000
             List(selection: $app.selected) {
+                Text("Automations")
+                    .font(.system(size: 34, weight: .bold))
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 if case .offline(let why) = yard.link {
                     OfflineRow(reason: why) { yard.resume() }
                         .listRowSeparator(.hidden)
@@ -31,10 +36,13 @@ struct AutomationsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .contentMargins(.bottom, 100, for: .scrollContent)
         }
         .overlay {
             if !yard.ready, case .connecting = yard.link {
                 ProgressView("Connecting to \(yard.host.host ?? "host")…")
+            } else if yard.ready, groups.isEmpty, !query.isEmpty {
+                ContentUnavailableView.search(text: query)
             } else if yard.ready, groups.isEmpty {
                 ContentUnavailableView {
                     Label("No automations yet", systemImage: "clock.arrow.2.circlepath")
@@ -46,26 +54,7 @@ struct AutomationsView: View {
                 }
             }
         }
-        .navigationTitle("Automations")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/automations") }
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Home", systemImage: "chevron.left") { app.showAutomations = false }
-            }
-            ToolbarItem(placement: .bottomBar) {
-                HostStatsPill(yard: yard)
-            }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
-                Button {
-                    app.automationForm = FormRoute(host: "local", id: "new")
-                } label: {
-                    Label("New automation", systemImage: "plus")
-                }
-                .accessibilityIdentifier("new-automation")
-            }
-        }
-        .refreshable { yard.resume() }
+        .refreshable { yard.refresh() }
         .confirmationDialog("Delete this automation?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { route in
             Button("Delete automation", role: .destructive) { yard.deleteAutomation(host: route.host, id: route.id) }
         } message: { _ in
@@ -75,7 +64,7 @@ struct AutomationsView: View {
 
     private var hostGroups: [HostGroup<Automation>] {
         (["local"] + yard.hosts.map(\.id)).compactMap { h in
-            let list = yard.automations[h] ?? []
+            let list = (yard.automations[h] ?? []).filter { query.isEmpty || $0.name.localizedStandardContains(query) }
             return list.isEmpty ? nil : HostGroup(host: h, list: list)
         }
     }

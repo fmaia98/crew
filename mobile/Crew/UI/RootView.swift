@@ -38,9 +38,6 @@ struct MainView: View {
     var body: some View {
         @Bindable var app = app
         split
-        .sheet(isPresented: $app.showSlackCompose) {
-            NewSlackMessageView(yard: yard)
-        }
         .sheet(item: $app.agentForm) { route in
             AgentFormView(yard: yard, id: route.id)
         }
@@ -64,11 +61,7 @@ struct MainView: View {
 
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
-            if app.showAutomations {
-                AutomationsView(yard: yard)
-            } else {
-                MatesHomeView(yard: yard)
-            }
+            MatesHomeView(yard: yard)
         } detail: {
             detail
         }

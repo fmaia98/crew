@@ -18,9 +18,9 @@ struct MarkdownView: View {
     static func inline(_ text: String, ink: Color?) -> AttributedString {
         var content = Markdown.inline(text)
         if let ink {
+            content.foregroundColor = ink
             let links = content.runs.filter { $0.link != nil }.map(\.range)
             for range in links {
-                content[range].foregroundColor = ink
                 content[range].underlineStyle = .single
             }
         }

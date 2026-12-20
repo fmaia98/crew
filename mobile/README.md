@@ -8,22 +8,23 @@ A native SwiftUI app (iOS 26, Liquid Glass) that talks to your yardd over its
 WebSocket, the same protocol as the web page. It runs no engines on the phone
 and stores no engine credentials.
 
-- **Home** combines sessions, Slack and agents. The feed prioritizes items that
-  need attention, then pinned items, then the latest activity. Filter chips narrow
-  the feed, and search also finds archived sessions. iPad keeps the feed beside
-  the open conversation. Automations opens from the row below the title.
-- **Compose** opens a menu for a new session, a Slack message or a new agent.
-- **A session** shows the live thread, approvals, queued messages and controls
-  for model, effort and permission.
+- **Home** opens on Mates, with requests for attention first. Use the bottom
+  bar to switch to Sessions or Automations. Search works within each tab.
+  On iPad, the list sits beside the open conversation.
+- **More** lets you start a session, open Settings or report a bug. Use the
+  plus button to create a mate or, in Automations, a schedule.
+- **Chats** open on the latest eight turns when the host supports it. Tap
+  Load earlier messages for more. Each turn groups thinking, tool output
+  and changed files. Tap the activity summary to inspect a failed step.
+  Approvals, queued messages and model controls stay in the conversation.
 - **New session** shows the project name, model and permission. Recent picks are
   grouped by repository, and folders can still be browsed on the selected host.
 - **Voice**: dictation (the mic in the reply box) and voice mode (the waveform
   button): it listens, sends after a pause, reads the answer aloud and listens
   again; talk over it or say "stop". Approvals are announced and answered on
   screen. Voice mode started on New session goes on in the session it opens.
-- **Slack** includes channels and direct messages, unread counts and pinning.
-  Open a conversation to read it, reply with formatting and mentions, browse
-  threads, react, or open attached files in Slack.
+- **Slack** on a mate’s chat lists threads handled by that bot. Tap a thread
+  to open its Crew session. You do not need a personal Slack connection.
 - **Agents** open their conversation or a first-message page. The app can create,
   edit and delete agents. Connectors are managed on the web.
 - **Automations** can be created, edited, run on demand, or paused. Inspect the
@@ -147,5 +148,5 @@ CI cannot prove hardware microphone behavior. On a physical iPhone, check:
 
 Speech recognition runs on the phone when it can; otherwise Apple's servers
 see the audio. Only the text you send reaches yardd. Local notifications come
-from the live socket: **there is no APNs push service**, so a suspended app
-is not told.
+from the live socket and changes detected on reconnect. A suspended app
+cannot receive alerts until it resumes. Apple push delivery is not configured.
