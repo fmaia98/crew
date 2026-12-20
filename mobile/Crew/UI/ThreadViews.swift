@@ -382,8 +382,12 @@ struct ToolRowView: View {
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(label)
-                            .font(.subheadline.weight(.medium))
-                            .lineLimit(1)
+                            .font(.subheadline.weight(t.agent == nil ? .medium : .semibold))
+                            .lineLimit(t.agent == nil ? 1 : 2)
+                        if t.agent != nil, !node.children.isEmpty {
+                            Text(node.children.count == 1 ? "1 step" : "\(node.children.count) steps")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         if !t.detail.isEmpty {
                             Text(t.detail)
                                 .font(.caption.monospaced())
@@ -435,7 +439,7 @@ struct ToolRowView: View {
     }
 
     private var symbol: String {
-        if t.agent != nil { return "person.2.fill" }
+        if t.agent != nil { return "person.2" }
         switch t.toolKind {
         case "command": return "terminal"
         case "read": return "doc.text"

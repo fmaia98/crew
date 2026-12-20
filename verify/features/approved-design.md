@@ -85,7 +85,7 @@ The top menu has no duplicate Hosts entry. The host status rows and page
 search still open the Hosts page.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button","hasText":"Hosts","exact":true},"count":0},{"expect":{"css":".sidebar-top button","hasText":"Automations","exact":true}},{"click":"css:.host-status-chip"},{"expect":"role:heading:Hosts"},{"click":"role:button:Go to session or page"},{"fill":"role:combobox","value":"hosts"},{"press":"Enter"},{"expect":"role:heading:Hosts"}]'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button","hasText":"Hosts","exact":true},"count":0},{"expect":{"css":".sidebar-top button","hasText":"Automations","exact":true}},{"click":"css:.host-status-chip"},{"expect":"role:heading:Hosts"},{"press":"Meta+k"},{"fill":"role:combobox","value":"hosts"},{"press":"Enter"},{"expect":"role:heading:Hosts"}]'
 ```
 
 ### toolbar-at-320-with-full-access

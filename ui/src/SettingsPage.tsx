@@ -104,12 +104,11 @@ function DefaultPreferences({
       <div className="settings-text">
         <h2 id={`defaults-${target}`}>New session defaults</h2>
         <span className="muted small">
-          Start new sessions on this host with this model. Existing sessions
-          keep their settings. Mates keep their own, set on the Mates page.
+          Choose a host, model and effort for new sessions in this browser.
         </span>
       </div>
       <div
-        className="row"
+        className="row preference-pickers"
         role="group"
         aria-label="New session defaults"
       >
@@ -198,9 +197,7 @@ export function SettingsPage({
               <span className="settings-text">
                 <h2 id="settings-notifications">Notifications</h2>
                 <span className="muted small">
-                  A banner when a session waits for an approval, fails, or
-                  finishes a turn of a minute or more, while you are looking
-                  elsewhere.
+                  When you’re away, get alerts for approvals, failures and turns that took at least a minute.
                 </span>
               </span>
               <Switch
@@ -220,9 +217,7 @@ export function SettingsPage({
               <span className="settings-text">
                 <h2 id="settings-bug-reporter">Bug reporter</h2>
                 <span className="muted small">
-                  A floating button on every page: drag it to move it, right-click it to hide
-                  it, or turn it off here. A report carries a screenshot, any images you add,
-                  and a note to the bug-fix agent (the one called Fixer, or renamed, its instructions), which drives the fix and the merge.
+                  Show a movable button to send a screenshot, images and a note to the mate that fixes and merges bug reports.
                 </span>
               </span>
               <Switch
@@ -236,7 +231,7 @@ export function SettingsPage({
             <div className="settings-text">
               <h2 id="settings-bottom-bar">Bottom bar</h2>
               <span className="muted small">
-                Show host status, CPU and memory in the bottom bar. Plan usage comes from these hosts.
+                Choose which hosts contribute status, CPU, memory and plan usage.
               </span>
             </div>
             <div className="settings-list">
@@ -248,7 +243,6 @@ export function SettingsPage({
                       <span className="host-name">{name}</span>
                       {id !== "local" && <Cloud size={12} />}
                     </span>
-                    <span className="muted small">Show in bottom bar</span>
                     <Switch
                       label={`Show ${name} in bottom bar`}
                       on={!hidden.includes(id)}
@@ -267,7 +261,6 @@ export function SettingsPage({
               </button>
             </div>
           </section>
-          <div className="muted small">Kept in this browser.</div>
           <VoiceSettings state={state} actions={actions} />
         </div>
       </div>

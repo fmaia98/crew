@@ -287,6 +287,7 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
         <AgentAvatar agent={{ id: agent.id, ...look }} size="lg" />
         <span className="agent-look-title">
           <strong>{agent.name}</strong>
+          <span className="muted small">Face and colour</span>
         </span>
       </div>
       <div className="agent-look-grid" role="group" aria-label="Face">
@@ -1059,22 +1060,21 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <label htmlFor="agent-name" className="sr-only">
                 Name
               </label>
-              <input id="agent-name" className="field agent-name-input" value={name} maxLength={AGENT_NAME_MAX + 8} onChange={(e) => setName(e.target.value)} placeholder="Name it" autoFocus={!existing} />
+              <input id="agent-name" className="field agent-name-input" value={name} maxLength={AGENT_NAME_MAX + 8} onChange={(e) => setName(e.target.value)} placeholder="Mate name" autoFocus={!existing} />
               {nameIssue ? (
                 <span className="small automation-reason" role="alert">
                   {nameIssue}
                 </span>
               ) : (
                 <span className="muted small">
-                  {name.trim() ? `Mention it as @${handleFor(name, neighbours, existing?.id)} in any message.` : "A word or a few: it is @mentioned by a handle made from them."} Or tell it what to change in its conversation.
+                  {name.trim() ? `Mention it as @${handleFor(name, neighbours, existing?.id)}` : "Enter a name to create an @handle."}
                 </span>
               )}
             </div>
           </div>
           <section className="agent-form-card" aria-labelledby="agent-form-look">
             <div className="agent-form-card-head">
-              <h2 id="agent-form-look">Look</h2>
-              <p className="muted small">How it shows on its card, in mentions and in its conversation.</p>
+              <h2 id="agent-form-look">Appearance</h2>
             </div>
             <div className="automation-field">
               <span className="automation-label">Face</span>
@@ -1103,7 +1103,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
           <section className="agent-form-card" aria-labelledby="agent-form-role">
             <div className="agent-form-card-head">
               <h2 id="agent-form-role">Role</h2>
-              <p className="muted small">What it does and what it knows. A change reaches it with its next message.</p>
+              <p className="muted small">Changes take effect on the next message.</p>
             </div>
             <div className="automation-field">
               <label htmlFor="agent-about">What it is for</label>
@@ -1122,7 +1122,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
           </section>
           <section className="agent-form-card" aria-labelledby="agent-form-where">
             <div className="agent-form-card-head">
-              <h2 id="agent-form-where">Where and how</h2>
+              <h2 id="agent-form-where">Workspace</h2>
               <p className="muted small">
                 {cwd ? `It works in ${tilde(cwd, home)}${elsewhere}, one writer at a time.` : `It works in a folder of its own on ${named(host)}.`}
                 {permission === "full" && " Full access: it runs anything without asking."}
@@ -1153,7 +1153,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
           <section className="agent-form-card" aria-labelledby="agent-form-connectors">
             <div className="agent-form-card-head">
               <h2 id="agent-form-connectors">Connectors</h2>
-              <p className="muted small">The MCP servers of its account it may use. Only you can change them.</p>
+              <p className="muted small">Only you can change which servers this mate can use.</p>
             </div>
             <ConnectorPicker state={state} actions={actions} host={host} engine={choice.engine} account={account} value={mcp} who="It" onChange={(list) => { setMcp(list); setMcpTouched(true); }} />
           </section>
@@ -1162,7 +1162,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               {error ?? problem}
             </div>
           )}
-          <div className="agent-form-foot">
+          <div className="form-actions agent-form-foot">
             {deleteControls}
             <span className="spacer" />
             <button type="button" className="btn-text" onClick={() => actions.go(existing ? { page: "agent", id: existing.id } : { page: "agents" })}>

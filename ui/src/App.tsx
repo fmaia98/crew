@@ -143,7 +143,7 @@ export const Icon = ({ d, size = 14, width = 2 }: { d: string; size?: number; wi
   </svg>
 );
 export const PLUS = "M12 5v14M5 12h14";
-const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
+export const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 /** A shield with a check: something waits for your yes. */
 const APPROVE = "M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3ZM9 12l2 2 4-4";
 export const IMPORT = "M12 3v12M7 10l5 5 5-5M5 21h14";
@@ -841,60 +841,13 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const [renaming, setRenaming] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
   const [newGroup, setNewGroup] = useState("");
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const box = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
   const close = () => {
     setMenu(false);
     setConfirm(false);
     setGroupPage(null);
     setNewGroup("");
-    setPos(null);
   };
-  useEscape(menu, close);
-  // The menu lives on document.body at a fixed position. Inside the sidebar
-  // the scrolling list clipped it whenever the sidebar was narrower than the
-  // menu or the row sat near the list's edge. It opens under the … button,
-  // flips above when there is no room below, and stays inside the window.
-  useLayoutEffect(() => {
-    if (!menu || !more.current || !pop.current) return;
-    const placeMenu = () => {
-      if (!more.current || !pop.current) return;
-      const at = more.current.getBoundingClientRect();
-      const { width, height } = pop.current.getBoundingClientRect();
-      const gap = 4;
-      const edge = 8;
-      const left = Math.max(edge, Math.min(at.right - width, window.innerWidth - width - edge));
-      const below = at.bottom + gap;
-      const above = at.top - gap - height;
-      const top = below + height <= window.innerHeight - edge || above < edge ? below : above;
-      setPos({ left, top: Math.max(edge, Math.min(top, window.innerHeight - height - edge)) });
-    };
-    placeMenu();
-    const observer = new ResizeObserver(placeMenu);
-    observer.observe(pop.current);
-    return () => observer.disconnect();
-  }, [menu, confirm, groupPage]);
-  useEffect(() => {
-    if (!menu) return;
-    // pointerdown, not mousedown: the sidebar's resize handle cancels the
-    // mousedown, and dragging it would strand the menu away from its row.
-    const outside = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!box.current?.contains(t) && !pop.current?.contains(t)) close();
-    };
-    // A fixed menu would drift away from its row, so scrolling closes it.
-    const scrolled = (e: Event) => !pop.current?.contains(e.target as Node) && close();
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("scroll", scrolled, true);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("scroll", scrolled, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [menu]);
   const rowAccount = accountLabel(accountsOn(state, host), s);
   // A design session's frames, as its card counts them.
   const rowFrames = s.kind === "design" && s.design ? designProgress(s.design, s.status === "running") : null;
@@ -919,7 +872,6 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   };
   return (
     <div
-      ref={box}
       className={`session-item ${menu ? "menu-open" : ""} ${drag?.dragging ? "dragging" : ""}`}
       // Like the menu's Move to group, only for a live row on a reachable host.
       draggable={!!drag && online && !s.archived}
@@ -975,114 +927,112 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
       </button>
       {renaming && <SessionRename anchor={more} title={s.title} onSave={(title) => actions.rename(s.id, title)} onClose={() => setRenaming(false)} />}
       {handingOver && <SessionHandover anchor={more} session={s} state={state} actions={actions} onClose={() => setHandingOver(false)} />}
-      {menu &&
-        createPortal(
-          <div ref={pop} className="row-menu" role="menu" style={pos ?? { left: 0, top: 0, visibility: "hidden" }}>
-            {groupPage === "links" ? (
-              <SessionLinkMenu session={s} sessions={state.sessions} actions={actions} online={online} close={close} back={() => setGroupPage(null)} hostName={(id) => hostName(state, id)} />
-            ) : groupPage === "list" ? (
-              <>
-                <div className="row-menu-note">Move to group</div>
-                {groups
-                  .filter((g) => g !== s.group)
-                  .map((g) => (
-                    <button key={g} className="picker-item menu-item" role="menuitem" onClick={() => moveTo(g)}>
-                      <Icon d={FOLDER} size={14} />
-                      <span className="menu-label">{g}</span>
-                    </button>
-                  ))}
-                <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("new")}>
-                  <Icon d={FOLDER_PLUS} size={14} />
-                  New group…
-                </button>
-              </>
-            ) : groupPage === "new" ? (
-              <form
-                className="row-menu-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const name = cleanGroupName(newGroup);
-                  if (name) moveTo(name);
-                }}
-              >
-                <input
-                  className="field"
-                  autoFocus
-                  aria-label="Group name"
-                  placeholder="Group name"
-                  maxLength={GROUP_NAME_MAX}
-                  value={newGroup}
-                  onChange={(e) => setNewGroup(e.target.value)}
-                />
-              </form>
-            ) : !confirm ? (
-              <>
-                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setRenaming(true); }}>
-                  <Icon d={PENCIL} size={14} />
-                  Rename…
-                </button>
-                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setHandingOver(true); }}>
-                  <Icon d="M5 5v8a3 3 0 0 0 3 3h11m-5-5 5 5-5 5" />
-                  Handover…
-                </button>
-                <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("links")}>
-                  <Icon d={BRANCH} size={14} />
-                  <span className="menu-label">Linked sessions…</span>
-                </button>
-                <button className="picker-item menu-item" role="menuitem" onClick={() => { unread || mark === "answered" ? onRead() : onUnread(); close(); }}>
-                  <Icon d={unread || mark === "answered" ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
-                  {unread || mark === "answered" ? "Mark as read" : "Mark as unread"}
-                </button>
-                {!s.archived && (
-                  <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => (actions.setPinned(s.id, !s.pinned), close())}>
-                    <Icon d={PIN} size={14} />
-                    {s.pinned ? "Unpin" : "Pin"}
-                  </button>
-                )}
-                {!s.archived && (
-                  <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => setGroupPage("list")}>
+      {menu && (
+        <AnchoredPopover anchor={more} label={`Actions for ${s.title}`} variant="row-menu" onClose={close}>
+          {groupPage === "links" ? (
+            <SessionLinkMenu session={s} sessions={state.sessions} actions={actions} online={online} close={close} back={() => setGroupPage(null)} hostName={(id) => hostName(state, id)} />
+          ) : groupPage === "list" ? (
+            <>
+              <div className="row-menu-note">Move to group</div>
+              {groups
+                .filter((g) => g !== s.group)
+                .map((g) => (
+                  <button key={g} className="picker-item menu-item" role="menuitem" onClick={() => moveTo(g)}>
                     <Icon d={FOLDER} size={14} />
-                    Move to group…
+                    <span className="menu-label">{g}</span>
                   </button>
-                )}
-                {!s.archived && s.group && (
-                  <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => moveTo(null)}>
-                    <Icon d={CLOSE} size={14} />
-                    Remove from group
-                  </button>
-                )}
-                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => (actions.setArchived(s.id, !s.archived), close())}>
-                  <Icon d={ARCHIVE} size={14} />
-                  {s.archived ? "Restore" : "Archive"}
+                ))}
+              <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("new")}>
+                <Icon d={FOLDER_PLUS} size={14} />
+                New group…
+              </button>
+            </>
+          ) : groupPage === "new" ? (
+            <form
+              className="row-menu-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = cleanGroupName(newGroup);
+                if (name) moveTo(name);
+              }}
+            >
+              <input
+                className="field"
+                autoFocus
+                aria-label="Group name"
+                placeholder="Group name"
+                maxLength={GROUP_NAME_MAX}
+                value={newGroup}
+                onChange={(e) => setNewGroup(e.target.value)}
+              />
+            </form>
+          ) : !confirm ? (
+            <>
+              <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setRenaming(true); }}>
+                <Icon d={PENCIL} size={14} />
+                Rename…
+              </button>
+              <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setHandingOver(true); }}>
+                <Icon d="M5 5v8a3 3 0 0 0 3 3h11m-5-5 5 5-5 5" />
+                Handover…
+              </button>
+              <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("links")}>
+                <Icon d={BRANCH} size={14} />
+                <span className="menu-label">Linked sessions…</span>
+              </button>
+              <button className="picker-item menu-item" role="menuitem" onClick={() => { unread || mark === "answered" ? onRead() : onUnread(); close(); }}>
+                <Icon d={unread || mark === "answered" ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
+                {unread || mark === "answered" ? "Mark as read" : "Mark as unread"}
+              </button>
+              {!s.archived && (
+                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => (actions.setPinned(s.id, !s.pinned), close())}>
+                  <Icon d={PIN} size={14} />
+                  {s.pinned ? "Unpin" : "Pin"}
                 </button>
-                <div className="menu-divider" />
-                <button className="picker-item menu-item danger" role="menuitem" disabled={!online} onClick={() => setConfirm(true)}>
-                  <Icon d={TRASH} size={14} />
-                  Delete…
+              )}
+              {!s.archived && (
+                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => setGroupPage("list")}>
+                  <Icon d={FOLDER} size={14} />
+                  Move to group…
                 </button>
-              </>
-            ) : (
-              <>
-                <div className="row-menu-note">
-                  {s.status === "running" || s.status === "needs_approval" ? "It is still working; deleting stops it. " : ""}
-                  This can't be undone.
-                </div>
-                <button className="picker-item menu-item danger" role="menuitem" onClick={() => remove(false)}>
-                  {worktree ? "Delete, keep the worktree" : "Delete session"}
+              )}
+              {!s.archived && s.group && (
+                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => moveTo(null)}>
+                  <Icon d={CLOSE} size={14} />
+                  Remove from group
                 </button>
-                {worktree && (
-                  <button className="picker-item menu-item danger" role="menuitem" onClick={() => remove(true)}>
-                    Delete and remove the worktree
-                  </button>
-                )}
-                <button className="picker-item menu-item" role="menuitem" onClick={() => setConfirm(false)}>
-                  Cancel
+              )}
+              <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => (actions.setArchived(s.id, !s.archived), close())}>
+                <Icon d={ARCHIVE} size={14} />
+                {s.archived ? "Restore" : "Archive"}
+              </button>
+              <div className="menu-divider" />
+              <button className="picker-item menu-item danger" role="menuitem" disabled={!online} onClick={() => setConfirm(true)}>
+                <Icon d={TRASH} size={14} />
+                Delete…
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="row-menu-note">
+                {s.status === "running" || s.status === "needs_approval" ? "It is still working; deleting stops it. " : ""}
+                This can't be undone.
+              </div>
+              <button className="picker-item menu-item danger" role="menuitem" onClick={() => remove(false)}>
+                {worktree ? "Delete, keep the worktree" : "Delete session"}
+              </button>
+              {worktree && (
+                <button className="picker-item menu-item danger" role="menuitem" onClick={() => remove(true)}>
+                  Delete and remove the worktree
                 </button>
-              </>
-            )}
-          </div>,
-          document.body,
-        )}
+              )}
+              <button className="picker-item menu-item" role="menuitem" onClick={() => setConfirm(false)}>
+                Cancel
+              </button>
+            </>
+          )}
+        </AnchoredPopover>
+      )}
     </div>
   );
 }
@@ -1149,43 +1099,12 @@ function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(name);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const more = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
   const close = () => {
     setMenu(false);
-    setPos(null);
   };
-  useEscape(menu, close);
   // Leaving the field by Escape or Enter must not commit a second time through blur.
   const done = useRef(false);
-  useLayoutEffect(() => {
-    if (!menu || !more.current || !pop.current) return;
-    const at = more.current.getBoundingClientRect();
-    const { width, height } = pop.current.getBoundingClientRect();
-    const edge = 8;
-    const left = Math.max(edge, Math.min(at.right - width, window.innerWidth - width - edge));
-    const below = at.bottom + 4;
-    const above = at.top - 4 - height;
-    const top = below + height <= window.innerHeight - edge || above < edge ? below : above;
-    setPos({ left, top: Math.max(edge, Math.min(top, window.innerHeight - height - edge)) });
-  }, [menu]);
-  useEffect(() => {
-    if (!menu) return;
-    const outside = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!more.current?.contains(t) && !pop.current?.contains(t)) close();
-    };
-    const scrolled = (e: Event) => !pop.current?.contains(e.target as Node) && close();
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("scroll", scrolled, true);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("scroll", scrolled, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [menu]);
   const rename = () => {
     if (done.current) return;
     done.current = true;
@@ -1226,36 +1145,34 @@ function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string
           <Icon d={MORE} size={16} />
         </button>
       )}
-      {menu &&
-        createPortal(
-          <div ref={pop} className="row-menu" role="menu" style={pos ?? { left: 0, top: 0, visibility: "hidden" }}>
-            <button
-              className="picker-item menu-item"
-              role="menuitem"
-              onClick={() => {
-                close();
-                setDraft(name);
-                done.current = false;
-                setRenaming(true);
-              }}
-            >
-              <Icon d={PENCIL} size={14} />
-              Rename
-            </button>
-            <button
-              className="picker-item menu-item"
-              role="menuitem"
-              onClick={() => {
-                close();
-                onMove(null);
-              }}
-            >
-              <Icon d={CLOSE} size={14} />
-              Ungroup
-            </button>
-          </div>,
-          document.body,
-        )}
+      {menu && (
+        <AnchoredPopover anchor={more} label={`Actions for group ${name}`} variant="row-menu" onClose={close}>
+          <button
+            className="picker-item menu-item"
+            role="menuitem"
+            onClick={() => {
+              close();
+              setDraft(name);
+              done.current = false;
+              setRenaming(true);
+            }}
+          >
+            <Icon d={PENCIL} size={14} />
+            Rename
+          </button>
+          <button
+            className="picker-item menu-item"
+            role="menuitem"
+            onClick={() => {
+              close();
+              onMove(null);
+            }}
+          >
+            <Icon d={CLOSE} size={14} />
+            Ungroup
+          </button>
+        </AnchoredPopover>
+      )}
     </div>
   );
 }
@@ -1876,6 +1793,7 @@ export function PermissionPicker({ engine, value, onChange }: { engine: Engine; 
               >
                 <span className="permission-label">{p.label}</span>
                 <span className="muted small">{p[engine]}</span>
+                {p.id === value && <Icon d={CHECK} size={13} />}
               </button>
             ))}
           </div>
@@ -5122,7 +5040,20 @@ function WorkPane({
       {terminalUsed && <TerminalPane sessionId={meta.id} connected={connected} visible={shown && tab === "terminal"} actions={actions} />}
       {shown && tab === "agents" && (
         <section aria-label="Session subagents" className="pane-body subagents-pane">
-          {agents.length ? agents.map((agent) => <AgentEntry key={agent.key} entry={agent} card />) : <p className="muted">No subagents in this session.</p>}
+          {agents.length ? (
+            <>
+              <div className="workspace-summary">
+                <strong>{agents.length} {agents.length === 1 ? "subagent" : "subagents"}</strong>
+                <span>{agents.filter((agent) => agent.state === "running").length} running</span>
+              </div>
+              {agents.map((agent) => <AgentEntry key={agent.key} entry={agent} card />)}
+            </>
+          ) : (
+            <div className="workspace-empty">
+              <Icon d="M6 4v12a3 3 0 0 0 3 3h8M6 10h11M19 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4" size={20} />
+              <p>No subagents in this session.</p>
+            </div>
+          )}
         </section>
       )}
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
@@ -6091,8 +6022,11 @@ function Engines(props: {
         return (
           <div key={engine} className="engine-block">
             <div className="engine-row">
-              <span className={`dot ${ready ? "host-dot-ok" : "host-dot-busy"}`} aria-hidden="true" />
-              <span>{ENGINE_LABEL[engine]}</span>
+              <span className="engine-mark">
+                <EngineIcon engine={engine} size={18} />
+                <span className={`dot ${ready ? "host-dot-ok" : "host-dot-busy"}`} aria-hidden="true" />
+              </span>
+              <strong>{ENGINE_LABEL[engine]}</strong>
               <span className="muted small">{stateText(st)}</span>
               {/* Either the install command or one action group sits at the right: a narrow row wraps the group whole instead of
                   leaving Add account at the left, and an empty group would share the free space with the install command. */}
@@ -6421,7 +6355,7 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
     remove: (account) => actions.removeAccount(id, account),
   };
   return (
-    <div className="hosts">
+    <div className="hosts servers">
       <header className="bar">
         <MenuButton />
         <h1>Hosts</h1>

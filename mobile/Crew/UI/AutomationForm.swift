@@ -93,10 +93,15 @@ struct AutomationFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Name") {
-                    TextField("Patrol", text: $name)
-                        .accessibilityLabel("Automation name")
+            List {
+                Section {
+                    Label {
+                        TextField("Automation name", text: $name)
+                            .font(.title3.weight(.semibold))
+                    } icon: {
+                        Image(systemName: "clock.arrow.2.circlepath")
+                    }
+                    .accessibilityLabel("Automation name")
                 }
                 Section("Prompt") {
                     TextField("What each run should do", text: $prompt, axis: .vertical)
@@ -124,9 +129,9 @@ struct AutomationFormView: View {
                         .font(.body.monospaced())
                     RunPickers(yard: yard, host: host, choice: $choice, permission: $permission)
                 } header: {
-                    Text("Where and how")
+                    Text("Workspace")
                 } footer: {
-                    Text("In a git repository each run gets a new worktree cut from \(base.isEmpty ? "the default branch" : base), fetched first. Elsewhere runs work in the folder itself, one at a time.")
+                    Text("Each Git run gets a fresh worktree from \(base.isEmpty ? "the default branch" : base), fetched first. Other folders run in place, one at a time.")
                 }
                 scheduleSection
                 Section {
@@ -151,6 +156,7 @@ struct AutomationFormView: View {
                     }
                 }
             }
+            .crewList()
             .pickerStyle(.menu)
             .folderPicker($pickFolder, yard: yard, host: host, cwd: $cwd)
             .navigationTitle(existing == nil ? "New automation" : "Edit automation")

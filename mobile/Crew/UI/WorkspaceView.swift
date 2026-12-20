@@ -138,6 +138,7 @@ struct ProcessesPane: View {
                 Text("Swipe or touch and hold a process to stop it.")
             }
         }
+        .crewList()
     }
 
     @ViewBuilder private func actions(_ row: ProcRow, rows: [ProcRow], kill: KillState?) -> some View {
@@ -194,7 +195,8 @@ struct ProcRowView: View {
                 Text(note.text).font(.caption).foregroundStyle(note.bad ? Color.yardBad : .secondary)
             }
         }
-        .padding(.leading, CGFloat(min(depth, 6)) * 14)
+        .padding(.vertical, 4)
+        .padding(.leading, CGFloat(min(depth, 6)) * 12)
         .accessibilityElement(children: .combine)
     }
 

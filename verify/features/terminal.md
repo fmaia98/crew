@@ -175,6 +175,18 @@ yv api '{"op":"term.list","sessionId":"{{first_term_desk_sid}}"}' --wait '{"op":
 yv drive 'session:{{first_term_desk_sid}}' --viewport desktop --steps '[{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"wait":1500},{"eval":"(document.querySelector(\".xterm-rows\").innerText.match(/@[^:\\s]+:/g) || []).length","equals":1}]'
 ```
 
+### crowded-active-tab
+Viewports: both
+Open eight terminals. The entire selected tab, including Close, must be visible
+without scrolling by hand. A separate session keeps earlier recipes independent.
+
+```sh
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-crowded-desktop"}' --wait '{"op":"created"}' --save crowded=sessionId
+yv drive 'session:{{crowded}}' --viewport desktop --steps '[{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"2"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"3"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"4"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"5"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"6"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"7"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"8"},{"shot":"crowded"},{"eval":"const list = document.querySelector(\".term-tabs\").getBoundingClientRect(), tab = document.querySelector(\".term-tab.active\").getBoundingClientRect(), close = document.querySelector(\".term-x\").getBoundingClientRect(); tab.left >= list.left - 1 && close.width > 0 && close.right <= list.right + 1","equals":true}]'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-crowded-mobile"}' --wait '{"op":"created"}' --save crowded=sessionId
+yv drive 'session:{{crowded}}' --viewport mobile --steps '[{"click":"role:button:Workspace"},{"expect":"css:.xterm","text":"$"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"2"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"3"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"4"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"5"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"6"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"7"},{"click":"role:button:New terminal"},{"expect":"css:.term-tab.active","text":"8"},{"shot":"crowded"},{"eval":"const list = document.querySelector(\".term-tabs\").getBoundingClientRect(), tab = document.querySelector(\".term-tab.active\").getBoundingClientRect(), close = document.querySelector(\".term-x\").getBoundingClientRect(); tab.left >= list.left - 1 && close.width > 0 && close.right <= list.right + 1","equals":true}]'
+```
+
 ### attach-terminal-selection (manual: needs a mouse selection inside xterm)
 Select text in the terminal, open Attach, pick Selection: the card holds the
 selection. Selecting through xterm's renderer is not scripted yet.

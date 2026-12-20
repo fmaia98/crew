@@ -258,3 +258,16 @@ struct AuroraBackground: View {
         ]
     }
 }
+
+extension View {
+    /// Keep controls native, with the same quiet rows and ink as the conversation.
+    func crewList() -> some View {
+        listStyle(.plain)
+            .listSectionSpacing(.compact)
+            .environment(\.defaultMinListRowHeight, 48)
+            .headerProminence(.increased)
+            .textCase(nil)
+            .tint(Color.yardAccent)
+            .scrollDismissesKeyboard(.interactively)
+    }
+}

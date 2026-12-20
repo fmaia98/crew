@@ -151,9 +151,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
       <div className="settings-text">
         <h2 id="settings-voice">Voice</h2>
         <span className="muted small">
-          Dictation and voice mode turn speech into words on the host, with a free whisper model that runs there:
-          nothing goes to a cloud service. Choose the language you speak and the model per host; the reading voice is
-          kept in this browser.
+          Whisper transcribes speech on the selected host. Choose its language and model here.
         </span>
       </div>
       <div className="row" role="group" aria-label="Voice host and language">

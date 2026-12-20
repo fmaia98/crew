@@ -210,8 +210,9 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     // The sidebar row shows while something waits, which is when the page matters.
     await page.getByRole("button", { name: /^Approvals/ }).first().click();
   } else if (route === "subscriptions" || route === "sessions") {
-    await page.getByRole("button", { name: "Go to session or page" }).click();
-    const search = page.getByRole("combobox", { name: "Search sessions and pages" });
+    if (drawer) await page.getByRole("button", { name: "Go to session or page" }).click();
+    else await page.keyboard.press("Meta+k");
+    const search = page.getByRole("combobox", { name: "Search sessions, pages and Slack" });
     await search.fill(route);
     await search.press("Enter");
   } else if (route === "settings") {

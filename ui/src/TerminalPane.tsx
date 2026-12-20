@@ -115,6 +115,12 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
     if (!active || !tabs.some((t) => t.termId === active)) setActive(tabs[0]?.termId ?? null);
   }, [tabs, active]);
 
+  const tabList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Close sits beside the selected button, inside the same tab.
+    if (visible) tabList.current?.querySelector(".term-tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active, visible]);
+
   const newTerminal = () => {
     setOpenError("");
     if (!shown.current.length) {
@@ -152,22 +158,25 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
 
   return (
     <div className="term-pane" style={{ display: visible ? "flex" : "none" }}>
-      <div className="term-strip" role="tablist" aria-label="Terminals">
-        {(tabs ?? []).map((t) => {
-          const on = t.termId === active;
-          return (
-            <span key={t.termId} className={`term-tab ${on ? "active" : ""} ${t.exited ? "exited" : ""}`}>
-              <button role="tab" aria-selected={on} title={t.exited ? "Shell exited" : undefined} onClick={() => setActive(t.termId)}>
-                {t.title}
-              </button>
-              {on && (
-                <button className="term-x" aria-label="Close terminal" title="Close terminal" onClick={() => closeTerminal(t.termId)}>
-                  <Glyph d={CROSS} size={10} />
+      <div className="term-strip">
+        <div className="term-tabs" ref={tabList} role="tablist" aria-label="Terminals">
+          {(tabs ?? []).map((t) => {
+            const on = t.termId === active;
+            return (
+              <span key={t.termId} className={`term-tab ${on ? "active" : ""} ${t.exited ? "exited" : ""}`}>
+                <button className="btn-text" role="tab" aria-selected={on} title={t.exited ? "Shell exited" : undefined} onClick={() => setActive(t.termId)}>
+                  <Glyph d="m5 6 6 6-6 6m8 0h6" size={14} />
+                  {t.title}
                 </button>
-              )}
-            </span>
-          );
-        })}
+                {on && (
+                  <button className="btn-icon term-x" aria-label="Close terminal" title="Close terminal" onClick={() => closeTerminal(t.termId)}>
+                    <Glyph d={CROSS} size={10} />
+                  </button>
+                )}
+              </span>
+            );
+          })}
+        </div>
         <button className="btn-icon" aria-label="New terminal" title="New terminal" disabled={!connected} onClick={newTerminal}>
           <Glyph d={PLUS} />
         </button>

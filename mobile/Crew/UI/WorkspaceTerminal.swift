@@ -330,8 +330,8 @@ struct TerminalPane: View {
                 }
             } else {
                 TermHostView(tab: model.current, focus: focus)
-                    .padding(.horizontal, 6)
-                    .padding(.top, 4)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 10)
                     .background(scheme == .dark ? SwiftUI.Color(white: 0.08) : SwiftUI.Color.white)
             }
         }
@@ -354,7 +354,8 @@ struct TerminalPane: View {
                             .foregroundStyle(t.exited ? .secondary : .primary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(on ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear), in: .capsule)
+                            .background(on ? Color.yardBubble : Color.clear, in: .rect(cornerRadius: 10))
+                            .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Terminal \(t.title)\(t.exited ? ", exited" : "")")
@@ -379,6 +380,6 @@ struct TerminalPane: View {
         .font(.body.weight(.medium))
         .tint(.primary)
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.vertical, 2)
     }
 }
