@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "3aef29858d09e757c4285c8a5e9cb2cc6fd9728d",
+    "short": "3aef298",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T19:43:06.188Z"
+  },
+  "dir": ".verify/threads/head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 9811,
+      "steps": 26,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/threads/head-mobile/compact-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/threads/head-mobile/recent-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/threads/head-mobile/all-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/threads/head-mobile/selected-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "document.querySelector('.session-list').scrollWidth<=document.querySelector('.session-list').clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

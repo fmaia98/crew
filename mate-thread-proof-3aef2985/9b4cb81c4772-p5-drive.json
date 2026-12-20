@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "3aef29858d09e757c4285c8a5e9cb2cc6fd9728d",
+    "short": "3aef298",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T19:43:06.188Z"
+  },
+  "dir": ".verify/threads/head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 7184,
+      "steps": 24,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/threads/head-desktop/compact-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/threads/head-desktop/recent-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/threads/head-desktop/all-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/threads/head-desktop/selected-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "document.querySelector('.session-list').scrollWidth<=document.querySelector('.session-list').clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
