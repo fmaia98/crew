@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "c9aa02d57f9977f8e40e6a234c3b7e378db4b227",
+    "short": "c9aa02d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T20:26:46.612Z"
+  },
+  "dir": ".verify/chat-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4048,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/chat-base/graphite-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3186,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/chat-base/graphite-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,101 @@
+{
+  "ok": true,
+  "route": "session:h1a2952ef0dbd~s1a2952ef14f1",
+  "build": {
+    "sha": "a47835d28aee298c5b90dcd3b4fa80b0fd1d1d56",
+    "short": "a47835d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T20:40:10.113Z"
+  },
+  "dir": ".verify/voice-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 13611,
+      "steps": 12,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/voice-head/remote-transcribed-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{window.__said=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()",
+          "value": 1
+        },
+        {
+          "step": 3,
+          "eval": "(()=>{window.__before=(document.querySelector(\".thread\")?.textContent.match(/Echo: And so my fellow Americans/gi)||[]).length;return 1})()",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "(async()=>{for(let i=0;i<220;i++){if(window.__said.some(t=>/fellow americans/i.test(t)))return true;await new Promise(r=>setTimeout(r,100))}return false})()",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "(document.querySelector(\".thread\").textContent.match(/Echo: And so my fellow Americans/gi)||[]).length>window.__before",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 15076,
+      "steps": 12,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/voice-head/remote-transcribed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{window.__said=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()",
+          "value": 1
+        },
+        {
+          "step": 3,
+          "eval": "(()=>{window.__before=(document.querySelector(\".thread\")?.textContent.match(/Echo: And so my fellow Americans/gi)||[]).length;return 1})()",
+          "value": 1
+        },
+        {
+          "step": 6,
+          "eval": "(async()=>{for(let i=0;i<220;i++){if(window.__said.some(t=>/fellow americans/i.test(t)))return true;await new Promise(r=>setTimeout(r,100))}return false})()",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "(document.querySelector(\".thread\").textContent.match(/Echo: And so my fellow Americans/gi)||[]).length>window.__before",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
