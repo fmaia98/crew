@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a291a07cf91",
+  "build": {
+    "sha": "02d8dfe0699ae8f582b09e2fc7e35e944eb56ee2",
+    "short": "02d8dfe",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T04:05:13.659Z"
+  },
+  "dir": ".verify/h-todo-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5463,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/h-todo-mobile/task-status-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

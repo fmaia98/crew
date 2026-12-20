@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "session:s1a2919f72b46",
+  "build": {
+    "sha": "02d8dfe0699ae8f582b09e2fc7e35e944eb56ee2",
+    "short": "02d8dfe",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T04:05:13.659Z"
+  },
+  "dir": ".verify/h-process-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6533,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/h-process-mobile/terminal-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/h-process-mobile/processes-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

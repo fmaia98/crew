@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "route": "settings",
+  "build": {
+    "sha": "02d8dfe0699ae8f582b09e2fc7e35e944eb56ee2",
+    "short": "02d8dfe",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T04:05:13.659Z"
+  },
+  "dir": ".verify/h-settings",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2806,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/h-settings/settings-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/h-settings/voice-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "document.activeElement.textContent",
+          "value": "Português"
+        },
+        {
+          "step": 9,
+          "eval": "document.activeElement.getAttribute('aria-label')",
+          "value": "Spoken language"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2785,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/h-settings/settings-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/h-settings/voice-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "document.activeElement.textContent",
+          "value": "Português"
+        },
+        {
+          "step": 9,
+          "eval": "document.activeElement.getAttribute('aria-label')",
+          "value": "Spoken language"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

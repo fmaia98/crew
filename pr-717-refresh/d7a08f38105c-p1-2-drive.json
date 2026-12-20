@@ -1,0 +1,49 @@
+{
+  "ok": false,
+  "route": "session:s1a2919f72b46",
+  "build": {
+    "sha": "626022b994178a8ded08c7ccbaf9a2607e00a07c",
+    "short": "626022b",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-20T04:04:57.264Z"
+  },
+  "dir": ".verify/before",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3626,
+      "steps": 6,
+      "failed": {
+        "step": 5,
+        "action": {
+          "eval": "document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": ".verify/before/fail-mobile-step5.png",
+        "aria": "- region \"Workspace\":\n  - button \"Back to conversation\"\n  - button \"Terminal\"\n  - button \"Subagents\"\n  - button \"Processes\" [pressed]\n  - button \"Refresh processes\"\n  - text: 1 process · 0% CPU · 5 MB\n  - table:\n    - rowgroup:\n      - row \"PID Command CPU Memory Running Stop\":\n        - cell \"PID\"\n        - cell \"Command\"\n        - cell \"CPU\"\n        - cell \"Memory\"\n        - cell \"Running\"\n        - cell \"Stop\"\n    - rowgroup:\n      - row \"3114069 terminal/bin/bash -l 0% 5 MB 21s Stop process 3114069 /bin/bash -l\":\n        - cell \"3114069\"\n        - cell \"terminal/bin/bash -l\":\n          - button \"terminal/bin/bash -l\":\n            - text: terminal\n            - code: /bin/bash -l\n        - cell \"0%\"\n        - cell \"5 MB\"\n        - cell \"21s\"\n        - cell \"Stop process 3114069 /bin/bash -l\":\n          - button \"Stop process 3114069 /bin/bash -l\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 23%\": iso-host 0% · 23%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 5 {\"eval\":\"document.querySelector('.proc-cmd-toggle').clientWidth >= innerWidth / 2\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see .verify/before/fail-mobile-step5.png and the aria snapshot"
+    }
+  ]
+}
