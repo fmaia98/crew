@@ -84,14 +84,15 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
     let mut host_ids = app.remotes.ids();
     let ids = host_ids.borrow_and_update().clone();
     remote::sync_pipes(&app, &mut pipes, &ids, &direct);
-    // Keystrokes and resizes run one after another: each in its own task,
-    // two keys typed in a row could reach the shell swapped.
-    let (keys, mut keys_rx) = mpsc::unbounded_channel::<Value>();
+    // Keep terminal input and shared identity changes in wire order.
+    // Parallel tasks could swap two keys or restore a Slack identity after
+    // the same hub sent its disconnect.
+    let (serial, mut serial_rx) = mpsc::unbounded_channel::<Value>();
     {
         let app = app.clone();
         let direct = direct.clone();
         tokio::spawn(async move {
-            while let Some(msg) = keys_rx.recv().await {
+            while let Some(msg) = serial_rx.recv().await {
                 if let Err(e) = handle(&app, &direct, &msg).await {
                     let _ = direct.send(error_reply(&msg, &e));
                 }
@@ -195,8 +196,8 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         }
                         continue;
                     }
-                    if matches!(msg["op"].as_str(), Some("term.input" | "term.resize")) {
-                        let _ = keys.send(msg);
+                    if matches!(msg["op"].as_str(), Some("term.input" | "term.resize" | "agent.hosted.owner")) {
+                        let _ = serial.send(msg);
                         continue;
                     }
                     if msg["op"].as_str().is_some_and(|op| IN_ORDER.contains(&op)) {
