@@ -77,11 +77,11 @@ final class HomeFeedUITests: XCTestCase {
         app.launchArguments = ["-demo", "-screen", "session:d1"]
         app.launch()
 
-        let working = app.buttons["Working"]
-        XCTAssertTrue(working.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Edited 3 files"].waitForExistence(timeout: 5))
+        let liveActivity = app.buttons["Edited 3 files"]
+        XCTAssertTrue(liveActivity.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Working"].exists)
 
-        working.tap()
+        liveActivity.tap()
         let bashCard = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "xcodebuild test")).firstMatch
         XCTAssertTrue(bashCard.waitForExistence(timeout: 5))
         bashCard.tap()

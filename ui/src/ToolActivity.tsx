@@ -46,16 +46,14 @@ function ActorMark({ actor, waiting }: { actor?: ActivityActor; waiting: boolean
   return <span className={`activity-actor-dot${waiting ? " is-waiting" : ""}`} aria-hidden="true" />;
 }
 
-/** Cloudflare-style live thinking/working activity block shown while a turn runs:
- *  - Header: "Working · 2 steps · 4s ⌄" (clickable when steps exist)
- *  - Below it while collapsed: animated actor mark + warm shimmering status line
+/** Cloudflare-style live thinking/working activity line shown while a turn runs:
+ *  - Single line: animated actor mark + warm-shimmering status ticker (+ step count, elapsed, chevron when steps exist)
  *  - Clicking smoothly expands the live TanStack AI card deck inline. */
 export function LiveActivity({
   entries,
   since,
   actor,
   render,
-  label = "Working",
   sublabel,
   showWaitingRows = true,
 }: {
@@ -63,7 +61,6 @@ export function LiveActivity({
   since: number | null;
   actor?: ActivityActor;
   render?(item: Item): ReactNode;
-  label?: string;
   /** Overrides the default ticker text when `entries` is empty (e.g. background subagents). */
   sublabel?: string;
   /** Keep approval-waiting tool rows directly visible in coding sessions. */
@@ -76,11 +73,21 @@ export function LiveActivity({
   const expandable = count > 0;
   const waitingSteps = showWaitingRows ? entries.filter((e): e is ToolItem => e.kind === "tool" && e.asked === "waiting") : [];
 
+  const ticker = (
+    <>
+      <ActorMark actor={actor} waiting={status.waiting} />
+      <span key={status.key} className="activity-ticker">
+        <span className={status.waiting ? "activity-ticker-text warn" : "activity-ticker-text shimmer-warm"}>{status.label}</span>
+        {status.detail && <code className="activity-ticker-detail">{status.detail}</code>}
+      </span>
+    </>
+  );
+
   return (
     <div className="working activity-live" role="status" style={actorStyle(actor)}>
       {expandable ? (
         <button type="button" className="fold-row activity-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className="activity-head-label">{label}</span>
+          {ticker}
           {stepText && <span className="tsai-badge">{stepText}</span>}
           {since != null && (
             <span className="activity-elapsed">
@@ -93,25 +100,12 @@ export function LiveActivity({
         </button>
       ) : (
         <div className="fold-row fold-row-static activity-head">
-          <span className="activity-head-label">{label}</span>
+          {ticker}
           {since != null && (
-            <>
-              <span className="activity-sep" aria-hidden="true">·</span>
-              <span className="activity-elapsed">
-                <Elapsed since={since} />
-              </span>
-            </>
+            <span className="activity-elapsed">
+              <Elapsed since={since} />
+            </span>
           )}
-        </div>
-      )}
-
-      {!open && (
-        <div className="activity-ticker-row">
-          <ActorMark actor={actor} waiting={status.waiting} />
-          <span key={status.key} className="activity-ticker">
-            <span className={status.waiting ? "activity-ticker-text warn" : "activity-ticker-text shimmer-warm"}>{status.label}</span>
-            {status.detail && <code className="activity-ticker-detail">{status.detail}</code>}
-          </span>
         </div>
       )}
 

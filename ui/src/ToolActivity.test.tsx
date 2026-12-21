@@ -36,11 +36,18 @@ const cmdStep = (over: Partial<ToolItem> = {}): ToolItem => ({
 });
 
 describe("ToolActivity reusable components", () => {
-  test("LiveActivity renders Cloudflare-style header, step count, and actor mark for both sessions and mates", () => {
+  test("LiveActivity renders single-line Cloudflare ticker, step count, and actor mark without a redundant Working label", () => {
+    const emptyHtml = renderToStaticMarkup(
+      <LiveActivity entries={[]} since={null} actor={{ kind: "engine", engine: "claude" }} />,
+    );
+    expect(emptyHtml).not.toContain("Working");
+    expect(emptyHtml).toContain("Thinking…");
+    expect(emptyHtml).toContain("activity-actor-engine");
+
     const sessionHtml = renderToStaticMarkup(
       <LiveActivity entries={[cmdStep()]} since={null} actor={{ kind: "engine", engine: "claude" }} />,
     );
-    expect(sessionHtml).toContain("Working");
+    expect(sessionHtml).not.toContain("Working");
     expect(sessionHtml).toContain("1 step");
     expect(sessionHtml).toContain("Running");
     expect(sessionHtml).toContain("cargo test");
@@ -54,12 +61,18 @@ describe("ToolActivity reusable components", () => {
         actor={{ kind: "agent", agent: sampleAgent }}
       />,
     );
-    expect(mateHtml).toContain("Working");
+    expect(mateHtml).not.toContain("Working");
     expect(mateHtml).toContain("2 steps");
     expect(mateHtml).toContain("Reading");
     expect(mateHtml).toContain("src/app.tsx");
     expect(mateHtml).toContain("agent-avatar");
     expect(mateHtml).toContain("--activity-accent:var(--mate-bubble-fill, var(--ink))");
+
+    const bgHtml = renderToStaticMarkup(
+      <LiveActivity entries={[]} since={null} actor={{ kind: "engine", engine: "claude" }} sublabel="1 subagent still working…" />,
+    );
+    expect(bgHtml).toContain("1 subagent still working…");
+    expect(bgHtml).not.toContain("activity-head-label");
   });
 
   test("MateActivity switches smoothly from live Cloudflare ticker to collapsed Activity drawer without mounting hidden tool rows", () => {
@@ -75,7 +88,8 @@ describe("ToolActivity reusable components", () => {
       <MateActivity row={liveRow} render={() => null} working since={null} actor={{ kind: "agent", agent: sampleAgent }} />,
     );
     expect(liveHtml).toContain("activity-live");
-    expect(liveHtml).toContain("Working");
+    expect(liveHtml).not.toContain("Working");
+    expect(liveHtml).toContain("Running");
     expect(liveHtml).toContain("1 step");
 
     const doneRow: Extract<Row, { type: "activity" }> = {

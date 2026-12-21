@@ -171,12 +171,13 @@ struct StepLifecyclePill: View {
     }
 }
 
-/// Single-line Cloudflare-style animated live status ticker under the header.
+/// Single-line Cloudflare-style animated live status ticker.
 struct LiveActivityTicker: View {
     let actor: ActivityActor
     let label: String
     var detail: String? = nil
     var thinking: Bool = false
+    var fillsWidth: Bool = true
 
     var body: some View {
         let key = "\(label)-\(detail ?? "")"
@@ -184,6 +185,7 @@ struct LiveActivityTicker: View {
             ActivityActorGlyph(actor: actor, thinking: thinking)
             HStack(spacing: 6) {
                 ShimmerLabel(text: label, accent: actor.accent)
+                    .layoutPriority(1)
                 if let detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption.monospaced())
@@ -194,7 +196,9 @@ struct LiveActivityTicker: View {
             }
             .id(key)
             .transition(.opacity.combined(with: .move(edge: .bottom)))
-            Spacer(minLength: 0)
+            if fillsWidth {
+                Spacer(minLength: 0)
+            }
         }
         .animation(.snappy(duration: 0.22), value: key)
     }
