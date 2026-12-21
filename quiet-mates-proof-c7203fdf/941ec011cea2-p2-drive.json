@@ -1,0 +1,79 @@
+{
+  "ok": false,
+  "route": "new",
+  "build": {
+    "sha": "8c4f1ad019c78f559d8e4120357e7daf3ac0b5dd",
+    "short": "8c4f1ad",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T00:23:07.348Z"
+  },
+  "dir": ".verify/quiet/before-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3522,
+      "steps": 5,
+      "failed": {
+        "step": 4,
+        "action": {
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.textContent.trim()===\"\")",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": ".verify/quiet/before-mobile/fail-mobile-step4.png",
+        "aria": "- navigation \"Sessions\":\n  - text: Crew\n  - button \"Close sessions\" [expanded]\n  - button \"Go to session or page\": Search or jump to\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"Domain Triage · Idle\"\n    - button \"13 Slack threads for Domain Triage\": \"13\"\n    - button \"Actions for Domain Triage\"\n    - button \"Firefighter · Idle\"\n    - button \"14 Slack threads for Firefighter\": \"14\"\n    - button \"Actions for Firefighter\"\n    - button \"On-call · Idle\"\n    - button \"244 Slack threads for On-call\": \"244\"\n    - button \"Actions for On-call\"\n    - button \"Crew - Engineer · Idle\"\n    - button \"Actions for Crew - Engineer\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- banner:\n  - button \"Open sessions\" [expanded]\n  - navigation \"Navigation history\":\n    - button \"Go back\" [disabled]\n    - button \"Go forward\" [disabled]\n  - heading \"New session\" [level=2]\n  - button \"Connectors\"\n  - button \"Set up iPhone app\"\n- heading \"What should we work on?\" [level=1]\n- textbox \"Message\":\n  - /placeholder: Describe the task\n- button \"Attach files\"\n- button \"Dictate\"\n- button \"Voice mode\"\n- 'button \"Session setup: Opus 5.5, Default, High, Ask first\"': Opus 5.5 · High\n- button \"Send\" [disabled]\n- button \"iso-host\"\n- button \"work\"\n- text: Works in the folder itself\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"Antigravity · Default usage\": Antigravity Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 19%\": iso-host 0% · 19%"
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/quiet/before-mobile/before-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).map(b=>[b.textContent,b.title,b.getBoundingClientRect().width])",
+          "value": [
+            [
+              "13",
+              "Show Slack threads",
+              44
+            ],
+            [
+              "14",
+              "Show Slack threads",
+              44
+            ],
+            [
+              "244",
+              "Show Slack threads",
+              52
+            ]
+          ]
+        },
+        {
+          "step": 4,
+          "eval": "Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.textContent.trim()===\"\")",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 4 {\"eval\":\"Array.from(document.querySelectorAll('.agent-thread-toggle')).every(b=>b.textContent.trim()===\\\"\\\")\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see .verify/quiet/before-mobile/fail-mobile-step4.png and the aria snapshot"
+    }
+  ]
+}

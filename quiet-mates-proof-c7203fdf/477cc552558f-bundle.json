@@ -1,0 +1,180 @@
+{
+  "v": 1,
+  "claim": "Visible Slack totals widen the thread button and truncate mate names in a narrow sidebar.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-go-deeply-into-all-the-52ce",
+  "base": "8c4f1ad019c78f559d8e4120357e7daf3ac0b5dd",
+  "head": "c7203fdf3d2d33529775860d2c5646d668659405",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-21T00:20:46.574Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8c4f1ad019c78f559d8e4120357e7daf3ac0b5dd",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "7dc8b2ca71f79126a9950594183e1ff7e8d8a7fda2809073d4fdd93910372b1c"
+        },
+        {
+          "path": "p1-2-before-desktop.png",
+          "sha256": "60e87045a0011df49f0f6a718f82b15668fb1162c5816e0a221809b5ae6a6ffa"
+        },
+        {
+          "path": "p1-2-fail-desktop-step5.png",
+          "sha256": "65e1047bf600696959679013de40dab420f62c0c799bd73a318651d87824eaea"
+        }
+      ],
+      "addedAt": "2026-12-21T00:23:15.130Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8c4f1ad019c78f559d8e4120357e7daf3ac0b5dd",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "941ec011cea26854eea14343a25c4ee1a0d924f0894f81203fb5649e313f01db"
+        },
+        {
+          "path": "p2-before-mobile.png",
+          "sha256": "b60281f2f8413efa75f3dac4c39ebdaa0199566e58a0351d15b60cf99ca1633a"
+        },
+        {
+          "path": "p2-fail-mobile-step4.png",
+          "sha256": "fbd4fbdf706a2d55c2fa70b05e98df696a0fe749357003ec1fa71f02480573bb"
+        }
+      ],
+      "addedAt": "2026-12-21T00:23:15.181Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "56881bbaf1c46fde7d337e837aa9a19fc7bc6c55",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "e1f22b618c982b2fc5c018075e1cb74f7d6c86a71cba1256e75a5ca73c3a0f9e"
+        }
+      ],
+      "addedAt": "2026-12-21T00:23:15.285Z",
+      "cmd": "verify/yv map run slack --recipe mate-thread-in-sidebar",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "c7203fdf3d2d33529775860d2c5646d668659405",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "b7e873e9d6eafdd3872098038eb410ec2b27ed9c6b01a789ff732411192e5ed7"
+        }
+      ],
+      "addedAt": "2026-12-21T00:24:11.247Z",
+      "cmd": "verify/yv map run slack --recipe mate-thread-in-sidebar && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c7203fdf3d2d33529775860d2c5646d668659405",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "f951906c58d87530cca5b99a76af38daf27b7a99c08e9eac855aed5b6d392073"
+        },
+        {
+          "path": "p5-after-desktop.png",
+          "sha256": "79517d6f54b9a824f85486f217f233bcdfb35486e7377adbc152505acfc84a51"
+        },
+        {
+          "path": "p5-open-desktop.png",
+          "sha256": "598ecc124997f94c065de87b007564257a83179129d1e2ab2bbcdfdbfd9e697e"
+        }
+      ],
+      "addedAt": "2026-12-21T00:24:42.557Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c7203fdf3d2d33529775860d2c5646d668659405",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "bf05d044a2adbe28868ec63b39b46767a20f1211d0d7c6a76bd4cb6272e1d46b"
+        },
+        {
+          "path": "p6-after-mobile.png",
+          "sha256": "9d0de3029aa1f61859a48ef1291e79449f7680a360f9deef9b38aa35d15f0655"
+        },
+        {
+          "path": "p6-open-mobile.png",
+          "sha256": "a8977b7ac61b86db61f5453dc0890d8489a70d0555044d8a3d9b28514d167e95"
+        }
+      ],
+      "addedAt": "2026-12-21T00:24:42.603Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "c7203fdf3d2d33529775860d2c5646d668659405",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "9018c9c5f06f66ccbee6c11bbfa5ec65b6a3a59089a39188bfd72470b3583e5d"
+        }
+      ],
+      "addedAt": "2026-12-21T00:24:42.649Z",
+      "cmd": "verify/yv design-check --base 8c4f1ad019c7",
+      "exit": 0
+    }
+  ]
+}
