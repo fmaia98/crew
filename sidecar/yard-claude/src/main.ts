@@ -322,12 +322,10 @@ createInterface({ input: process.stdin }).on("line", async (line) => {
             try {
               await q?.setPermissionMode(switchTo as any);
             } catch (error: any) {
-              // A read-only turn never runs in a mode that can act.
-              if (switchTo === "plan") {
-                emit({ type: "error", message: `Could not switch to Plan for this read-only turn: ${String(error?.message ?? error)}` });
-                emit({ type: "turn_completed", status: "failed" });
-                return;
-              }
+              // The previous sender in a Slack thread may have had full access.
+              emit({ type: "error", message: `Could not switch permission to ${msg.permission}: ${String(error?.message ?? error)}` });
+              emit({ type: "turn_completed", status: "failed" });
+              return;
             }
           }
           queue.push(userMessage(String(msg.text ?? ""), Array.isArray(msg.attachments) ? msg.attachments : []));

@@ -356,6 +356,10 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         let text = "This turn is read-only (Plan): it works on a notice from a watched Slack channel. Anything it wants to change waits for your approval.";
         app.emit(sid, json!({ "type": "note", "text": text }));
     }
+    if let Some(m) = app.meta(sid).filter(|m| m.answering.iter().any(|o| crate::origins::slack_permission(o).is_some())) {
+        let mode = crate::origins::turn_permission(&m.permission, &m.answering);
+        app.emit(sid, json!({ "type": "note", "text": format!("Slack teammate permissions for this turn: {mode}.") }));
+    }
     // The sweep removes a merged PR's worktree under an idle session. An
     // engine started there fails its own way: Claude Code's SDK reports
     // ENOENT as a libc mismatch, which sends the user after the wrong thing.

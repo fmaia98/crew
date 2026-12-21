@@ -957,7 +957,7 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
             // answers an ACP engine's later questions by the new mode at once); a
             // running Claude sidecar switches now, a queued one starts in it.
             if meta.engine == "claude" && meta.status != "queued" {
-                claude::set_permission(app, sid, permission)?;
+                claude::set_permission(app, sid, &crate::origins::turn_permission(permission, &meta.answering))?;
             }
             app.update_meta(sid, |m| m.permission = permission.to_string());
         }

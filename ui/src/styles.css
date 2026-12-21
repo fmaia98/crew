@@ -2254,6 +2254,10 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-connection.is-live { color: var(--ok-ink); }
 .slack-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .slack-connection.is-live .slack-dot { background: var(--ok); }
+.slack-access { display: grid; gap: 8px; overflow-wrap: anywhere; border-block: 1px solid var(--line); padding-block: 12px; }
+.slack-access .row { flex-wrap: nowrap; }
+.slack-matches { display: grid; gap: 8px; max-height: 30vh; overflow-y: auto; }
+.slack-member { flex: 1; min-width: 0; display: grid; }
 .slack-watch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .slack-watch input { margin: 0; }
 .slack-watch-filter, .slack-watch-filter label { display: grid; gap: 6px; }

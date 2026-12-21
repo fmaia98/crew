@@ -207,7 +207,7 @@ Viewports: desktop
 A guest's Codex request waits in its DM place. The app DMs its installer with
 all three decisions. A guest's own click is acknowledged and leaves the card
 open. Always allow in Crew approves this request and adds the person
-to the tool-use list, where Remove revokes future trust.
+to this bot’s list with Plan only. Remove revokes future trust.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
@@ -227,7 +227,7 @@ done
 yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"click":{"css":".agent-place","hasText":"DM with TEST-Stranger"}},{"click":"role:button:Always allow TEST-Stranger"},{"expect":"css:.approval","text":"Always allowed"},{"expect":"css:.thread","text":"Echo:"},{"shot":"approved"}]'
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.ephemerals | length == 0) and (.posts | any(.channel == "D0OWNER" and .blocks == [] and (.text | startswith("Always allowed")))) and .reactions[$ts] == ["white_check_mark"]'
-yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-card .connector","hasText":"TEST-Stranger"},"text":"Can request tool use"},{"shot":"allowed"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":{"css":".slack-card .connector","hasText":"TEST-Stranger"},"count":0}]'
+yv drive connectors --viewport desktop --steps '[{"click":"role:button:Manage access for TEST-Reviewer"},{"expect":"label:Permission for USTRANGER","value":"plan"},{"shot":"allowed"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":"label:Permission for USTRANGER","count":0},{"fill":"label:Search Slack members","value":"strang"},{"expect":"css:.slack-matches","text":"TEST-Stranger"},{"click":"role:button:Add read-only"},{"expect":"label:Permission for USTRANGER","value":"plan"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":"label:Permission for USTRANGER","count":0},{"click":"role:button:Use member ID"},{"fill":"label:Slack member ID","value":"USTRANGER"},{"click":"role:button:Add read-only"},{"expect":"label:Permission for USTRANGER","value":"plan"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":"label:Permission for USTRANGER","count":0}]'
 ```
 
 ### answer-in-the-slack-thread

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEvent, SlackAgentApp, SlackMe, SlackOrigin, SlackView } from "./protocol";
 import { applyEvent } from "./protocol";
-import { allowedSummary, avatarIconSvg, hostSlack, iconKey, mySteps, sendsIcon, setupSteps, slackStatus, tokensNeeded } from "./slack";
+import { allowedSummary, avatarIconSvg, matchingMembers, hostSlack, iconKey, mySteps, sendsIcon, setupSteps, slackStatus, tokensNeeded } from "./slack";
 import { originLabel } from "./agents";
 import { avatarSvg } from "./faces";
 import { initial, reduce } from "./store";
@@ -12,6 +12,19 @@ const me = (extra: Partial<SlackMe> = {}): SlackMe => ({
 });
 
 const origin: SlackOrigin = { kind: "slack", team: "T1", channel: "C1", channelName: "#general", threadTs: "1.0", ts: "1.0", user: "U1", userName: "Gio" };
+
+test("Slack access search keeps namesakes distinct and matches accents, handles and IDs", () => {
+  const people = [
+    { id: "UONE", name: "Sam", realName: "Sam García", handle: "reviewer" },
+    { id: "UTWO", name: "Sam", realName: "Sam Reed", handle: "reader" },
+  ];
+  expect(matchingMembers(people, "sAm")).toEqual(people);
+  expect(matchingMembers(people, " garcia  sam ")).toEqual([people[0]]);
+  expect(matchingMembers(people, "@Read")).toEqual([people[1]]);
+  expect(matchingMembers(people, "uone")).toEqual([people[0]]);
+  expect(matchingMembers(people, " ")).toEqual([]);
+  expect(matchingMembers(people, "none")).toEqual([]);
+});
 
 describe("the connection's status", () => {
   test("is the owner's own Slack: its step, then who he is and where, or the error", () => {

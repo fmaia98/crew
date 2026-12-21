@@ -1699,7 +1699,7 @@ fn permission_words(p: &str) -> &'static str {
 }
 
 /// How much a permission lets the agent do: more than it has needs a click.
-fn rank(p: &str) -> u8 {
+pub(crate) fn rank(p: &str) -> u8 {
     match p {
         "plan" => 0,
         "ask" => 1,

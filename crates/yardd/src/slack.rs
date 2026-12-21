@@ -15,9 +15,9 @@
 //! came from (`origin`, kind `slack`), and the answer is posted back to the
 //! Slack thread it came from (the Slack arm of the reply hook in origins.rs
 //! calls `answer`). While the agent works the message gets :eyes:, then
-//! :white_check_mark: or :x:. Only Slack users on the allowlist reach an
-//! agent (agents can have shell access); anyone else gets one ephemeral "not
-//! allowed" note and shows on the Connectors page as a request to approve.
+//! :white_check_mark: or :x:. Each app can grant a teammate a permission
+//! ceiling or override an older global grant. Guests need owner approval
+//! for tools in their place session.
 //! Whoever installs an app (the owner) is allowed. Bots are ignored. In a
 //! channel, a message without an @mention counts only as a follow-up in a
 //! thread already routed to the agent.
@@ -206,6 +206,10 @@ struct AgentApp {
     bot_user: String,
     /// Its bot's handle, as the manifest named it.
     handle: String,
+    /// Per-app decisions travel with the bot. A removal masks a legacy
+    /// global grant so removing a person never restores broader access.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    access: Vec<AppAccess>,
     /// Who installed it, added to the allowlist.
     owner: String,
     owner_name: String,
@@ -273,7 +277,46 @@ struct Watched {
     repeats: usize,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+struct AppAccess {
+    #[serde(flatten)]
+    person: Person,
+    permission: Option<String>,
+}
+
 impl AgentApp {
+    fn set_access(&mut self, person: Person, permission: Option<String>) {
+        let entry = AppAccess { person, permission };
+        if let Some(slot) = self.access.iter_mut().find(|a| a.person.id == entry.person.id) {
+            *slot = entry;
+        } else {
+            self.access.push(entry);
+        }
+    }
+
+    /// The global list predates per-bot access. Its members retain the
+    /// agent's own mode until the owner makes a decision for this app.
+    fn allowed(&self, global: &[Person]) -> Vec<Value> {
+        let local = self.access.iter().filter_map(|a| {
+            let permission = a.permission.as_ref()?;
+            Some(json!({ "id": a.person.id, "name": a.person.name, "permission": permission }))
+        });
+        let inherited = global.iter()
+            .filter(|p| !self.access.iter().any(|a| a.person.id == p.id))
+            .map(|p| json!({ "id": p.id, "name": p.name, "permission": "full", "inherited": true }));
+        local.chain(inherited).filter(|p| p["id"] != self.owner).collect()
+    }
+
+    fn access_for(&self, user: &str, global: &[Person]) -> (bool, Option<&str>) {
+        if self.owner == user {
+            return (true, None);
+        }
+        if let Some(entry) = self.access.iter().find(|a| a.person.id == user) {
+            return (entry.permission.is_some(), entry.permission.as_deref());
+        }
+        (global.iter().any(|p| p.id == user), None)
+    }
+
     fn step(&self) -> &'static str {
         if self.bot_token.is_empty() {
             "install"
@@ -516,6 +559,7 @@ impl Slack {
                     // on another host by it (`callable_apps`).
                     "botUser": a.bot_user,
                     "ownerName": a.owner_name,
+                    "allowed": a.allowed(&cfg.allowed),
                     "ownerDmSync": a.step() == "ready" && !a.owner.is_empty(),
                     "canRedirect": !a.redirects.is_empty(),
                     "eventsUrl": a.events_url,
@@ -554,7 +598,14 @@ impl Slack {
 
     fn put_app(&self, rec: AgentApp) {
         self.change(|c| match c.apps.iter_mut().find(|a| a.agent == rec.agent) {
-            Some(slot) => *slot = rec,
+            Some(slot) => {
+                // Token rotation may have been in flight during an access change.
+                let mut rec = rec;
+                if slot.app_id == rec.app_id {
+                    rec.access = std::mem::take(&mut slot.access);
+                }
+                *slot = rec;
+            }
             None => c.apps.push(rec),
         });
     }
@@ -703,13 +754,7 @@ impl Slack {
             return name.clone();
         }
         let name = match self.api(token, "users.info", &[("user", user)]).await {
-            Ok(v) => {
-                let u = &v["user"];
-                [&u["profile"]["display_name"], &u["real_name"], &u["profile"]["real_name"], &u["name"]]
-                    .iter()
-                    .find_map(|n| n.as_str().map(str::trim).filter(|n| !n.is_empty()).map(str::to_string))
-                    .unwrap_or_else(|| user.to_string())
-            }
+            Ok(v) => member_name(&v["user"], user).to_string(),
             Err(_) => return user.to_string(),
         };
         self.names.lock().unwrap().insert(user.to_string(), name.clone());
@@ -1076,6 +1121,16 @@ pub fn release_app(app: &App, agent: &str) -> Result<()> {
     Ok(())
 }
 
+fn real_name(u: &Value) -> &str {
+    [&u["real_name"], &u["profile"]["real_name"]].into_iter()
+        .find_map(|v| v.as_str().map(str::trim).filter(|s| !s.is_empty())).unwrap_or("")
+}
+
+fn member_name<'a>(u: &'a Value, id: &'a str) -> &'a str {
+    [u["profile"]["display_name"].as_str(), Some(real_name(u)), u["name"].as_str()]
+        .into_iter().flatten().map(str::trim).find(|s| !s.is_empty()).unwrap_or(id)
+}
+
 /// `U…` or `W…` (an Enterprise Grid user).
 fn user_id_ok(id: &str) -> bool {
     id.len() >= 3 && id.len() <= 20 && id.starts_with(['U', 'W']) && id.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
@@ -1188,6 +1243,57 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             slack.put_app(rec);
             start_app(app, &a.id);
         }
+        "slack.app.people" => {
+            // Only this app knows which workspace to search, even when the
+            // owner's own Slack is disconnected or belongs to another team.
+            let rec = slack.app_of(&agent()?.id).filter(|a| a.step() == "ready").context("Connect this mate to Slack first.")?;
+            let mut form = vec![("limit", "200")];
+            if let Some(cursor) = msg["cursor"].as_str().filter(|s| !s.is_empty()) {
+                form.push(("cursor", cursor));
+            }
+            let page = slack.api(&rec.bot_token, "users.list", &form).await?;
+            let people: Vec<Value> = page["members"].as_array().context("Slack did not return its members.")?.iter()
+                .filter_map(|u| {
+                    let id = u["id"].as_str().filter(|id| user_id_ok(id))?;
+                    if id == rec.owner || id == "USLACKBOT" || u["is_bot"] == true || u["is_app_user"] == true || u["deleted"] == true {
+                        return None;
+                    }
+                    Some(json!({
+                        "id": id, "name": member_name(u, id), "realName": real_name(u),
+                        "handle": u["name"].as_str().unwrap_or(""),
+                    }))
+                }).collect();
+            let _ = direct.send(json!({
+                "op": "slack.app.people", "ref": msg["ref"], "people": people,
+                "nextCursor": page["response_metadata"]["next_cursor"].as_str().unwrap_or(""),
+            }).to_string());
+            return Ok(());
+        }
+        "slack.app.allow" | "slack.app.disallow" => {
+            let id = agent()?.id;
+            let rec = slack.app_of(&id).context("Make its Slack app first.")?;
+            let user = msg["user"].as_str().unwrap_or("").trim().to_ascii_uppercase();
+            anyhow::ensure!(user_id_ok(&user), "Paste a Slack member ID, such as U0123ABCD.");
+            anyhow::ensure!(user != rec.owner, "The installer always has this mate’s own permissions.");
+            let permission = if msg["op"] == "slack.app.allow" {
+                let level = match msg.get("permission") {
+                    None => "plan",
+                    Some(v) => v.as_str().filter(|s| crate::state::PERMISSIONS.contains(s)).context("Unknown permission mode.")?,
+                };
+                Some(level.to_string())
+            } else {
+                None
+            };
+            let name = if permission.is_some() { slack.user_name(&rec.bot_token, &user).await } else { user.clone() };
+            let mut changed = false;
+            slack.try_change(|c| {
+                if let Some(a) = c.apps.iter_mut().find(|a| a.agent == id && a.app_id == rec.app_id && a.owner == rec.owner) {
+                    a.set_access(Person { id: user, name }, permission);
+                    changed = true;
+                }
+            })?;
+            anyhow::ensure!(changed, "The Slack app changed. Reopen its settings.");
+        }
         "slack.app.remove" => remove_app(app, &agent()?.id).await,
         // The owner's own Slack: made in a workspace that has a configuration
         // token (`slack.grant` with `me` makes it at once), approved in
@@ -1241,6 +1347,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             slack.changed.send_modify(|n| *n += 1);
         }
         "slack.me.remove" => remove_me(app).await,
+        "slack.allow" | "slack.disallow" if msg.get("agentId").is_some() || msg.get("permission").is_some() => {
+            bail!("Use slack.app.allow or slack.app.disallow for a single mate.");
+        }
         "slack.allow" => {
             let user = msg["user"].as_str().unwrap_or("").trim().to_uppercase();
             if !user_id_ok(&user) {
@@ -2666,13 +2775,16 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     }
     let text = from_slack(&strip_mention(raw, &me.bot_user));
     // An agent's own app is only ever that agent; one deleted meanwhile is gone.
-    let Some(name) = app.agents.get(&agent).filter(|a| !a.hosted).map(|a| a.name) else { return Ok(()) };
+    let Some(mate) = app.agents.get(&agent).filter(|a| !a.hosted) else { return Ok(()) };
+    let name = mate.name;
     if text.trim().is_empty() {
         let note = if ev["files"].is_array() { format!("Files are not passed on to {name} yet. Write the message as text.") } else { format!("What should {name} do? Write it after the name.") };
         slack.post(&token, channel, thread, &note).await?;
         return Ok(());
     }
-    let trusted = rec.owner == user || slack.cfg.lock().unwrap().allowed.iter().any(|p| p.id == user);
+    let (trusted, permission) = rec.access_for(user, &slack.cfg.lock().unwrap().allowed);
+    // Legacy hub-hosted agents run on old daemons that drop an unknown cap.
+    let trusted = trusted && (permission.is_none() || mate.host == crate::agents::LOCAL);
     slack.change(|c| {
         c.threads.retain(|l| l.key != key || l.agent != agent);
         c.threads.push(Link { key: key.clone(), agent: agent.clone(), at: now_ms(), app: true, place: place.clone() });
@@ -2713,7 +2825,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         let topic = topic.as_deref().filter(|text| !text.trim().is_empty()).unwrap_or(&text);
         format!("{place} · thread · {}", clip_line(topic, 64))
     };
-    let origin = json!({
+    let mut origin = json!({
         "kind": "slack",
         "placeKey": place_key,
         "placeLabel": label,
@@ -2729,6 +2841,10 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         "userName": user_name,
     });
     slack.react(&token, channel, ts, "eyes", true).await;
+    if let Some(level) = permission.filter(|_| trusted) {
+        // A place can have a session override. Cap by the agent as well.
+        origin["slackPermission"] = json!(crate::origins::capped(&mate.permission, level));
+    }
     match crate::agents::deliver_place(app, &agent, text.trim(), &origin).await {
         Ok(sid) => places::record(app, &agent, &place_key, &label, &sid),
         Err(e) => {

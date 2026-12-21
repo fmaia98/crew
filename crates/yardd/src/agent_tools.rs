@@ -653,6 +653,16 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
     if !served(&app, &sid) {
         return refuse(StatusCode::UNAUTHORIZED, "this conversation is gone");
     }
+    // Crew tools bypass the engine sandbox. Check before dispatch, including
+    // tools served on this host and calls forwarded to a hub. In particular
+    // a teammate must not change shared setup or enlist a different bot.
+    if req["method"] == "tools/call"
+        && !matches!(req["params"]["name"].as_str(), Some("list_agents" | "notify_owner" | crate::board_tools::READ))
+        && app.meta(&sid).is_some_and(|m| m.answering.iter().any(|o| origins::slack_permission(o).is_some()))
+    {
+        let text = "This Crew tool is unavailable to Slack teammates. Reply in the current thread through your final answer.";
+        return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": true })).into_response();
+    }
     // A connector is signed in on the host the session runs on, whoever
     // the session is: answered here, never passed to a hub.
     if req["method"] == "tools/call" && req["params"]["name"] == CONNECTOR_TOOL {

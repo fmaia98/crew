@@ -3,7 +3,19 @@
 // labelled in a thread; for an agent's own app, the steps it still takes and
 // the picture of its face that becomes its icon. The connections themselves
 // live in yardd (slack.rs).
-import type { MessageOrigin, SlackAgentApp, SlackOrigin, SlackView } from "./protocol";
+import type { MessageOrigin, SlackAgentApp, SlackAppMember, SlackOrigin, SlackView } from "./protocol";
+
+const foldName = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function matchingMembers(people: SlackAppMember[], query: string): SlackAppMember[] {
+  const needle = foldName(query.trim().replace(/^@/, ""));
+  if (!needle) return [];
+  const words = needle.split(/\s+/);
+  return people.filter((person) => {
+    const fields = [person.name, person.realName, person.handle, person.id].map(foldName);
+    return words.every((word) => fields.some((field) => field.includes(word)));
+  });
+}
 
 export type Tone = "ok" | "warn" | "bad" | "muted";
 
