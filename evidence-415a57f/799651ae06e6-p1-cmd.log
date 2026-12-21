@@ -1,0 +1,16 @@
+$ git grep -n "A turn finished\|pendingNotification\|app.selection != nil" -- crates/yardd/src/push.rs mobile/Crew/AppModel.swift mobile/Crew/UI/RootView.swift
+# exit 0 after 9 ms at 355f55a8c3ffc319f063f0efeedcdbb3c51f3925
+
+crates/yardd/src/push.rs:102:            Some("turn_completed") if event["status"] == "completed" => "A turn finished.",
+crates/yardd/src/push.rs:239:                let expired = payload["aps"]["alert"]["body"] == "A turn finished.";
+crates/yardd/src/push.rs:261:        for body in ["A session needs your approval.", "A turn finished."] {
+mobile/Crew/AppModel.swift:53:    @ObservationIgnored private var pendingNotification: String?
+mobile/Crew/AppModel.swift:121:        pendingNotification = nil
+mobile/Crew/AppModel.swift:168:        pendingNotification = nil
+mobile/Crew/AppModel.swift:182:        pendingNotification = nil
+mobile/Crew/AppModel.swift:339:            pendingNotification = hash
+mobile/Crew/AppModel.swift:343:            pendingNotification = Self.sessionHash(id)
+mobile/Crew/AppModel.swift:349:        guard let hash = pendingNotification,
+mobile/Crew/AppModel.swift:351:        pendingNotification = nil
+mobile/Crew/UI/RootView.swift:61:        .onChange(of: app.selection != nil, initial: true) { _, open in
+
