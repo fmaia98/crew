@@ -1,0 +1,134 @@
+{
+  "v": 1,
+  "claim": "The collapsed Mac sidebar leaves the same space on both sides of its controls and keeps the window drag region. The phone drawer stays available.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mac-rail",
+  "base": "8d5351145a610b7f34cae8a7adb95758b42b21da",
+  "head": "dc8064d7dc90dbcdf2b88e773549a338cd7fb5b1",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-21T00:29:13.852Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8d5351145a610b7f34cae8a7adb95758b42b21da",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "20a804ec954636743f86d004e7cc52eb721484623c471c854663fe5e1c59a196"
+        },
+        {
+          "path": "p1-mac-collapsed-desktop.png",
+          "sha256": "90b81d0cfcf167523b950c76ef92cde23f6b73e42f7dfe502d2bfcf37381088a"
+        },
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "e2839cf73e1d55e898349fcb712a3feb1e78ad15a7c5a6c2592410c48dad4afe"
+        },
+        {
+          "path": "p1-drawer-mobile.png",
+          "sha256": "b48dfc3cece0cac68d4aee03291123d47e1afa7e359a6400ab8b965327cf7a13"
+        }
+      ],
+      "addedAt": "2026-12-21T00:29:13.907Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "3f184f1f22fa445ee537b845cda3e8e56d41f2c7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "12f303918f30511d5de54a832716f8f78667937f04ba598f613b43bd3f64d0c9"
+        }
+      ],
+      "addedAt": "2026-12-21T00:29:13.958Z",
+      "cmd": "verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dc8064d7dc90dbcdf2b88e773549a338cd7fb5b1",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "0cfeb6adae681303ee47c5cd3cc2f102329ee91b909171f527b0bea30b141651"
+        },
+        {
+          "path": "p3-mac-collapsed-desktop.png",
+          "sha256": "65fd4f9a0e3b0537ff56ff9ab87e768949381459a139beda94eb484d7971917e"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "77ce614e1b726b45e81ca384654c177c667e2d8d28d5c4325eea0eaf4832d561"
+        },
+        {
+          "path": "p3-drawer-mobile.png",
+          "sha256": "f91a820d335a343c3896aac7ba782f3d4f775cc10cadc16fb5bd9d6f8f7619b8"
+        }
+      ],
+      "addedAt": "2026-12-21T00:29:41.735Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "dc8064d7dc90dbcdf2b88e773549a338cd7fb5b1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "0acebfe951aa3582163ed06c85f33394d7d532f4751553e29958508464ff888a"
+        }
+      ],
+      "addedAt": "2026-12-21T00:29:41.779Z",
+      "cmd": "verify/yv design-check --base 8d5351145a61",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "dc8064d7dc90dbcdf2b88e773549a338cd7fb5b1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "4dd4a718bd85f69b15a1212087f45cb0a06605b8dde53565b555ec03248a789d"
+        }
+      ],
+      "addedAt": "2026-12-21T00:29:41.866Z",
+      "cmd": "verify/yv map run layout --recipe mac-overlay-titlebar && verify/yv map run navigation --recipe collapsed-rail-keeps-places-and-people && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}

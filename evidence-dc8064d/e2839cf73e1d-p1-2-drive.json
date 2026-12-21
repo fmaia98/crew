@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a295ff268e6",
+  "build": {
+    "sha": "8d5351145a610b7f34cae8a7adb95758b42b21da",
+    "short": "8d53511",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T00:27:35.994Z"
+  },
+  "dir": ".verify/before-phone",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3481,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/before-phone/drawer-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

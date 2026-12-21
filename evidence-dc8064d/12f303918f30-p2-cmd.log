@@ -1,0 +1,40 @@
+$ verify/yv map run layout --recipe mac-overlay-titlebar
+# exit 1 after 12708 ms at 3f184f1f22fa445ee537b845cda3e8e56d41f2c7
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-21T00:29:26.661Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "fail",
+          "ms": 4127,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 10 {\"eval\":\"(() => { const rail = document.querySelector(\\\".sidebar-rail\\\").getBoundingClientRect(); const buttons = [...document.querySelectorAll(\\\".sidebar-rail button\\\")]; return buttons.length > 5 && buttons.every(button => { const r = button.getBoundingClientRect(); return Math.abs((r.left - rail.left) - (rail.right - r.right)) <= 1; }); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-mac-rail/.verify/drives/2026-12-21T00-29-22-654Z/fail-desktop-step10.png and the aria snapshot"
+            }
+          ],
+          "tail": "\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 21%\\\": iso-host 0% · 21%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"(document.documentElement.classList.add(\\\"glass\\\", \\\"mac-overlay\\\"), true)\",\n          \"value\": true\n        },\n        {\n          \"step\": 4,\n          \"eval\": \"(() => { const drag = document.querySelector(\\\".sidebar .titlebar-drag\\\").getBoundingClientRect(); const heading = document.querySelector(\\\".sidebar-heading\\\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && heading.top >= drag.bottom && document.querySelector(\\\".main .bar\\\").getBoundingClientRect().top === 0; })()\",\n          \"value\": true\n        },\n        {\n          \"step\": 8,\n          \"eval\": \"(() => { const drag = document.querySelector(\\\".sidebar-rail .titlebar-drag\\\").getBoundingClientRect(); const button = document.querySelector(\\\".sidebar-rail button\\\").getBoundingClientRect(); const bar = document.querySelector(\\\".main .bar\\\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()\",\n          \"value\": true\n        },\n        {\n          \"step\": 10,\n          \"eval\": \"(() => { const rail = document.querySelector(\\\".sidebar-rail\\\").getBoundingClientRect(); const buttons = [...document.querySelectorAll(\\\".sidebar-rail button\\\")]; return buttons.length > 5 && buttons.every(button => { const r = button.getBoundingClientRect(); return Math.abs((r.left - rail.left) - (rail.right - r.right)) <= 1; }); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 10 {\\\"eval\\\":\\\"(() => { const rail = document.querySelector(\\\\\\\".sidebar-rail\\\\\\\").getBoundingClientRect(); const buttons = [...document.querySelectorAll(\\\\\\\".sidebar-rail button\\\\\\\")]; return buttons.length > 5 && buttons.every(button => { const r = button.getBoundingClientRect(); return Math.abs((r.left - rail.left) - (rail.right - r.right)) <= 1; }); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-mac-rail/.verify/drives/2026-12-21T00-29-22-654Z/fail-desktop-step10.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mac-overlay-titlebar",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
