@@ -55,6 +55,12 @@ struct SettingsView: View {
                             Task { await app.setBackgroundAlerts(on) }
                         }))
                     }
+                    if app.notify && !app.notificationsDenied {
+                        Toggle("Show mate or session name", isOn: Binding(
+                            get: { app.showAlertNames }, set: { app.showAlertNames = $0 }
+                        ))
+                        .disabled(app.backgroundAlerts && yard.link != .online)
+                    }
                     if app.notificationsDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         Link("Allow notifications in iPhone Settings", destination: url)
                     }
@@ -62,7 +68,9 @@ struct SettingsView: View {
                     Text("Notifications")
                 } footer: {
                     if yard.pushRegistered && app.notify && app.backgroundAlerts && !app.notificationsDenied {
-                        Text("Apple push is on. Get alerts for approvals, errors and finished turns even when Crew is closed.")
+                        Text(app.showAlertNames
+                            ? "Apple push is on. Alerts include the mate’s name or session title, which may contain your first message. Replies and approval details stay in Crew."
+                            : "Apple push is on. Alerts show the event and any action needed. Names and replies stay in Crew.")
                     } else if yard.pushAvailable {
                         Text("Background alerts share this device’s push token with this host. Without them, Crew checks for updates while connected and on reconnect.")
                     } else {

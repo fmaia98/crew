@@ -16,6 +16,7 @@ final class AppModel {
     var selection: FeedRoute? {
         didSet {
             guard oldValue != selection else { return }
+            if selection != nil { cancelPendingNotification() }
             slackPath = []
             if case .session(let id) = selection { yard?.open(id) }
         }
@@ -50,7 +51,9 @@ final class AppModel {
     let screen: String?
 
     private(set) var notificationsDenied = false
-    @ObservationIgnored private var pendingNotification: String?
+    private(set) var pendingNotification: String?
+    private(set) var notificationOpen = 0
+    @ObservationIgnored private var notificationTimeout: Task<Void, Never>?
     @ObservationIgnored private var pushToken: String?
 
     nonisolated static func sessionHash(_ id: String) -> String {
@@ -68,6 +71,15 @@ final class AppModel {
     var backgroundAlerts: Bool {
         get { access(keyPath: \.backgroundAlerts); return UserDefaults.standard.bool(forKey: pushKey) }
         set { withMutation(keyPath: \.backgroundAlerts) { UserDefaults.standard.set(newValue, forKey: pushKey) } }
+    }
+
+    private var hideNamesKey: String { "hideAlertNames." + (yard?.host.absoluteString ?? "") }
+    var showAlertNames: Bool {
+        get { access(keyPath: \.showAlertNames); return !UserDefaults.standard.bool(forKey: hideNamesKey) }
+        set {
+            withMutation(keyPath: \.showAlertNames) { UserDefaults.standard.set(!newValue, forKey: hideNamesKey) }
+            if let pushToken, notify, backgroundAlerts { yard?.registerPush(pushToken, showNames: newValue) }
+        }
     }
 
     static func migrateLocalAlerts(_ defaults: UserDefaults) {
@@ -118,7 +130,7 @@ final class AppModel {
     }
 
     private func open(_ url: URL, saving: Bool) {
-        pendingNotification = nil
+        cancelPendingNotification()
         yard?.stop()
         voice.turnOff()
         selection = nil
@@ -159,13 +171,14 @@ final class AppModel {
     func forget(_ value: String) {
         UserDefaults.standard.removeObject(forKey: "notify." + value)
         UserDefaults.standard.removeObject(forKey: "backgroundAlerts." + value)
+        UserDefaults.standard.removeObject(forKey: "hideAlertNames." + value)
         recent.removeAll { $0 == value }
         UserDefaults.standard.set(recent, forKey: "hosts")
     }
 
     func disconnect() {
         voice.turnOff()
-        pendingNotification = nil
+        cancelPendingNotification()
         pushToken = nil
         if UIApplication.shared.isRegisteredForRemoteNotifications {
             UIApplication.shared.unregisterForRemoteNotifications()
@@ -179,13 +192,14 @@ final class AppModel {
 
     func startDemo() {
         voice.turnOff()
-        pendingNotification = nil
+        cancelPendingNotification()
         yard?.stop()
         selection = nil
         homeTab = .mates
         let transport = DemoTransport()
         let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: transport, demo: true)
         self.yard = yard
+        yard.onSessionsChanged = { [weak self] in self?.openPendingNotification() }
         yard.start()
         guard let screen else { return }
         if screen.hasPrefix("session:") || screen.hasPrefix("voice:") || screen.hasPrefix("artifact:") {
@@ -278,7 +292,7 @@ final class AppModel {
             disablePush()
             return
         }
-        if let pushToken { yard.registerPush(pushToken) }
+        if let pushToken { yard.registerPush(pushToken, showNames: showAlertNames) }
         UIApplication.shared.registerForRemoteNotifications()
     }
 
@@ -293,7 +307,7 @@ final class AppModel {
     func registeredForPush(_ token: Data) {
         guard notify, backgroundAlerts, !notificationsDenied, yard?.pushAvailable == true else { return }
         pushToken = token.map { String(format: "%02x", $0) }.joined()
-        yard?.registerPush(pushToken)
+        yard?.registerPush(pushToken, showNames: showAlertNames)
     }
 
     func pushFailed() {
@@ -317,12 +331,23 @@ final class AppModel {
         guard let yard, !(backgroundAlerts && yard.pushRegistered),
               shouldPresent(["host": yard.host.absoluteString, "sessionId": session.id]) else { return }
         let content = UNMutableNotificationContent()
-        content.title = String(session.displayTitle.prefix(120))
+        if session.status == .idle, session.lastTurn == "interrupted" { return }
+        let name = yard.agentOf(session)?.name ?? session.displayTitle
+        content.title = showAlertNames ? String(name.prefix(70)) : "Crew"
         switch session.status {
-        case .needsApproval: content.body = "Needs your approval."
-        case .error: content.body = "Stopped with an error."
-        default: content.body = session.lastTurn == "failed" ? "The turn failed." : "Finished."
+        case .needsApproval:
+            switch session.waitingKind {
+            case "question": content.body = "Answer the question to continue."
+            case "command": content.body = "Review the command and allow or deny it."
+            case "edit": content.body = "Review the changes and allow or deny them."
+            default: content.body = "Review the request and allow or deny it."
+            }
+        case .error: content.body = "Session stopped. Check the error before continuing."
+        default: content.body = session.lastTurn == "failed"
+            ? "Task failed. Open the conversation to review the error and retry."
+            : "Result ready. No approval pending."
         }
+        content.threadIdentifier = yard.pushID + ":" + Self.sessionHash(session.id)
         content.sound = .default
         content.userInfo = ["host": yard.host.absoluteString, "sessionId": session.id]
         let request = UNNotificationRequest(identifier: yard.host.absoluteString + "/" + session.id, content: content, trigger: nil)
@@ -334,27 +359,54 @@ final class AppModel {
 
     func openFromNotification(_ info: [AnyHashable: Any]) {
         guard let yard else { return }
+        let hash: String
         if let registration = info["registration"] as? String {
-            guard registration == yard.pushID, let hash = info["sessionHash"] as? String else { return }
-            pendingNotification = hash
+            guard registration == yard.pushID, let value = info["sessionHash"] as? String,
+                  Data(base64Encoded: value)?.count == 32 else { return }
+            hash = value
         } else {
             guard info["host"] as? String == yard.host.absoluteString,
                   let id = info["sessionId"] as? String else { return }
-            pendingNotification = Self.sessionHash(id)
+            hash = Self.sessionHash(id)
         }
-        openPendingNotification()
-    }
-
-    private func openPendingNotification() {
-        guard let hash = pendingNotification,
-              let id = yard?.sessions.keys.first(where: { Self.sessionHash($0) == hash }) else { return }
-        pendingNotification = nil
+        cancelPendingNotification()
         showNew = false
         showSettings = false
         showConnect = false
         automationForm = nil
         agentForm = nil
         workspace = nil
-        selected = id
+        pendingNotification = hash
+        openPendingNotification()
+        guard pendingNotification != nil else { return }
+        // Remote snapshots arrive after the hub. Never leave an unrelated
+        // conversation on screen, or let a late snapshot override a newer tap.
+        selection = nil
+        yard.resume()
+        notificationTimeout = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(20)) } catch { return }
+            guard let self, self.pendingNotification == hash else { return }
+            self.cancelPendingNotification()
+            self.yard?.problem = "Couldn’t find this conversation. Check that its host is connected."
+        }
+    }
+
+    func cancelPendingNotification() {
+        notificationTimeout?.cancel()
+        notificationTimeout = nil
+        pendingNotification = nil
+    }
+
+    private func openPendingNotification() {
+        guard let hash = pendingNotification, let yard,
+              let session = yard.sessions.values.first(where: { Self.sessionHash($0.id) == hash }) else { return }
+        cancelPendingNotification()
+        if session.automation != nil { homeTab = .automations }
+        else if session.agent != nil || yard.agentOf(session) != nil { homeTab = .mates }
+        else { homeTab = .sessions }
+        // Reopen Chat even if this exact mate is already showing its Slack tab.
+        notificationOpen += 1
+        selected = session.id
+        yard.resume()
     }
 }

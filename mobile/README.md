@@ -152,6 +152,10 @@ from the live socket and changes detected on reconnect. For background alerts,
 use a TestFlight build with a [push-enabled hub](../docs/IOS_BUILDS.md#optional-apple-push-alerts).
 In Settings turn on Notify me, allow alerts and enable Background alerts.
 Check that Apple push is on.
-Lock the phone, finish a turn on another device, and tap the single generic
-alert to open its chat. Repeat with a remote approval. Confirm that the open
+With Show mate or session name on, Apple receives the mate name or session
+title (which can be the first line of a prompt), never a reply preview or
+approval details. Turn it off to hide names on this host.
+Lock the phone, finish a turn on another device, and tap the alert to open
+its chat. Repeat with a remote approval and a question. Check a cold launch,
+a different open chat and a mate showing Slack. Toggle names off and repeat. Confirm that the open
 chat stays quiet while reading it and that turning alerts off stops delivery.

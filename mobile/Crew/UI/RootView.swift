@@ -47,7 +47,17 @@ struct MainView: View {
                           focusTerminal: app.workspaceShot == "keys")
         }
         .overlay(alignment: .top) {
-            ProblemBanner(yard: yard)
+            if app.pendingNotification != nil {
+                HStack {
+                    ProgressView()
+                    Text("Opening conversation…")
+                    Button("Cancel") { app.cancelPendingNotification() }
+                }
+                .padding()
+                .glassEffect(.regular, in: .capsule)
+            } else {
+                ProblemBanner(yard: yard)
+            }
         }
     }
 
@@ -58,8 +68,11 @@ struct MainView: View {
             detail
         }
         .navigationSplitViewStyle(.balanced)
-        .onChange(of: app.selection != nil, initial: true) { _, open in
-            compact = open ? .detail : .sidebar
+        .onChange(of: app.selection, initial: true) { _, route in
+            compact = route == nil ? .sidebar : .detail
+        }
+        .onChange(of: app.notificationOpen) {
+            if app.selected != nil { compact = .detail }
         }
         .onChange(of: compact) { _, column in
             if column == .sidebar, size == .compact { app.selection = nil }

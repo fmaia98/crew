@@ -112,6 +112,7 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var automation: String?
     var agent: String?
     var lastTurn: String?
+    var waitingKind: String?
     var background: [String]
     var pending: [PendingMessage]
     var createdAt: Double
@@ -143,6 +144,7 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
         automation = j["automation"].string
         agent = j["agent"].string
         lastTurn = j["lastTurn"].string
+        waitingKind = j["waiting"].list.first?["kind"].string
         background = j["background"].list.compactMap(\.string)
         pending = j["pending"].list.compactMap(PendingMessage.init)
         createdAt = j["createdAt"].double ?? 0

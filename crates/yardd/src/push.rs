@@ -15,7 +15,26 @@ use tokio::sync::mpsc;
 const APPLE: &str = "https://api.push.apple.com";
 const TOPIC: &str = "sh.giovani.switchyard.mobile";
 
-type Devices = HashMap<String, String>;
+// Existing registrations remain private until this phone requests names.
+#[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+enum Device {
+    Private(String),
+    Named { token: String },
+}
+
+impl Device {
+    fn token(&self) -> &str {
+        match self { Self::Private(t) | Self::Named { token: t } => t }
+    }
+}
+
+type Devices = HashMap<String, Device>;
+
+pub fn line(text: &str, limit: usize) -> String {
+    text.split_whitespace().flat_map(|word| word.chars().chain([' ']))
+        .filter(|c| !c.is_control()).take(limit).collect::<String>().trim_end().to_owned()
+}
 
 pub struct Push {
     registry: Arc<Registry>,
@@ -30,7 +49,24 @@ struct Registry {
 struct Notice {
     devices: Devices,
     session: String,
+    title: &'static str,
     body: &'static str,
+    source: String,
+}
+
+impl Notice {
+    fn payload(&self, id: &str, device: &Device) -> Value {
+        let show = matches!(device, Device::Named { .. });
+        let mut alert = json!({"title":self.title, "body":self.body});
+        if show && !self.source.is_empty() {
+            alert["title"] = json!(self.source);
+            alert["subtitle"] = json!(self.title);
+        }
+        json!({
+            "aps":{"alert":alert,"sound":"default","thread-id":format!("{id}:{}", self.session)},
+            "registration":id, "sessionHash":self.session
+        })
+    }
 }
 
 impl Registry {
@@ -89,26 +125,40 @@ impl Push {
         self.registry.update(|devices| {
             devices.remove(id);
             if let Some(t) = &token {
-                devices.retain(|_, old| old != t);
-                devices.insert(id.into(), t.clone());
+                devices.retain(|_, old| old.token() != t);
+                let device = if msg["showNames"] == true {
+                    Device::Named { token: t.clone() }
+                } else { Device::Private(t.clone()) };
+                devices.insert(id.into(), device);
             }
         })?;
         Ok(token.is_some())
     }
 
-    pub fn observe(&self, sid: &str, event: &Value) {
-        let body = match event["type"].as_str() {
-            Some("approval_request") => "A session needs your approval.",
-            Some("turn_completed") if event["status"] == "completed" => "A turn finished.",
-            Some("turn_completed") if event["status"] == "failed" => "A turn failed.",
-            Some("fatal") => "A session stopped with an error.",
+    pub fn observe(&self, sid: &str, event: &Value, source: impl FnOnce() -> String) {
+        let (title, body) = match event["type"].as_str() {
+            Some("approval_request") if event["kind"] == "question" =>
+                ("Question for you", "Answer the question to continue."),
+            Some("approval_request") if event["kind"] == "command" =>
+                ("Command approval needed", "Review the command and allow or deny it."),
+            Some("approval_request") if event["kind"] == "edit" =>
+                ("Edit approval needed", "Review the changes and allow or deny them."),
+            Some("approval_request") => ("Approval needed", "Review the request and allow or deny it."),
+            Some("turn_completed") if event["status"] == "completed" =>
+                ("Reply ready", "Result ready. No approval pending."),
+            Some("turn_completed") if event["status"] == "failed" =>
+                ("Task failed", "Open the conversation to review the error and retry."),
+            Some("fatal") => ("Session stopped", "Check the error before continuing."),
             _ => return,
         };
         let devices = self.registry.devices.lock().unwrap().clone();
         if devices.is_empty() { return; }
         // A remote session id can include a host name. Match on the phone.
         let session = STANDARD.encode(digest::digest(&digest::SHA256, sid.as_bytes()));
-        if self.queue.try_send(Notice { devices, session, body }).is_err() {
+        let source = if devices.values().any(|d| matches!(d, Device::Named { .. })) {
+            line(&source(), 70)
+        } else { String::new() };
+        if self.queue.try_send(Notice { devices, session, title, body, source }).is_err() {
             eprintln!("yardd: push queue full");
         }
     }
@@ -159,15 +209,13 @@ impl Provider {
 
     async fn run(mut self, origin: &str, registry: Arc<Registry>, mut rx: mpsc::Receiver<Notice>) {
         while let Some(notice) = rx.recv().await {
-            for (id, token) in notice.devices {
+            for (id, device) in &notice.devices {
+                let token = device.token();
                 for attempt in 0..2 {
-                    if registry.devices.lock().unwrap().get(&id) != Some(&token) { break; }
+                    if registry.devices.lock().unwrap().get(id) != Some(device) { break; }
                     let now = (now_nanos() / 1_000_000_000) as u64;
                     let Ok(jwt) = self.bearer(now) else { eprintln!("yardd: push signing failed"); break };
-                    let payload = json!({
-                        "aps":{"alert":{"title":"Crew","body":notice.body},"sound":"default"},
-                        "registration":id, "sessionHash":notice.session
-                    });
+                    let payload = notice.payload(id, device);
                     let result = self.client.post(format!("{origin}/3/device/{token}"))
                         .bearer_auth(jwt).header("apns-topic", TOPIC).header("apns-push-type","alert")
                         .header("apns-priority","10").header("apns-expiration",now+3600)
@@ -184,7 +232,7 @@ impl Provider {
                     let error = serde_json::from_slice::<Value>(&body).unwrap_or_default();
                     if status == 410 || (status == 400 && error["reason"] == "BadDeviceToken") {
                         // A replacement token may have arrived during the request.
-                        if registry.update(|devices| devices.retain(|k,v| k != &id || v != &token)).is_err() {
+                        if registry.update(|devices| devices.retain(|k,v| k != id || v.token() != token)).is_err() {
                             eprintln!("yardd: cannot forget invalid push token");
                         }
                     } else {
@@ -202,6 +250,48 @@ mod tests {
     use super::*;
     use axum::{http::{HeaderMap, StatusCode, Version}, routing::post, Json, Router};
     use ring::signature::{KeyPair, UnparsedPublicKey, ECDSA_P256_SHA256_FIXED};
+
+    #[test]
+    fn question_alert_asks_for_an_answer_instead_of_approval() {
+        let (queue, mut notices) = mpsc::channel(1);
+        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(
+            serde_json::from_value(json!({"phone":"ab".repeat(32)})).unwrap()
+        ) });
+        let push = Push { registry, queue };
+        push.observe("private-host~session", &json!({"type":"approval_request","kind":"question","title":"private question"}), || "private title".into());
+        let notice = notices.try_recv().unwrap();
+        assert_eq!(notice.session, "44s2qt9VHtT1pHhVg2EXWzaCGjHU61UaQtsE8+DUfe4=");
+        assert_eq!(notice.body, "Answer the question to continue.");
+    }
+
+    #[test]
+    fn names_are_per_device_and_never_include_replies_or_commands() {
+        let (queue, mut rx) = mpsc::channel(3);
+        let devices: Devices = serde_json::from_value(json!({
+            "private":"ab".repeat(32), "rich":{"token":"cd".repeat(32)}
+        })).unwrap();
+        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(devices.clone()) });
+        let push = Push { registry, queue };
+        for event in [json!({"type":"assistant_message","text":"secret reply"}),
+                      json!({"type":"turn_completed","status":"completed","text":"secret reply"}),
+                      json!({"type":"approval_request","detail":"secret command"}),
+                      json!({"type":"turn_completed","status":"failed"})] {
+            push.observe("remote~chat", &event, || "Engineer".into());
+        }
+        for title in ["Reply ready", "Approval needed", "Task failed"] {
+            let n = rx.try_recv().unwrap();
+            let private = n.payload("private", &devices["private"]);
+            let rich = n.payload("rich", &devices["rich"]);
+            assert_eq!(private["aps"]["alert"]["title"], title);
+            assert!(!private.to_string().contains("Engineer") && !private.to_string().contains("secret"));
+            assert_eq!(rich["aps"]["alert"]["title"], "Engineer");
+            assert_eq!(rich["aps"]["alert"]["subtitle"], title);
+            assert_eq!(rich["aps"]["alert"]["body"], private["aps"]["alert"]["body"]);
+            assert!(!rich.to_string().contains("secret") && !rich.to_string().contains("remote~chat"));
+            assert_eq!(rich["sessionHash"], private["sessionHash"]);
+            assert_ne!(rich["aps"]["thread-id"], private["aps"]["thread-id"]);
+        }
+    }
 
     #[tokio::test]
     async fn push_signs_http2_alerts_without_chat_content_and_retires_invalid_devices() {
@@ -223,7 +313,7 @@ mod tests {
         let (tx, mut replies) = mpsc::unbounded_channel();
         let router = Router::new().route(&format!("/3/device/{token}"), post(
             move |v: Version, h: HeaderMap, Json(payload): Json<Value>| async move {
-                let expired = payload["aps"]["alert"]["body"] == "A turn finished.";
+                let expired = payload["aps"]["alert"]["body"] == "Result ready. No approval pending.";
                 tx.send((v,h,payload)).unwrap();
                 if expired { StatusCode::GONE } else { StatusCode::OK }
             }
@@ -237,15 +327,15 @@ mod tests {
         let id = "aa405522-8164-47b8-9760-7833d7f2040f";
         push.register(&json!({"registration":id,"token":token})).unwrap();
         let sid = "private-host~session";
-        push.observe(sid, &json!({"type":"turn_completed","status":"interrupted"}));
-        push.observe(sid, &json!({"type":"assistant_message","text":"secret reply"}));
-        push.observe(sid, &json!({"type":"approval_request","command":"secret command"}));
-        push.observe(sid, &json!({"type":"turn_completed","status":"completed"}));
-        push.observe(sid, &json!({"type":"fatal"}));
+        push.observe(sid, &json!({"type":"turn_completed","status":"interrupted"}), || "private title".into());
+        push.observe(sid, &json!({"type":"assistant_message","text":"secret reply"}), || "private title".into());
+        push.observe(sid, &json!({"type":"approval_request","command":"secret command"}), || "private title".into());
+        push.observe(sid, &json!({"type":"turn_completed","status":"completed"}), || "private title".into());
+        push.observe(sid, &json!({"type":"fatal"}), || "private title".into());
         drop(push);
         tokio::time::timeout(Duration::from_secs(8), provider.run(&url, registry.clone(), rx)).await.unwrap();
         server.abort();
-        for body in ["A session needs your approval.", "A turn finished."] {
+        for body in ["Review the request and allow or deny it.", "Result ready. No approval pending."] {
             let (version, headers, payload) = replies.try_recv().unwrap();
             assert_eq!(version, Version::HTTP_2);
             assert_eq!(headers["apns-topic"], TOPIC);

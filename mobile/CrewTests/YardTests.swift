@@ -220,6 +220,9 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(t.sent.suffix(2).map { $0["op"].text }, ["mobile.connected", "mobile.push"])
         XCTAssertEqual(t.sent.last?["registration"].string, yard.pushID)
         XCTAssertEqual(t.sent.last?["token"].string, "device")
+        XCTAssertEqual(t.sent.last?["showNames"].bool, false)
+        yard.registerPush("device", showNames: true)
+        XCTAssertEqual(t.sent.last?["showNames"].bool, true)
         XCTAssertFalse(yard.pushRegistered)
         t.say(["op": "mobile.push", "enabled": true])
         XCTAssertTrue(yard.pushRegistered)
@@ -245,6 +248,42 @@ final class YardTests: XCTestCase {
         XCTAssertNil(app.selected)
         app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash(id)])
         XCTAssertEqual(app.selected, id)
+    }
+
+    func testColdNotificationTapWaitsForFirstSnapshot() async throws {
+        let app = AppModel(arguments: ["-demo"])
+        let yard = try XCTUnwrap(app.yard)
+        let connected = expectation(description: "demo snapshot")
+        yard.onConnected = { connected.fulfill() }
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash("d1")])
+        XCTAssertNotNil(app.pendingNotification)
+        await fulfillment(of: [connected], timeout: 5)
+        XCTAssertNil(app.pendingNotification)
+        XCTAssertEqual(app.selected, "d1")
+    }
+
+    func testNotificationPendingRemoteDoesNotShowOldChatOrStealLaterSelection() async throws {
+        let app = AppModel(arguments: ["-demo"])
+        let yard = try XCTUnwrap(app.yard)
+        let connected = expectation(description: "demo snapshot")
+        yard.onConnected = { connected.fulfill() }
+        await fulfillment(of: [connected], timeout: 5)
+        let plain = try XCTUnwrap(yard.sessionTabSessions.first)
+        app.selected = plain.id
+        app.showSettings = true
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash("other~" + plain.id)])
+        XCTAssertNil(app.selected)
+        XCTAssertFalse(app.showSettings)
+        XCTAssertNotNil(app.pendingNotification)
+        app.selected = plain.id
+        XCTAssertNil(app.pendingNotification)
+        app.homeTab = .automations
+        app.openFromNotification(["host": yard.host.absoluteString, "sessionId": plain.id])
+        XCTAssertEqual(app.selected, plain.id)
+        XCTAssertEqual(app.homeTab, .sessions)
+        let previous = app.notificationOpen
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash(plain.id)])
+        XCTAssertGreaterThan(app.notificationOpen, previous)
     }
 
     func testAttentionAcrossSnapshotsAndDirectApproval() {

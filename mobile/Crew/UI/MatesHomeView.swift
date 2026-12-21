@@ -18,6 +18,10 @@ struct MatesHomeView: View {
                 .safeAreaInset(edge: .top, spacing: 0) { topBar }
             tabBar
         }
+        .onChange(of: app.notificationOpen) {
+            query = ""
+            searching = false
+        }
         .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog("Delete this mate?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { agent in
             Button("Delete \(agent.name)", role: .destructive) {
