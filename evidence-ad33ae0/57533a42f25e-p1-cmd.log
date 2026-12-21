@@ -1,0 +1,17 @@
+$ head -9 CHANGELOG.md && head -4 app/src-tauri/tauri.conf.json
+# exit 0 after 4 ms at adc1794cec8ae021b8daa12529a539da52ef173e
+
+# Changelog
+
+Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
+
+## 0.36.2 (2026-12-20)
+
+- On desktop and mobile web, Slack threads now start collapsed under each mate. Select the count beside a mate’s name to see three recent conversations, or **Show more** to browse the rest.
+- Thread subjects appear above the channel and time, so you can tell alerts from the same channel apart. **Show fewer** keeps the open thread visible.
+
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Crew",
+  "version": "0.36.2",
+
