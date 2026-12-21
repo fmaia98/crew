@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.5 (2026-12-20)
+
+- Fixed a race when disconnecting a personal Slack account just after a remote host reconnected. The host now applies account changes in order, so an earlier update cannot restore the disconnected identity.
+
 ## 0.36.4 (2026-12-20)
 
 - iPhone alerts now tell you which mate or session needs attention and whether to answer a question, approve a request, review an error or read a result. They omit reply previews and approval details. With background alerts on, Apple receives the name or session title, which can include the first line of a prompt. Turn off **Show mate or session name** in Settings to hide it for that host.
