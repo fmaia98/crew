@@ -1081,6 +1081,15 @@ yv api '{"op":"slack.inbox.sync.seen"}'
 yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"triage the release checklist"},{"expect":{"css":".navigation-option","hasText":"Slack message"}},{"shot":"slack-search"},{"click":{"css":".navigation-option","hasText":"Slack message","nth":0}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"},{"expect":"css:.slack-work-bar","text":"TEST-Reviewer"},{"shot":"thread-work-entry"},{"click":{"css":".slack-work-bar button","hasText":"TEST-Reviewer"}},{"expect":"css:.thread .user-message","text":"TEST-triage the release checklist"},{"expect":"css:.thread","text":"Echo:"},{"expect":"css:.slack-work-bar","text":"Private agent work"},{"eval":"(() => { const pane = document.querySelector(\".slack-thread\"); return (pane.getBoundingClientRect().width > 0) === (innerWidth > 700); })()","equals":true},{"shot":"agent-work"},{"click":"role:button:Back to Slack thread"},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"}]'
 ```
 
+### shared-identity-order
+The hub can reconnect and immediately disconnect its Slack account. In a
+single WebSocket write, every shared identity must arrive in order and a
+fresh connection must see no identity after the final withdrawal.
+
+```sh
+CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_updates
+```
+
 ### shared-owner-dm
 Viewports: both
 Open an agent connected to Slack and send from Crew. The DM gets the

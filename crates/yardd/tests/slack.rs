@@ -348,6 +348,30 @@ fn files_text(dir: &std::path::Path, skip: &str) -> String {
 }
 
 #[tokio::test]
+async fn shared_slack_identity_updates_keep_wire_order_through_disconnect() {
+    let sb = Sandbox::new("slack-owner-order");
+    let host = sb.start();
+    let mut h = host.client().await;
+    ready(&mut h).await;
+    // A reconnect can re-share an identity immediately before disconnect.
+    // Distinct identities make every transition observable on the same socket.
+    let mut updates: Vec<_> = (0..8).map(|n| json!({
+        "op": "agent.hosted.owner",
+        "owner": { "teamId": "T0TEST", "userId": format!("U{n}"), "token": "xoxp-TEST-fake" }
+    })).collect();
+    updates.push(json!({ "op": "agent.hosted.owner", "owner": null }));
+    h.send_burst(&updates).await;
+    for update in updates {
+        let from = h.mark();
+        let view = h.wait_after(from, "shared owner update", |m| m["op"] == "slack").await;
+        assert_eq!(view["slack"]["ownerPost"]["userId"], update["owner"]["userId"]);
+    }
+    let mut fresh = host.client().await;
+    let snapshot = fresh.wait_for("fresh snapshot", |m| m["op"] == "snapshot").await;
+    assert!(snapshot["slack"]["ownerPost"].is_null());
+}
+
+#[tokio::test]
 async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac() {
     let fake = FakeSlack::start();
     let env = [("YARD_SLACK_API", fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN.to_string())];
