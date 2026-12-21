@@ -1,0 +1,120 @@
+$ verify/yv map run slack --recipe mate-thread-twisty-before-the-face && verify/yv map run slack --recipe mate-thread-in-sidebar && verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons && verify/yv map run layout --recipe mac-overlay-titlebar && verify/yv map run navigation --recipe collapsed-rail-keeps-places-and-people && (cd ui && bun test)
+# exit 0 after 58140 ms at fb85d27ae0c9711558e7dce8d99b1f217d9bd6c4
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-21T19:57:02.601Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-twisty-before-the-face",
+          "status": "pass",
+          "ms": 11657
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-21T19:57:24.836Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-in-sidebar",
+          "status": "pass",
+          "ms": 21452
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-21T19:57:31.828Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "pass",
+          "ms": 6034
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-21T19:57:38.763Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "pass",
+          "ms": 5960
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-12-21T19:57:47.603Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "collapsed-rail-keeps-places-and-people",
+          "status": "pass",
+          "ms": 7848
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+bun test v1.4.4 (38afee6c8)
+
+
+ 684 pass
+ 0 fail
+ 6634 expect() calls
+Ran 684 tests across 59 files. [699.00ms]

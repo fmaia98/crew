@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "session:s1a29a1da4206",
+  "build": {
+    "sha": "fb85d27ae0c9711558e7dce8d99b1f217d9bd6c4",
+    "short": "fb85d27",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T19:56:35.868Z"
+  },
+  "dir": ".verify/evidence/sidebar-chevron-rail-head/desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 8484,
+      "steps": 11,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-chevron-rail-head/desktop/mate-row-hover-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-chevron-rail-head/desktop/chevron-hover-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-chevron-rail-head/desktop/rail-glass-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-chevron-rail-head/desktop/rail-glass-hover-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "(() => { const h = document.documentElement; h.classList.add('glass','mac-overlay'); h.style.background = 'linear-gradient(170deg, #e7b27a 0%, #c98a5c 30%, #7d8fa6 62%, #3d4651 100%)'; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

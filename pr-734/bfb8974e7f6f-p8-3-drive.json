@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "session:s1a29a1da4206",
+  "build": {
+    "sha": "fb85d27ae0c9711558e7dce8d99b1f217d9bd6c4",
+    "short": "fb85d27",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T19:56:35.868Z"
+  },
+  "dir": ".verify/evidence/sidebar-chevron-rail-head/mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4519,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/sidebar-chevron-rail-head/mobile/drawer-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/sidebar-chevron-rail-head/mobile/drawer-threads-open-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
