@@ -1,0 +1,78 @@
+$ git diff HEAD^ HEAD && git diff --check HEAD^ HEAD
+# exit 0 after 21 ms at b27afda021ef9064c0986f4d4e1cbb5adda2f6ff
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1c0c1d7e..cab59b27 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,10 @@
+ 
+ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
+ 
++## 0.36.5 (2026-12-20)
++
++- Fixed a race when disconnecting a personal Slack account just after a remote host reconnected. The host now applies account changes in order, so an earlier update cannot restore the disconnected identity.
++
+ ## 0.36.4 (2026-12-20)
+ 
+ - iPhone alerts now tell you which mate or session needs attention and whether to answer a question, approve a request, review an error or read a result. They omit reply previews and approval details. With background alerts on, Apple receives the name or session title, which can include the first line of a prompt. Turn off **Show mate or session name** in Settings to hide it for that host.
+diff --git a/Cargo.lock b/Cargo.lock
+index 591d3e80..1527cd15 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -691,7 +691,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "crew"
+-version = "0.36.4"
++version = "0.36.5"
+ dependencies = [
+  "serde_json",
+  "tauri",
+@@ -5991,7 +5991,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "yardd"
+-version = "0.36.4"
++version = "0.36.5"
+ dependencies = [
+  "anyhow",
+  "axum",
+diff --git a/app/src-tauri/Cargo.toml b/app/src-tauri/Cargo.toml
+index 8f3a3080..3c9e65fd 100644
+--- a/app/src-tauri/Cargo.toml
++++ b/app/src-tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "crew"
+-version = "0.36.4"
++version = "0.36.5"
+ edition = "2021"
+ 
+ [build-dependencies]
+diff --git a/app/src-tauri/tauri.conf.json b/app/src-tauri/tauri.conf.json
+index 21f933fb..cdc5bca5 100644
+--- a/app/src-tauri/tauri.conf.json
++++ b/app/src-tauri/tauri.conf.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "Crew",
+-  "version": "0.36.4",
++  "version": "0.36.5",
+   "identifier": "dev.crew.app",
+   "build": {
+     "frontendDist": "../../ui/dist"
+diff --git a/crates/yardd/Cargo.toml b/crates/yardd/Cargo.toml
+index 19adb9ba..29069b35 100644
+--- a/crates/yardd/Cargo.toml
++++ b/crates/yardd/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "yardd"
+-version = "0.36.4"
++version = "0.36.5"
+ edition = "2021"
+ 
+ [dependencies]
+

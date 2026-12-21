@@ -1,0 +1,17 @@
+$ head -9 CHANGELOG.md && head -4 app/src-tauri/tauri.conf.json
+# exit 0 after 5 ms at 81bdf1105ec9767ce575eb4a7b3e8fee24e7f6a9
+
+# Changelog
+
+Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
+
+## 0.36.4 (2026-12-20)
+
+- iPhone alerts now tell you which mate or session needs attention and whether to answer a question, approve a request, review an error or read a result. They omit reply previews and approval details. With background alerts on, Apple receives the name or session title, which can include the first line of a prompt. Turn off **Show mate or session name** in Settings to hide it for that host.
+- Tap an alert to open its chat, even from a mate’s Slack tab. If a remote session is still loading, Crew shows a progress indicator and lets you cancel. Update both the host and the TestFlight app for named background alerts.
+- The collapsed sidebar centres the icons under the Mac window controls. In the expanded sidebar, a chevron beside a mate shows or hides Slack threads.
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Crew",
+  "version": "0.36.4",
+
