@@ -1,0 +1,12 @@
+$ python3 -c 'import json,tomllib,pathlib
+read=lambda f:pathlib.Path(f).read_text()
+versions=[tomllib.loads(read(x+"/Cargo.toml"))["package"]["version"] for x in ["crates/yardd","app/src-tauri"]]+[json.loads(read("app/src-tauri/tauri.conf.json"))["version"]]+[p["version"] for p in tomllib.loads(read("Cargo.lock"))["package"] if p["name"] in ("crew","yardd")]
+print(versions)
+assert versions==["0.36.4"]*5 and read("CHANGELOG.md").split("## ")[1].startswith("0.36.4 ")'
+# exit 1 after 185 ms at 4ab195a9fd103a2c7de9803971a220b80f0bb7ab
+
+['0.36.3', '0.36.3', '0.36.3', '0.36.3', '0.36.3']
+
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+AssertionError

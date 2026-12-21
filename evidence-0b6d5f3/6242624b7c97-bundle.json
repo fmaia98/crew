@@ -1,0 +1,101 @@
+{
+  "v": 1,
+  "claim": "Release 0.36.4 lists the changes since 0.36.3 and the app, daemon and lockfile have matching version numbers.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-release-0363",
+  "base": "4ab195a9fd103a2c7de9803971a220b80f0bb7ab",
+  "head": "0b6d5f33c8ca6add30cf5e1d1d1a6df3e2f3c6db",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/tauri.conf.json"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/Cargo.toml"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-21T01:18:30.843Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "4ab195a9fd103a2c7de9803971a220b80f0bb7ab",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "962362ef0dc488a9ac9464835114d1f3d145c4eaaadb647ab580bec5d4d9e7a1"
+        }
+      ],
+      "addedAt": "2026-12-21T01:18:30.908Z",
+      "cmd": "head -9 CHANGELOG.md && head -4 app/src-tauri/tauri.conf.json",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "4ab195a9fd103a2c7de9803971a220b80f0bb7ab",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "b079304b6cebad785b58cb1bf2ccd55b7df03ec802628a28d63c50c042180584"
+        }
+      ],
+      "addedAt": "2026-12-21T01:18:30.960Z",
+      "cmd": "python3 -c 'import json,tomllib,pathlib\nread=lambda f:pathlib.Path(f).read_text()\nversions=[tomllib.loads(read(x+\"/Cargo.toml\"))[\"package\"][\"version\"] for x in [\"crates/yardd\",\"app/src-tauri\"]]+[json.loads(read(\"app/src-tauri/tauri.conf.json\"))[\"version\"]]+[p[\"version\"] for p in tomllib.loads(read(\"Cargo.lock\"))[\"package\"] if p[\"name\"] in (\"crew\",\"yardd\")]\nprint(versions)\nassert versions==[\"0.36.4\"]*5 and read(\"CHANGELOG.md\").split(\"## \")[1].startswith(\"0.36.4 \")'",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "0b6d5f33c8ca6add30cf5e1d1d1a6df3e2f3c6db",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "44549b31513d36f8efb3de0fe50318a39ca184032ff4ecbb4a9925e859e49a73"
+        }
+      ],
+      "addedAt": "2026-12-21T01:18:31.210Z",
+      "cmd": "git diff HEAD^ HEAD && git diff --check HEAD^ HEAD",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "0b6d5f33c8ca6add30cf5e1d1d1a6df3e2f3c6db",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "bdb3dd2a3be7c4636fa1a0ccdbc637662fe5e593d24bbf39b1fb25bc86dac918"
+        }
+      ],
+      "addedAt": "2026-12-21T01:18:31.280Z",
+      "cmd": "python3 -c 'import json,tomllib,pathlib\nread=lambda f:pathlib.Path(f).read_text()\nversions=[tomllib.loads(read(x+\"/Cargo.toml\"))[\"package\"][\"version\"] for x in [\"crates/yardd\",\"app/src-tauri\"]]+[json.loads(read(\"app/src-tauri/tauri.conf.json\"))[\"version\"]]+[p[\"version\"] for p in tomllib.loads(read(\"Cargo.lock\"))[\"package\"] if p[\"name\"] in (\"crew\",\"yardd\")]\nprint(versions)\nassert versions==[\"0.36.4\"]*5 and read(\"CHANGELOG.md\").split(\"## \")[1].startswith(\"0.36.4 \")' && cargo metadata --locked --no-deps --format-version 1 >/dev/null",
+      "exit": 0
+    }
+  ]
+}

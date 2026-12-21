@@ -1,0 +1,80 @@
+$ git diff HEAD^ HEAD && git diff --check HEAD^ HEAD
+# exit 0 after 20 ms at 0b6d5f33c8ca6add30cf5e1d1d1a6df3e2f3c6db
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e80d641a..1c0c1d7e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,12 @@
+ 
+ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
+ 
++## 0.36.4 (2026-12-20)
++
++- iPhone alerts now tell you which mate or session needs attention and whether to answer a question, approve a request, review an error or read a result. They omit reply previews and approval details. With background alerts on, Apple receives the name or session title, which can include the first line of a prompt. Turn off **Show mate or session name** in Settings to hide it for that host.
++- Tap an alert to open its chat, even from a mate’s Slack tab. If a remote session is still loading, Crew shows a progress indicator and lets you cancel. Update both the host and the TestFlight app for named background alerts.
++- The collapsed sidebar centres the icons under the Mac window controls. In the expanded sidebar, a chevron beside a mate shows or hides Slack threads.
++
+ ## 0.36.3 (2026-12-20)
+ 
+ - Voice mode and dictation in remote chats now send recordings to the host where Whisper is ready. This fixes silent turns when only the remote host has Whisper installed.
+diff --git a/Cargo.lock b/Cargo.lock
+index 9b2a2a88..591d3e80 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -691,7 +691,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "crew"
+-version = "0.36.3"
++version = "0.36.4"
+ dependencies = [
+  "serde_json",
+  "tauri",
+@@ -5991,7 +5991,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "yardd"
+-version = "0.36.3"
++version = "0.36.4"
+ dependencies = [
+  "anyhow",
+  "axum",
+diff --git a/app/src-tauri/Cargo.toml b/app/src-tauri/Cargo.toml
+index 0afc9101..8f3a3080 100644
+--- a/app/src-tauri/Cargo.toml
++++ b/app/src-tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "crew"
+-version = "0.36.3"
++version = "0.36.4"
+ edition = "2021"
+ 
+ [build-dependencies]
+diff --git a/app/src-tauri/tauri.conf.json b/app/src-tauri/tauri.conf.json
+index 4713f2b1..21f933fb 100644
+--- a/app/src-tauri/tauri.conf.json
++++ b/app/src-tauri/tauri.conf.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "Crew",
+-  "version": "0.36.3",
++  "version": "0.36.4",
+   "identifier": "dev.crew.app",
+   "build": {
+     "frontendDist": "../../ui/dist"
+diff --git a/crates/yardd/Cargo.toml b/crates/yardd/Cargo.toml
+index 06d8639e..19adb9ba 100644
+--- a/crates/yardd/Cargo.toml
++++ b/crates/yardd/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "yardd"
+-version = "0.36.3"
++version = "0.36.4"
+ edition = "2021"
+ 
+ [dependencies]
+
