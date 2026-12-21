@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.7 (2026-12-21)
+
+- Live tool calling in both coding sessions and mate chats now shows a calm **Working** header with step count, elapsed time, and an animated shimmer line showing the current step (with your mate’s animated face or the session’s engine mark).
+- Expanded tool calls, thoughts, nested subagents, and mate activity drawers now render as structured cards with command chips, lifecycle pills (**Running**, **Done**, **Failed**, **Waiting**), smooth inline expansion, and one-click copy on desktop, mobile web, and iPhone.
+- On iPhone, opening a turn’s activity expands inline instead of opening a separate sheet, and coding sessions share the same live shimmer and card layout as mates.
+
 ## 0.36.6 (2026-12-21)
 
 - Give a teammate access to one Slack bot. Open **Connectors → Slack → Manage access** or the mate’s **In Slack** dialog, search by name or @handle, and choose **Add read-only**. You can also enter a Slack member ID.
