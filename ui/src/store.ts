@@ -41,10 +41,12 @@ import {
   type SlackMessage,
   type SlackPage,
   type SlackChannel,
+  type NotifySettings,
+  type NotifyStatus,
 } from "./protocol";
 import { applyMessage, mergePage, pageKey } from "./slackInbox";
 import type { WidgetRecord } from "./widget";
-import { createNotifier } from "./notify";
+import { clientKind, createNotifier } from "./notify";
 import { inMobileApp, type MobileStatus } from "./mobile";
 import { base64ToBlob, fileToBase64, Replies, tooLarge } from "./attach";
 import { fileError } from "./fileLinks";
@@ -161,6 +163,9 @@ export interface State {
   mobile: MobileStatus;
   /** Remote hosts' phones: a phone connects to the host it can reach. */
   hostMobile: Record<string, MobileStatus>;
+  /** Daemon notification engine status (settings, APNs, presence) on this yardd and remotes. */
+  notify: NotifyStatus | null;
+  hostNotify: Record<string, NotifyStatus>;
   /** The hub's Slack connection; null until the snapshot. */
   slack: SlackView | null;
   /** The owner's own Slack conversations, newest first. */
@@ -257,6 +262,8 @@ const emptyThread = (): Thread => ({ next: -1, items: [], early: [] });
 export const initial: State = {
   mobile: { configured: false },
   hostMobile: {},
+  notify: null,
+  hostNotify: {},
   slack: null,
   slackInbox: [],
   slackSync: null,
@@ -482,6 +489,8 @@ function reduceServer(state: State, msg: any): State {
   switch (msg.op) {
     case "mobile.status":
       return msg.hostId ? { ...state, hostMobile: { ...state.hostMobile, [msg.hostId]: msg.mobile } } : { ...state, mobile: msg.mobile };
+    case "notify.status":
+      return msg.hostId ? { ...state, hostNotify: { ...state.hostNotify, [msg.hostId]: msg.notify } } : { ...state, notify: msg.notify };
     case "agents": {
       if (msg.hostId) return state;
       const agents = (msg.agents as Agent[] | undefined) ?? [];
@@ -528,6 +537,7 @@ function reduceServer(state: State, msg: any): State {
       return {
         ...next,
         mobile: msg.mobile ?? { configured: false },
+        notify: (msg.notify as NotifyStatus | undefined) ?? null,
         slack: (msg.slack as SlackView | undefined) ?? null,
         slackSides: { ...next.slackSides, local: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null } },
         agents: (msg.agents as Agent[] | undefined) ?? [],
@@ -552,6 +562,7 @@ function reduceServer(state: State, msg: any): State {
         ...next,
         linkDown: { ...state.linkDown, [id]: false },
         hostMobile: msg.mobile ? { ...next.hostMobile, [id]: msg.mobile } : next.hostMobile,
+        hostNotify: msg.notify ? { ...next.hostNotify, [id]: msg.notify } : next.hostNotify,
         models: { ...state.models, [id]: msg.models ?? EMPTY_MODELS },
         usage: { ...state.usage, [id]: msg.usage ?? {} },
         accounts: { ...state.accounts, [id]: msg.accounts ?? [] },
@@ -585,6 +596,7 @@ function reduceServer(state: State, msg: any): State {
         accounts: without(state.accounts, (h) => !known.has(h)),
         automations: without(state.automations, (h) => !known.has(h)),
         hostMobile: without(state.hostMobile, (h) => !known.has(h)),
+        hostNotify: without(state.hostNotify, (h) => !known.has(h)),
       };
     }
     case "session":
@@ -925,6 +937,10 @@ export interface Actions {
   widget(sessionId: string, id: string): Promise<{ widget?: WidgetRecord; error?: string }>;
   /** A call a widget makes to its own server. */
   widgetCall(sessionId: string, id: string, tool: string, args: Record<string, unknown>, allowNotionEmbed?: boolean): Promise<{ result?: unknown; error?: string }>;
+  /** Update notification routing & category settings on a host. */
+  setNotifySettings(host: string, settings: Partial<NotifySettings>): Promise<{ error?: string }>;
+  /** Send a test notification through a host. */
+  testNotify(host: string): Promise<{ windows?: number; mobile?: boolean; error?: string }>;
 }
 
 function socketUrl(): string {
@@ -963,6 +979,20 @@ export function useYard(): { state: State; actions: Actions } {
       // A banner about an agent's turn opens the agent's conversation.
       const agent = session.agent && (!session.host || session.host === "local") ? agentsRef.current.find((a) => a.id === session.agent) : undefined;
       dispatch({ t: "route", route: agent ? { page: "agent", id: agent.id } : { page: "session", id } });
+    },
+    onAction: (ev) => {
+      if (!ev.actionToken || !ev.action) return;
+      const ws = socket.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const msg: Record<string, unknown> = {
+        op: "notify.action",
+        token: ev.actionToken,
+        action: ev.action,
+      };
+      if (ev.hostId && ev.hostId !== "local") msg.host = ev.hostId;
+      if (ev.sessionId) msg.sessionId = ev.sessionId;
+      if (ev.text !== undefined) msg.text = ev.text;
+      ws.send(JSON.stringify(msg));
     },
   });
 
@@ -1034,6 +1064,103 @@ export function useYard(): { state: State; actions: Actions } {
     const ws = socket.current;
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
   };
+
+  // Report live presence + idle state to yardd (which relays it to remote hosts)
+  // so notifications route to the active surface and never duplicate desktop<>mobile.
+  const openSessionId =
+    state.route.page === "session"
+      ? state.route.id
+      : state.route.page === "agent"
+        ? (state.agents.find((a) => a.id === state.route.id)?.chat ?? null)
+        : null;
+  const openSessionRef = useRef<string | null>(openSessionId);
+  openSessionRef.current = openSessionId;
+  const idleSecsRef = useRef<number>(300);
+  idleSecsRef.current = state.notify?.settings.desktopIdleSecs ?? 300;
+
+  useEffect(() => {
+    if (!state.connected) return;
+    let isIdle = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastActivity = Date.now();
+    let lastSent = "";
+
+    const sendPresence = () => {
+      const focused = document.hasFocus() && document.visibilityState === "visible";
+      const payload = {
+        op: "client.presence",
+        kind: clientKind(),
+        focused,
+        sessionId: openSessionRef.current,
+        idle: isIdle,
+        idleSecs: isIdle ? Math.round((Date.now() - lastActivity) / 1000) : 0,
+      };
+      const key = `${payload.focused}|${payload.sessionId ?? ""}|${payload.idle}`;
+      if (key === lastSent) return;
+      lastSent = key;
+      post(payload);
+    };
+
+    const armIdle = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        isIdle = true;
+        sendPresence();
+      }, Math.max(30, idleSecsRef.current) * 1000);
+    };
+
+    const onActivity = () => {
+      const now = Date.now();
+      if (!isIdle && now - lastActivity < 5_000) return;
+      lastActivity = now;
+      if (isIdle) {
+        isIdle = false;
+        sendPresence();
+      }
+      armIdle();
+    };
+
+    const onFocusChange = () => {
+      if (document.hasFocus() && document.visibilityState === "visible") {
+        lastActivity = Date.now();
+        isIdle = false;
+        armIdle();
+      }
+      sendPresence();
+    };
+
+    armIdle();
+    sendPresence();
+    window.addEventListener("focus", onFocusChange);
+    window.addEventListener("blur", onFocusChange);
+    document.addEventListener("visibilitychange", onFocusChange);
+    window.addEventListener("pointerdown", onActivity, { passive: true });
+    window.addEventListener("keydown", onActivity, { passive: true });
+    window.addEventListener("mousemove", onActivity, { passive: true });
+    window.addEventListener("wheel", onActivity, { passive: true });
+    return () => {
+      clearTimeout(idleTimer);
+      window.removeEventListener("focus", onFocusChange);
+      window.removeEventListener("blur", onFocusChange);
+      document.removeEventListener("visibilitychange", onFocusChange);
+      window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("keydown", onActivity);
+      window.removeEventListener("mousemove", onActivity);
+      window.removeEventListener("wheel", onActivity);
+    };
+  }, [state.connected, state.notify?.settings.desktopIdleSecs]);
+
+  useEffect(() => {
+    if (!state.connected) return;
+    post({
+      op: "client.presence",
+      kind: clientKind(),
+      focused: document.hasFocus() && document.visibilityState === "visible",
+      sessionId: openSessionId,
+      idle: false,
+      idleSecs: 0,
+    });
+  }, [state.connected, openSessionId]);
   // His Slack inbox's ops go to the yardd it is connected on.
   const slackFrom = useRef<string | null>(null);
   slackFrom.current = state.slackFrom;
@@ -1350,6 +1477,14 @@ export function useYard(): { state: State; actions: Actions } {
       },
       widgetCall: (sessionId, id, tool, args, allowNotionEmbed) =>
         ask({ op: "widget.call", sessionId, id, tool, arguments: args, ...(allowNotionEmbed ? { allowNotionEmbed: true } : {}) }, 150_000).then((r) => (r.error ? { error: String(r.error) } : { result: r.result })),
+      setNotifySettings: async (host, settings) => {
+        const reply = await ask(onHost(host, { op: "notify.settings.set", settings }), 15_000);
+        return reply.error ? { error: String(reply.error) } : {};
+      },
+      testNotify: async (host) => {
+        const reply = await ask(onHost(host, { op: "notify.test" }), 15_000);
+        return reply.error ? { error: String(reply.error) } : { windows: reply.windows as number | undefined, mobile: reply.mobile as boolean | undefined };
+      },
     }),
     [],
   );

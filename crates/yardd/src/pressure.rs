@@ -441,7 +441,10 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
         (log.open.clone(), recent)
     };
     if let Some(note) = announce {
-        app.broadcast(note);
+        let body = note["body"].as_str().unwrap_or("");
+        let sid = note["sessionId"].as_str();
+        let host = crate::hosts::local_name();
+        app.notify.notify_overload(&host, "Host pressure", body, sid);
     }
 
     // A turn that is running but has said nothing for a while, while the

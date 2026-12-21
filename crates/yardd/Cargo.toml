@@ -11,7 +11,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 portable-pty = "0.8"
 # Slack's Web API and Socket Mode (slack.rs). rustls on ring, as the app's
 # updater already builds it: no OpenSSL and no aws-lc build.
-reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "form"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "form", "http2"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Slack signs the events it sends over HTTP (HMAC-SHA256); ring is already
 # in the build through rustls.

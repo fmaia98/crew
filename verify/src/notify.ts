@@ -38,8 +38,8 @@ export async function notify(message: string, opts: { title?: string; priority?:
         return;
       }
       if (m.op === "notify.sent") {
-        // The count includes this connection.
-        return finish(m.windows > 1 ? { sent: true } : { sent: false, why: "yardd got it, but no Switchyard window is open to show it" });
+        // The count includes this connection when routed to desktop; APNs push counts too.
+        return finish(m.windows > 1 || m.mobile === true ? { sent: true } : { sent: false, why: "yardd got it, but no Switchyard window or iPhone push is ready to show it" });
       }
       if (m.op === "error" && m.for === "notify") {
         const unknown = /unknown op/.test(String(m.message));

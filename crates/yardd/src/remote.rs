@@ -1120,12 +1120,12 @@ pub fn route(msg: &Value) -> Option<String> {
     }
     // Ops that name no session say which host they are for. An upload names
     // either: a host from the new-session page, a session from a reply box.
-    if ["session.create", "git.branches", "fs.dirs", "attach.put", "engines.status", "account.add", "account.remove", "login.start", "login.code", "login.choose", "login.cancel", "claude.sessions", "session.import", "automation.list", "automation.save", "automation.delete", "automation.run", "mcp.status", "mcp.auth", "mcp.callback", "mcp.reconnect", "mcp.add", "mcp.remove", "host.pressure"]
+    if ["session.create", "git.branches", "fs.dirs", "attach.put", "engines.status", "account.add", "account.remove", "login.start", "login.code", "login.choose", "login.cancel", "claude.sessions", "session.import", "automation.list", "automation.save", "automation.delete", "automation.run", "mcp.status", "mcp.auth", "mcp.callback", "mcp.reconnect", "mcp.add", "mcp.remove", "host.pressure", "notify.settings.set", "notify.test", "notify.action", "mobile.push.register", "mobile.push.unregister"]
         .iter()
         .any(|op| msg["op"] == *op)
     {
         let host = msg["host"].as_str().filter(|h| !h.is_empty() && *h != "local").map(str::to_string);
-        if host.is_some() || msg["op"] != "attach.put" {
+        if host.is_some() || (msg["op"] != "attach.put" && msg["op"] != "notify.action") {
             return host;
         }
     }
@@ -1336,6 +1336,7 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 "automations": msg["automations"].take(),
                 // A phone connects to the host it can reach: the hub shows each one's.
                 "mobile": msg["mobile"].take(),
+                "notify": msg["notify"].take(),
                 // The owner's own Slack, connected there: a hub with none
                 // of its own shows it (`slackSource` in the UI).
                 "slackInbox": msg["slackInbox"].take(),
@@ -1378,11 +1379,15 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 }
             }
         }
-        "models" | "usage" | "accounts" | "mobile.status" | "error" | "git.branches" | "fs.dirs" | "attach.stored" | "engines" | "login" | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" => {
+        "models" | "usage" | "accounts" | "mobile.status" | "notify.status" | "error" | "git.branches" | "fs.dirs" | "attach.stored" | "engines" | "login" | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" => {
             msg["hostId"] = json!(host);
             if op == "error" {
                 prefix(host, &mut msg, "sessionId");
             }
+        }
+        "notify" | "notify.dismiss" => {
+            msg["hostId"] = json!(host);
+            prefix(host, &mut msg, "sessionId");
         }
         "term.list" => {
             prefix(host, &mut msg, "sessionId");

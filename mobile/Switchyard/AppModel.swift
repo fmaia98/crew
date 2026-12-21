@@ -12,7 +12,13 @@ final class AppModel {
     var connectError: String?
     /// An address from a `switchyard://connect` link, waiting for the user to choose Connect.
     var linkedAddress: String?
-    var selected: String?
+    var selected: String? {
+        didSet {
+            if oldValue != selected {
+                yard?.sendPresence(focused: active, sessionId: selected)
+            }
+        }
+    }
     var showNew = false
     var showSettings = false
     var showConnect = false
@@ -42,8 +48,13 @@ final class AppModel {
         get { access(keyPath: \.notify); return UserDefaults.standard.bool(forKey: "notify") }
         set { withMutation(keyPath: \.notify) { UserDefaults.standard.set(newValue, forKey: "notify") } }
     }
+    /// Hex APNs device token from UIApplication, once granted.
+    private(set) var pushToken: String?
+    /// Last APNs registration error (e.g. simulator or missing capability).
+    private(set) var pushError: String?
 
     @ObservationIgnored private var firstConnect: Task<Void, Never>?
+    @ObservationIgnored private var pendingNotificationSessionId: String?
     @ObservationIgnored var active = true
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -89,8 +100,19 @@ final class AppModel {
             self.firstConnect?.cancel()
             self.remember(url)
             self.showConnect = false
+            yard.sendPresence(focused: self.active, sessionId: self.selected)
+            if self.notify, let token = self.pushToken {
+                yard.registerPushToken(token, env: DeviceIdentity.apnsEnvironment)
+            }
+            if let sid = self.pendingNotificationSessionId, yard.sessions[sid] != nil {
+                self.pendingNotificationSessionId = nil
+                self.showNew = false
+                self.section = .sessions
+                self.selected = sid
+            }
         }
-        yard.onAttention = { [weak self] session in self?.attention(session) }
+        yard.onNotify = { [weak self] note in self?.deliverLocal(note) }
+        yard.onDismissNotify = { [weak self] ids in self?.dismissLocal(ids) }
         self.yard = yard
         yard.start()
         guard saving else { return }
@@ -185,9 +207,12 @@ final class AppModel {
         switch phase {
         case .active:
             yard?.resume()
+            yard?.sendPresence(focused: true, sessionId: selected)
+            Task { try? await UNUserNotificationCenter.current().setBadgeCount(0) }
         case .background:
             // Recording and speech stop in the background; sessions go on on the host.
             voice.turnOff()
+            yard?.sendPresence(focused: false, sessionId: nil)
         default: break
         }
     }
@@ -195,28 +220,62 @@ final class AppModel {
     // MARK: Notifications
 
     func setNotify(_ on: Bool) async {
-        guard on else { notify = false; return }
+        guard on else {
+            notify = false
+            yard?.unregisterPush()
+            return
+        }
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         notify = granted
+        if granted {
+            UIApplication.shared.registerForRemoteNotifications()
+            if let token = pushToken {
+                yard?.registerPushToken(token, env: DeviceIdentity.apnsEnvironment)
+            }
+        }
     }
 
-    private func attention(_ session: SessionMeta) {
-        guard notify, !(active && selected == session.id) else { return }
-        let content = UNMutableNotificationContent()
-        content.title = String(session.displayTitle.prefix(120))
-        switch session.status {
-        case .needsApproval: content.body = "Needs your approval."
-        case .error: content.body = "Stopped with an error."
-        default: content.body = session.lastTurn == "failed" ? "The turn failed." : "Finished."
+    func didRegisterPushToken(_ hex: String) {
+        pushToken = hex
+        pushError = nil
+        if notify {
+            yard?.registerPushToken(hex, env: DeviceIdentity.apnsEnvironment)
         }
-        content.sound = .default
-        content.userInfo = ["host": yard?.host.absoluteString ?? "", "sessionId": session.id]
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: session.id, content: content, trigger: nil))
+    }
+
+    func didFailPushRegistration(_ message: String) {
+        pushError = message
+    }
+
+    private func deliverLocal(_ note: YardNotification) {
+        guard notify else { return }
+        if active, let sid = note.sessionId, selected == sid { return }
+        let host = yard?.host.absoluteString ?? ""
+        let content = note.makeContent(host: host)
+        let req = UNNotificationRequest(identifier: note.collapseId, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req)
+    }
+
+    private func dismissLocal(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+        center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
     func openFromNotification(_ info: [AnyHashable: Any]) {
-        guard info["host"] as? String == yard?.host.absoluteString, let id = info["sessionId"] as? String, yard?.sessions[id] != nil else { return }
-        showNew = false
-        selected = id
+        let fields = NotificationPayload.extractFields(info)
+        if let host = fields.host, let current = yard?.host.absoluteString, host != current {
+            return
+        }
+        guard let id = fields.sessionId, !id.isEmpty else { return }
+        if yard?.sessions[id] != nil {
+            showNew = false
+            section = .sessions
+            selected = id
+        } else {
+            // Cold launch from a push: open once the snapshot arrives.
+            pendingNotificationSessionId = id
+        }
     }
 }

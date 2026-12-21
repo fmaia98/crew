@@ -234,6 +234,8 @@ pub struct App {
     /// Connectors Switchyard signs in to itself, for the ACP engines (see held.rs).
     pub held: crate::held::Held,
     pub mobile: crate::mobile::Mobile,
+    /// Notification engine: presence, routing, APNs push, and inline actions.
+    pub notify: crate::notify::Notifier,
     /// Slack: the connection, its settings and posts owed to threads.
     pub slack: crate::slack::Slack,
     /// Agents' own tools: per-conversation keys and rate limits (see agent_tools).
@@ -309,6 +311,7 @@ impl App {
             mcp: crate::mcp::Connectors::default(),
             held: crate::held::Held::load(crate::store::data_dir()),
             mobile: crate::mobile::Mobile::load(crate::store::data_dir()),
+            notify: crate::notify::Notifier::load(crate::store::data_dir()),
             slack: crate::slack::Slack::load(crate::store::data_dir()),
             tools: crate::agent_tools::Tools::default(),
             next_turns,
@@ -670,6 +673,11 @@ impl App {
         let turn_completed = event["type"] == "turn_completed";
         let completed = turn_completed && event["status"] == "completed";
         let turn_end = turn_completed.then(|| event["status"].as_str().map(str::to_string)).flatten();
+        let notify_check = matches!(
+            event["type"].as_str(),
+            Some("approval_request" | "approval_resolved" | "connector_request" | "connector_resolved" | "turn_completed" | "fatal")
+        );
+        let mut notify_snap: Option<(Meta, Value, Vec<Value>)> = None;
         let next = {
             let mut map = self.sessions.lock().unwrap();
             let Some(s) = map.get_mut(sid) else { return };
@@ -761,6 +769,11 @@ impl App {
                     self.name_later(sid);
                 }
             }
+            if notify_check {
+                if let Some(last) = s.events.last() {
+                    notify_snap = Some((s.meta.clone(), last.clone(), s.events.clone()));
+                }
+            }
             if s.meta.pending.is_empty() {
                 None
             } else if completed || (s.meta.slack_place.is_some() && turn_end.as_deref() == Some("failed")) {
@@ -772,6 +785,9 @@ impl App {
                 None
             }
         };
+        if let Some((meta, ev, events)) = notify_snap {
+            self.notify.on_event(&meta, &ev, &events);
+        }
         if let Some(when) = next {
             let _ = self.next_turns.send((sid.to_string(), when));
         }
@@ -863,6 +879,7 @@ impl App {
             return false;
         }
         drop(removed);
+        self.notify.forget_session(sid);
         self.broadcast(json!({ "op": "session.deleted", "sessionId": sid }));
         true
     }
@@ -920,6 +937,7 @@ impl App {
             // those it kept for it (`agents::migrate`).
             "ownAgents": !crate::agents::hosted_only(),
             "mobile": self.mobile.status(),
+            "notify": self.notify.status(),
             "slack": crate::slack::view(self),
             "slackInbox": crate::slack::inbox::snapshot(self),
             "slackSync": crate::slack::inbox::sync_view(self),

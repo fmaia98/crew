@@ -5,6 +5,7 @@ mod accounts;
 mod agent_tools;
 mod agents;
 mod acp;
+mod apns;
 mod attachments;
 mod automations;
 mod claude;
@@ -23,6 +24,7 @@ mod login;
 mod mcp;
 mod mobile;
 mod naming;
+mod notify;
 mod origins;
 mod opencode;
 mod pr;
@@ -183,6 +185,7 @@ async fn main() -> anyhow::Result<()> {
     let router = Router::new()
         .route("/ws", get(ws::handler))
         .route("/health", get(health))
+        .route("/api/notify/action", post(notify::http_action))
         .route("/agent-tools", post(agent_tools::http))
         .route("/connector-proxy", post(held::proxy))
         .route("/connector/callback", get(held::callback))

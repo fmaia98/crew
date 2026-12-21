@@ -36,12 +36,14 @@ targets:
         NSLocalNetworkUsageDescription: Connect to your Switchyard host on your private network.
         NSPhotoLibraryUsageDescription: Choose photos to attach to a Switchyard message.
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [remote-notification]
         CFBundleURLTypes:
           - CFBundleURLName: sh.giovani.switchyard.mobile
             CFBundleURLSchemes: [switchyard]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: sh.giovani.switchyard.mobile
+        CODE_SIGN_ENTITLEMENTS: Switchyard/Switchyard.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
   SwitchyardTests:

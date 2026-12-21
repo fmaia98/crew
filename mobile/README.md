@@ -152,9 +152,12 @@ CI cannot prove hardware microphone behavior. On a physical iPhone, check:
   announced and answered on screen, a failed turn, a phone call interrupting.
 - Background/foreground with a running turn; switching hosts; airplane mode.
 - Photo and file attachments; approvals; queued messages and Edit.
-- Notifications (Settings) for a session that finishes while another is open.
+- Notifications (Settings): register APNs token, test notification while backgrounded,
+  long-press an approval to Allow/Deny without opening the app, inline Reply on an
+  agent/finished banner, and verify cross-device dismissal after opening on Mac.
 
 Speech recognition runs on the phone when it can; otherwise Apple's servers
-see the audio. Only the text you send reaches yardd. Local notifications come
-from the live socket: **there is no APNs push service**, so a suspended app
-is not told.
+see the audio. Only the text you send reaches yardd. Background push delivery
+uses direct outbound APNs from `yardd` (`apns.p8` + `apns.json` in `~/.yard`
+on the host your iPhone connects to); when APNs is not configured on the host,
+local notifications still arrive while the socket is open.

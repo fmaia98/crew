@@ -1214,8 +1214,11 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                         }
                     });
                 }
-            } else if let Some(sid) = a.chat.filter(|sid| app.meta(sid).is_some_and(|m| m.needs_you.is_some())) {
-                app.update_meta(&sid, |m| m.needs_you = None);
+            } else if let Some(sid) = a.chat.as_deref() {
+                app.notify.dismiss_collapse(&format!("agent:{sid}"));
+                if app.meta(sid).is_some_and(|m| m.needs_you.is_some()) {
+                    app.update_meta(sid, |m| m.needs_you = None);
+                }
             }
         }
         // A hub's mention, another agent's message or a Slack message for one

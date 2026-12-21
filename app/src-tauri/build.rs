@@ -30,5 +30,16 @@ fn main() {
         .unwrap_or_else(|| "dev".to_string());
     println!("cargo:rustc-env=YARD_BUILD_ID={id}");
 
+    #[cfg(target_os = "macos")]
+    {
+        println!("cargo:rerun-if-changed=src/macos_notify.m");
+        cc::Build::new()
+            .file("src/macos_notify.m")
+            .flag("-fobjc-arc")
+            .compile("macos_notify");
+        println!("cargo:rustc-link-lib=framework=UserNotifications");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+    }
+
     tauri_build::build()
 }

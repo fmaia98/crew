@@ -504,9 +504,11 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not sent: you already reached the user {NOTIFY_PER_HOUR} times in the last hour. Try again after {}, or put it in your answer.", at_clock(until));
             }
             let message = clip(&message, 400);
-            let windows = crate::ws::notify(app, &json!({ "title": format!("{} needs you", me.name), "body": message, "sessionId": sid }))?;
-            let text = if windows == 0 {
+            let (windows, mobile) = app.notify.notify_agent_owner(&me.name, sid, &message);
+            let text = if windows == 0 && !mobile {
                 "No Switchyard window is open right now. Your card shows that you need the user until they open this conversation.".into()
+            } else if mobile && windows == 0 {
+                "Sent a push notification to the user's iPhone. Your card shows that you need them until they open this conversation.".into()
             } else {
                 format!("Sent to the user's open Switchyard windows ({windows}). Your card shows that you need them until they open this conversation.")
             };

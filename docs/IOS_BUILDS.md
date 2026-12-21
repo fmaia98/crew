@@ -260,5 +260,20 @@ Tailscale Serve on this server (Traefik already owns port 443).
 
 Before inviting testers, complete the physical-device checks in
 [mobile/README.md](../mobile/README.md), especially voice permissions,
-dictation/readback, attachments and foreground recovery. There is no APNs
-push delivery while the app is suspended.
+dictation/readback, attachments, foreground recovery, and push notifications.
+
+## Enabling APNs push delivery
+
+1. **Apple Developer Portal (one-time):** Enable the **Push Notifications**
+   capability on bundle ID `sh.giovani.switchyard.mobile` (`SGJL9X97W4`),
+   regenerate the **Switchyard TestFlight** App Store provisioning profile so
+   it includes `aps-environment: production`, and update the
+   `IOS_PROVISION_PROFILE` GitHub secret.
+2. **APNs Auth Key (`.p8`, one-time):** Create an APNs key in Apple Developer
+   Portal (Keys → Apple Push Notifications service), note the 10-char Key ID,
+   and place it on the `yardd` host your iPhone connects to (e.g. `~/.yard/`):
+   - `~/.yard/apns.p8` (`chmod 600`)
+   - `~/.yard/apns.json`:
+     `{"keyId":"<KEY_ID>","teamId":"827UMZ89C2","bundleId":"sh.giovani.switchyard.mobile","keyPath":"apns.p8"}`
+   (Or set `YARD_APNS_KEY_ID`, `YARD_APNS_TEAM_ID`, and `YARD_APNS_KEY_PATH` in
+   `yardd`'s environment.) Restart `yardd` and check Settings → Notifications.

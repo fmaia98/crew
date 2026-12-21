@@ -54,7 +54,37 @@ connects to the host it can reach, usually not the desktop.
 The setup card offers the public TestFlight beta; `YARD_TESTFLIGHT_URL` replaces it (`none` removes it).
 The app sends the host's origin as `Origin`, so `YARD_ALLOW_ORIGIN` needs no
 new entry. Backgrounding stops speech; foregrounding reconnects the socket.
-Notifications are local, from the live socket: there is no APNs service.
+
+## Notifications
+
+`crates/yardd/src/notify.rs` owns notification generation, presence-aware
+single-device routing, inline action execution, and cross-device dismissal;
+`crates/yardd/src/apns.rs` delivers direct outbound HTTP/2 APNs pushes signed
+with ES256 JWTs (`ring` + `reqwest`), so yardd never needs public exposure.
+
+- **Single-device routing:** Every client reports `client.presence` (`kind`,
+  `focused`, `sessionId`, `idle`), and a Mac hub relays desktop presence over
+  its remote SSH pipes. Focused sessions suppress notifications everywhere.
+  Sessions interacted with from iPhone keep mobile affinity and route to
+  mobile only. Desktop sessions route to the active desktop client (preferring
+  the native Mac app over browser tabs) and never buzz iPhone while desktop is
+  active; once desktop goes idle (default 5 min, configurable) or disconnects,
+  new alerts and any still-pending blocking approvals hand off to iPhone APNs.
+- **Rich banners & inline actions:** Command/edit approvals carry the exact
+  command or edit with Allow once / Allow for session / Deny; questions,
+  agent `notify_owner`, and finished/failed turns carry inline Reply / Retry;
+  Slack guest approvals carry Approve / Deny; connector requests carry Skip.
+  macOS uses a native `UNUserNotificationCenter` bridge
+  (`app/src-tauri/src/macos_notify.m`), and iOS registers matching
+  `UNNotificationCategory` actions that call `POST /api/notify/action` (origin
+  and opaque per-notification token checked) even when the app is suspended.
+- **Cross-device auto-dismissal:** Resolving an item or focusing the session
+  on any device broadcasts `notify.dismiss` over WebSockets and sends a silent
+  background APNs clear (`content-available: 1`) so stale banners disappear
+  from Notification Center across Mac and iPhone.
+- **Direct APNs config:** Set `YARD_APNS_KEY_ID`, `YARD_APNS_TEAM_ID`, and
+  `YARD_APNS_KEY_PATH` (default `<data_dir>/apns.p8`), or place `apns.json` +
+  `apns.p8` (mode 600) in `<data_dir>`. Settings sync via `notify.json`.
 
 ## Events
 

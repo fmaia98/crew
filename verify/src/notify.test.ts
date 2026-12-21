@@ -33,6 +33,11 @@ describe("notify", () => {
     expect(r.sent).toBe(true);
     expect((open as any).got[0]).toEqual({ op: "notify", title: "T", body: "#7 needs you", url: "https://github.com/o/r/pull/7" });
   });
+  test("succeeds when routed to iPhone push (APNs) with no desktop window open", async () => {
+    open = fakeYardd(() => ({ op: "notify.sent", windows: 0, mobile: true }));
+    const r = await notify("Needs approval");
+    expect(r.sent).toBe(true);
+  });
   test("says so when no window is open", async () => {
     open = fakeYardd(() => ({ op: "notify.sent", windows: 1 }));
     const r = await notify("x");

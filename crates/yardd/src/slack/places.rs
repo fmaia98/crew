@@ -384,9 +384,13 @@ pub(super) async fn notify_owner(app: &Arc<App>, owed: &Owed, name: &str, origin
                 },
             );
         });
-        let _ = crate::ws::notify(
-            app,
-            &json!({ "title": format!("{name} needs Slack approval"), "body": format!("Request from {}", person.name), "sessionId": owed.sid }),
+        app.notify.notify_slack_access(
+            name,
+            &owed.sid,
+            id,
+            &person.name,
+            origin["channelName"].as_str().unwrap_or("Slack"),
+            origin["requestText"].as_str().unwrap_or(""),
         );
         let channel = origin["channel"].as_str().unwrap_or("");
         let thread = origin["threadTs"].as_str().unwrap_or("");
@@ -489,11 +493,13 @@ pub(super) async fn decide(
     let _one = slack.deciding.lock().await;
     let pending = slack.cfg.lock().unwrap().approvals.get(id).cloned();
     let Some(pending) = pending.filter(|a| a.resolved_at.is_none()) else {
+        app.notify.dismiss_collapse(&format!("slack:{id}"));
         if click.is_some() {
             return Ok(());
         }
         bail!("This Slack request has already been answered or is no longer available.");
     };
+    app.notify.dismiss_collapse(&format!("slack:{id}"));
     if session.is_some_and(|sid| sid != pending.session) {
         bail!("This approval belongs to another Slack place.");
     }

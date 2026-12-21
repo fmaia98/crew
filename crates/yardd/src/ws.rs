@@ -40,7 +40,7 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, State(app): State
 /// the Tauri window and the origins listed in YARD_ALLOW_ORIGIN. Non-browser
 /// local clients send none. Matching Origin against the Host header is
 /// deliberately not done: a rebound DNS name would pass it.
-fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
+pub(crate) fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
     let Some(origin) = headers.get("origin").and_then(|v| v.to_str().ok()) else {
         return true;
     };
@@ -73,10 +73,12 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
     let mut rx = app.tx.subscribe();
     // Replies meant for this client only.
     let (direct, mut direct_rx) = mpsc::unbounded_channel::<String>();
+    let conn_id = app.notify.register_conn(direct.clone());
     // The snapshot goes out before the loop: queued, `select!` could send a
     // broadcast first, and the UI replaces its state with a snapshot, so a
     // change that overtook it was lost.
     if sink.send(Message::Text(app.snapshot().to_string())).await.is_err() {
+        app.notify.unregister_conn(conn_id);
         return;
     }
     // This client's own connection to each remote host.
@@ -92,7 +94,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
         let direct = direct.clone();
         tokio::spawn(async move {
             while let Some(msg) = keys_rx.recv().await {
-                if let Err(e) = handle(&app, &direct, &msg).await {
+                if let Err(e) = handle(&app, &direct, &msg, conn_id).await {
                     let _ = direct.send(error_reply(&msg, &e));
                 }
             }
@@ -120,6 +122,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
     // Set once this client says it is a phone's app: it shows as connected
     // until the socket closes.
     let mut phone: Option<String> = None;
+    let mut last_presence: Option<Value> = None;
 
     loop {
         tokio::select! {
@@ -139,6 +142,11 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
             Ok(()) = host_ids.changed() => {
                 let ids = host_ids.borrow_and_update().clone();
                 remote::sync_pipes(&app, &mut pipes, &ids, &direct);
+                if let Some(ref p) = last_presence {
+                    for (host_id, pipe) in &pipes {
+                        let _ = pipe.send(crate::notify::relay_presence_for_host(host_id, p));
+                    }
+                }
             }
             incoming = stream.next() => match incoming {
                 Some(Ok(Message::Text(text))) => {
@@ -149,6 +157,14 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                     // the op can send one on to a host either.
                     if browser && !msg["op"].as_str().is_none_or(crate::agents::window_may_send) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Switchyard may ask for that")));
+                        continue;
+                    }
+                    if msg["op"] == "client.presence" {
+                        app.notify.update_presence(conn_id, &msg);
+                        last_presence = Some(msg.clone());
+                        for (host_id, pipe) in &pipes {
+                            let _ = pipe.send(crate::notify::relay_presence_for_host(host_id, &msg));
+                        }
                         continue;
                     }
                     // An op for a session on another host goes to that host, as
@@ -173,6 +189,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         continue;
                     }
                     if msg["op"] == "mobile.connected" {
+                        app.notify.mark_mobile_conn(conn_id, msg["deviceId"].as_str().map(str::to_string));
                         // A phone resyncing on the same socket is still the one phone.
                         if phone.is_none() {
                             match app.mobile.connected(msg["device"].as_str()) {
@@ -182,6 +199,14 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                             app.broadcast(json!({ "op": "mobile.status", "mobile": app.mobile.status() }));
                         }
                         continue;
+                    }
+                    // Track which surface (desktop vs mobile) the user is working on a session from.
+                    if let Some(sid) = msg["sessionId"].as_str().filter(|s| !s.is_empty()) {
+                        match msg["op"].as_str() {
+                            Some("session.send" | "session.approve") => app.notify.touch_session(conn_id, sid, false),
+                            Some("session.open") => app.notify.touch_session(conn_id, sid, true),
+                            _ => {}
+                        }
                     }
                     if matches!(msg["op"].as_str(), Some("term.input" | "term.resize")) {
                         let _ = keys.send(msg);
@@ -194,7 +219,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                     let app = app.clone();
                     let direct = direct.clone();
                     tokio::spawn(async move {
-                        if let Err(e) = handle(&app, &direct, &msg).await {
+                        if let Err(e) = handle(&app, &direct, &msg, conn_id).await {
                             let _ = direct.send(error_reply(&msg, &e));
                         }
                     });
@@ -204,6 +229,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
             }
         }
     }
+    app.notify.unregister_conn(conn_id);
     // A hub's connection: calls passed to it will not be answered.
     app.tools.conn_closed(&direct);
     if let Some(name) = phone {
@@ -288,15 +314,6 @@ fn check_service_tier(app: &App, engine: &str, model: &str, tier: &str) -> Resul
         bail!("This model does not offer that speed.");
     }
     Ok(())
-}
-
-/// A notification is a line or two of text: cut what an agent sends too long.
-fn clip(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.to_string();
-    }
-    let cut: String = text.chars().take(max - 1).collect();
-    format!("{cut}…")
 }
 
 /// The account a login op is for; Default when it names none.
@@ -463,7 +480,7 @@ pub async fn create_session(
     Ok(sid)
 }
 
-async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
+async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value, conn_id: u64) -> Result<()> {
     not_private(msg)?;
     if crate::slack::is_access_approval(msg) {
         return crate::slack::approve_access(app, msg).await;
@@ -472,6 +489,13 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         return crate::slack::handle(app, direct, msg).await;
     }
     if msg["op"].as_str().is_some_and(|op| op.starts_with("agent.")) {
+        if msg["op"] == "agent.ask" {
+            if let Some(aid) = msg["agentId"].as_str() {
+                if let Some(chat) = app.agents.get(aid).and_then(|a| a.chat) {
+                    app.notify.touch_session(conn_id, &chat, false);
+                }
+            }
+        }
         return crate::agents::handle(app, direct, msg).await;
     }
     if msg["op"].as_str().is_some_and(|op| op.starts_with("pr.")) {
@@ -491,7 +515,8 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     }
     match msg["op"].as_str().unwrap_or("") {
         "session.create" => {
-            create_session(app, Some(direct), msg, None, None, None, None).await?;
+            let sid = create_session(app, Some(direct), msg, None, None, None, None).await?;
+            app.notify.touch_session(conn_id, &sid, false);
         }
         "git.branches" => {
             let cwd = str_field(msg, "cwd")?;
@@ -797,8 +822,61 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "host.remove" => remote::remove(app, str_field(msg, "hostId")?)?,
         "host.install" => remote::install(app, str_field(msg, "hostId")?)?,
         "notify" => {
-            let windows = notify(app, msg)?;
-            let _ = direct.send(json!({ "op": "notify.sent", "windows": windows }).to_string());
+            let (windows, mobile) = app.notify.notify_manual(msg)?;
+            let _ = direct.send(json!({ "op": "notify.sent", "windows": windows, "mobile": mobile }).to_string());
+        }
+        "notify.settings.set" => {
+            app.notify.update_settings(&msg["settings"])?;
+            let status = app.notify.status();
+            app.broadcast(json!({ "op": "notify.status", "notify": status }));
+            if !msg["ref"].is_null() {
+                let _ = direct.send(json!({ "op": "notify.status", "notify": app.notify.status(), "ref": msg["ref"] }).to_string());
+            }
+        }
+        "notify.test" => {
+            let (windows, mobile) = app.notify.notify_manual(&json!({
+                "title": "Switchyard test notification",
+                "subtitle": crate::hosts::local_name(),
+                "body": "Notifications are working on this host.",
+                "test": true,
+            }))?;
+            let mut reply = json!({ "op": "notify.sent", "windows": windows, "mobile": mobile });
+            if !msg["ref"].is_null() {
+                reply["ref"] = msg["ref"].clone();
+            }
+            let _ = direct.send(reply.to_string());
+        }
+        "notify.action" => {
+            let token = str_field(msg, "token")?;
+            let action = str_field(msg, "action")?;
+            let text = msg["text"].as_str();
+            let mut res = crate::notify::execute_action(app, token, action, text).await?;
+            res["op"] = json!("notify.actionDone");
+            if !msg["ref"].is_null() {
+                res["ref"] = msg["ref"].clone();
+            }
+            let _ = direct.send(res.to_string());
+        }
+        "mobile.push.register" => {
+            let device = crate::apns::PushDevice {
+                device_id: str_field(msg, "deviceId")?.to_string(),
+                device_name: msg["deviceName"].as_str().unwrap_or("iPhone").to_string(),
+                token: str_field(msg, "token")?.to_string(),
+                env: msg["env"].as_str().unwrap_or("production").to_string(),
+                bundle_id: msg["bundleId"].as_str().map(str::to_string),
+                updated_at: crate::state::now_ms(),
+            };
+            app.notify.apns.register(device)?;
+            let status = app.notify.status();
+            app.broadcast(json!({ "op": "notify.status", "notify": status }));
+            if !msg["ref"].is_null() {
+                let _ = direct.send(json!({ "op": "mobile.push.registered", "ref": msg["ref"] }).to_string());
+            }
+        }
+        "mobile.push.unregister" => {
+            let device_id = str_field(msg, "deviceId")?;
+            app.notify.apns.unregister(device_id)?;
+            app.broadcast(json!({ "op": "notify.status", "notify": app.notify.status() }));
         }
         other => bail!("unknown op `{other}`"),
     }
@@ -948,28 +1026,10 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
     Ok(())
 }
 
-/// Show `{ title, body?, sessionId?, url? }` as an OS notification in every
-/// open window. Answers how many windows were connected (counting a caller
-/// on the socket), so a caller can tell nobody was there.
+/// Show `{ title, body?, sessionId?, url? }` through the notification engine.
+#[allow(dead_code)]
 pub fn notify(app: &App, msg: &Value) -> Result<usize> {
-    let title = msg["title"].as_str().map(str::trim).filter(|t| !t.is_empty()).context("missing `title`")?;
-    let mut note = json!({ "op": "notify", "title": clip(title, 120) });
-    if let Some(body) = msg["body"].as_str().map(str::trim).filter(|b| !b.is_empty()) {
-        note["body"] = json!(clip(body, 400));
-    }
-    if let Some(sid) = msg["sessionId"].as_str().filter(|s| !s.is_empty()) {
-        note["sessionId"] = json!(sid);
-    }
-    // The window opens this on a click, so only web pages are allowed.
-    if let Some(url) = msg["url"].as_str().filter(|u| !u.is_empty()) {
-        if !(url.starts_with("https://") || url.starts_with("http://")) {
-            bail!("`url` must be an http(s) link");
-        }
-        note["url"] = json!(url);
-    }
-    let windows = app.tx.receiver_count();
-    app.broadcast(note);
-    Ok(windows)
+    app.notify.notify_manual(msg).map(|(windows, _)| windows)
 }
 
 /// Stop the session's engine and terminal and forget it.

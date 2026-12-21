@@ -9,6 +9,68 @@ export type Permission = "ask" | "acceptEdits" | "plan" | "full";
 
 export const SESSION_TITLE_LIMIT = 60;
 
+export interface NotifySettings {
+  desktopIdleSecs: number;
+  minTurnSecs: number;
+  approvals: boolean;
+  questions: boolean;
+  agentNeedsYou: boolean;
+  finished: boolean;
+  failed: boolean;
+  slackAccess: boolean;
+  connectors: boolean;
+  overload: boolean;
+}
+
+export interface NotifyApnsDevice {
+  deviceId: string;
+  deviceName: string;
+  env: "production" | "sandbox" | string;
+  updatedAt: number;
+}
+
+export interface NotifyStatus {
+  version?: number;
+  settings: NotifySettings;
+  apns: {
+    configured: boolean;
+    bundleId: string;
+    deviceCount: number;
+    devices: NotifyApnsDevice[];
+    lastError?: string | null;
+  };
+  presence?: {
+    desktopConnected: boolean;
+    desktopActive: boolean;
+    mobileConnected: boolean;
+  };
+}
+
+export interface NotifyAction {
+  id: string;
+  label: string;
+  destructive?: boolean;
+  input?: boolean;
+  placeholder?: string;
+}
+
+export interface NotifyMessage {
+  id?: string;
+  collapseId?: string;
+  kind?: string;
+  title: string;
+  subtitle?: string;
+  body?: string;
+  sessionId?: string;
+  hostId?: string;
+  requestId?: string;
+  category?: string;
+  actions?: NotifyAction[];
+  actionToken?: string;
+  url?: string;
+  at?: number;
+}
+
 export interface SessionMeta {
   id: string;
   title: string;

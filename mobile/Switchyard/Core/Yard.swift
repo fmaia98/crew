@@ -34,6 +34,8 @@ final class Yard {
     var slack = SlackState()
     /// Changes, pull requests, processes and terminals (Workspace.swift).
     let work = WorkspaceStore()
+    /// Daemon notification engine status (settings + APNs readiness).
+    private(set) var notify: NotifyStatus?
     /// Text Stop or Edit took back from the queue, for that session's reply box.
     var returned: [String: String] = [:]
     /// The last refusal or failure from yardd, shown as a banner.
@@ -42,6 +44,8 @@ final class Yard {
     var drafts: [String: String] = [:]
     /// How the host's setup card names this phone.
     @ObservationIgnored var deviceName = "iPhone"
+    /// Stable per-install device id for APNs token registration.
+    @ObservationIgnored var deviceId = DeviceIdentity.id
 
     @ObservationIgnored private let transport: YardTransport
     @ObservationIgnored private var opened = Set<String>()
@@ -51,11 +55,11 @@ final class Yard {
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var started = false
-    /// Sessions' last status, to notice a turn ending in another session.
-    @ObservationIgnored private var lastStatus: [String: SessionStatus] = [:]
     @ObservationIgnored var onConnected: (() -> Void)?
-    /// A session finished or needs approval while the user looked elsewhere.
-    @ObservationIgnored var onAttention: ((SessionMeta) -> Void)?
+    /// Rich notification routed to this phone by yardd's notification engine.
+    @ObservationIgnored var onNotify: ((YardNotification) -> Void)?
+    /// Cross-device dismissal: clear these identifiers from Notification Center.
+    @ObservationIgnored var onDismissNotify: (([String]) -> Void)?
 
     init(host: URL, transport: YardTransport, demo: Bool = false) {
         self.host = host
@@ -161,14 +165,16 @@ final class Yard {
             stats = HostStats(msg["host"]) ?? stats
             home["local"] = msg["home"].text
             workspace["local"] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
-            lastStatus = sessions.mapValues(\.status)
+            notify = NotifyStatus(msg["notify"]) ?? notify
             slack.snapshot(msg, hosts: hosts.map(\.id))
             // Events may have been missed while away: reload what is on screen.
             for id in threads.keys { threads[id]?.next = nil }
             opened.removeAll()
             for id in viewing.keys { open(id) }
             // The hub shows which phone is connected now; an older host has no phone state.
-            if msg["mobile"].object != nil { send(["op": "mobile.connected", "device": .string(deviceName)]) }
+            if msg["mobile"].object != nil {
+                send(["op": "mobile.connected", "device": .string(deviceName), "deviceId": .string(deviceId)])
+            }
             onConnected?()
         case "host.snapshot":
             guard let hostId = msg["hostId"].string else { return }
@@ -200,13 +206,14 @@ final class Yard {
         case "session":
             guard var s = SessionMeta(msg["session"]) else { return }
             if let h = msg["hostId"].string, s.host == "local" { s.host = h }
-            let before = lastStatus[s.id]
             sessions[s.id] = s
-            lastStatus[s.id] = s.status
-            if let before, before != s.status, before == .running || before == .queued,
-               s.status == .idle || s.status == .needsApproval || s.status == .error {
-                onAttention?(s)
-            }
+        case "notify":
+            if let note = YardNotification(msg) { onNotify?(note) }
+        case "notify.dismiss":
+            let ids = msg["ids"].list.compactMap(\.string) + msg["collapseIds"].list.compactMap(\.string)
+            if !ids.isEmpty { onDismissNotify?(ids) }
+        case "notify.status":
+            if msg["hostId"].isNull { notify = NotifyStatus(msg["notify"]) ?? notify }
         case "session.deleted":
             guard let id = msg["sessionId"].string else { return }
             sessions.removeValue(forKey: id)
@@ -237,7 +244,9 @@ final class Yard {
                 for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
             }
             // Status queries an older host does not know are not worth a banner.
-            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read"].contains(what) { return }
+            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read",
+                "client.presence", "mobile.push.register", "mobile.push.unregister",
+                "notify.settings.set", "notify.test"].contains(what) { return }
             problem = msg["message"].string ?? "The host refused that."
         case let op where op.hasPrefix("slack"):
             slack.receive(msg, hosts: hosts.map(\.id))
@@ -344,6 +353,53 @@ final class Yard {
         var msg: [String: JSON] = ["op": "fs.dirs", "path": .string(path)]
         if host != "local" { msg["host"] = .string(host) }
         send(.object(msg))
+    }
+
+    // MARK: Notifications & Presence
+
+    func sendPresence(focused: Bool, sessionId: String?) {
+        guard case .online = link else { return }
+        var msg: [String: JSON] = [
+            "op": "client.presence",
+            "kind": "mobile",
+            "focused": .bool(focused),
+            "idle": .bool(!focused),
+            "deviceId": .string(deviceId),
+        ]
+        msg["sessionId"] = sessionId.map(JSON.string) ?? .null
+        send(.object(msg))
+    }
+
+    func registerPushToken(_ token: String, env: String) {
+        guard case .online = link, !demo else { return }
+        send([
+            "op": "mobile.push.register",
+            "deviceId": .string(deviceId),
+            "deviceName": .string(deviceName),
+            "token": .string(token),
+            "env": .string(env),
+        ])
+    }
+
+    func unregisterPush() {
+        guard case .online = link, !demo else { return }
+        send(["op": "mobile.push.unregister", "deviceId": .string(deviceId)])
+    }
+
+    func setNotifySettings(_ patch: [String: JSON]) {
+        guard !demo else { return }
+        send(["op": "notify.settings.set", "settings": .object(patch)])
+    }
+
+    func testNotify() async -> String {
+        let reply = await ask(["op": "notify.test"], timeout: 15)
+        if let err = reply["error"].string ?? reply["message"].string { return err }
+        let mobile = reply["mobile"].bool ?? false
+        let windows = reply["windows"].int ?? 0
+        if mobile && windows > 0 { return "Sent to iPhone and desktop." }
+        if mobile { return "Sent to this iPhone." }
+        if windows > 0 { return "Sent to open windows." }
+        return "Sent."
     }
 
     // MARK: Reading

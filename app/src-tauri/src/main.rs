@@ -10,6 +10,8 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod macos_notify;
+
 use std::{
     collections::HashMap,
     fs::{self, OpenOptions},
@@ -595,6 +597,13 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            macos_notify::notify_available,
+            macos_notify::notify_permission,
+            macos_notify::notify_request_permission,
+            macos_notify::notify_show,
+            macos_notify::notify_dismiss,
+        ])
         .menu(app_menu)
         .on_menu_event(|app, event| {
             let destination = match event.id().0.as_str() {
@@ -629,6 +638,7 @@ fn main() {
             tauri::async_runtime::spawn(async move { check_when_asked(&handle, port()).await });
         })
         .setup(|app| {
+            macos_notify::init(app.handle());
             let port = port();
             let resources = app.path().resource_dir().ok();
             let packaged = resources.as_deref().and_then(bundled).is_some();

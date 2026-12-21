@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HINT, MIN_TURN_MS, StatusWatcher, plainLine, shouldNotify, statusNotice, noticeText, switchState } from "./notify";
+import { HINT, MIN_TURN_MS, StatusWatcher, formatBannerBody, plainLine, shouldNotify, statusNotice, noticeText, switchState } from "./notify";
 import type { SessionMeta } from "./protocol";
 
 const on = { enabled: true, focused: false, openSessionId: null as string | null };
@@ -194,5 +194,14 @@ describe("switchState", () => {
   });
   test("a browser without notifications cannot be on", () => {
     expect(switchState(true, "unsupported")).toEqual({ on: false, hint: HINT.unsupported });
+  });
+});
+
+describe("formatBannerBody", () => {
+  test("joins subtitle and body cleanly for browser banners", () => {
+    expect(formatBannerBody({ subtitle: "Needs approval · repo", body: "git push" })).toBe("Needs approval · repo · git push");
+    expect(formatBannerBody({ subtitle: "Done in 2m" })).toBe("Done in 2m");
+    expect(formatBannerBody({ body: "All tests pass." })).toBe("All tests pass.");
+    expect(formatBannerBody({})).toBeUndefined();
   });
 });

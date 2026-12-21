@@ -1,10 +1,9 @@
-// OS notifications: when a session needs the user, and how one is shown.
-// The rule and the status watcher are pure so they can be tested; showing
-// is the Web Notifications API in a browser and the Tauri notification
-// plugin in the desktop app (WKWebView has no `Notification`).
+// OS notifications: daemon-driven rich banners, native macOS actions and inline
+// reply (via UNUserNotificationCenter in the Tauri shell), browser Notification
+// fallback, cross-device auto-dismissal, and desktop idle/presence reporting.
 
-import { useState } from "react";
-import type { AgentEvent, SessionMeta, Status } from "./protocol";
+import { useEffect, useState } from "react";
+import type { AgentEvent, NotifyAction, NotifyMessage, SessionMeta, Status } from "./protocol";
 import { duration } from "./thread";
 import { inMobileApp } from "./mobile";
 
@@ -40,11 +39,8 @@ export function shouldNotify(where: Where, sessionId: string | null): boolean {
 
 /** What the current turn did, from its events, so a banner can say it. */
 export interface TurnInfo {
-  /** Local time the turn started; unknown for one already running at load. */
   startedAt?: number;
-  /** How long it took, set when it ends. */
   ms?: number;
-  /** The turn's latest answer. */
   answer?: string;
   approval?: { title: string; detail: string; question?: boolean };
   error?: string;
@@ -80,16 +76,23 @@ export function noticeText(kind: Notice, title: string, info: TurnInfo = {}): { 
   return { title: title.trim() || "Switchyard", body };
 }
 
-/** Last known status of every session, to tell a change from a snapshot. */
+/** Combine daemon `subtitle` and `body` cleanly for platforms without a native subtitle line (browsers). */
+export function formatBannerBody(note: { subtitle?: string; body?: string }): string | undefined {
+  const sub = note.subtitle?.trim();
+  const body = note.body?.trim();
+  if (sub && body) return `${sub} · ${body}`;
+  return body || sub || undefined;
+}
+
+/** Fallback status watcher used only when connected to an older yardd that does
+ *  not ship the daemon-side notification engine (`snapshot.notify.version >= 2`). */
 export class StatusWatcher {
   private seen = new Map<string, { status: Status; host: string }>();
   private ends = new Map<string, string>();
   private turns = new Map<string, TurnInfo>();
 
-  /** `now` is the page's clock: yardd's `at` would mix in a remote host's. */
   constructor(private now: () => number = () => Date.now()) {}
 
-  /** What a session's events say about its current turn. */
   event(id: string, ev: AgentEvent) {
     const turn = this.turns.get(id) ?? {};
     switch (ev.type) {
@@ -119,14 +122,11 @@ export class StatusWatcher {
     return this.turns.get(id) ?? {};
   }
 
-  /** A snapshot of one host's sessions: the new baseline, nothing to report. */
   seed(sessions: SessionMeta[], host = "local") {
     for (const [id, s] of this.seen) if (s.host === host) this.seen.delete(id);
     for (const s of sessions) this.seen.set(s.id, { status: s.status, host: s.host || "local" });
   }
 
-  /** How a turn ended (`turn_completed`'s status). yardd sends it just before
-   *  the session goes idle, and a failed turn ends idle too: this tells them apart. */
   turnEnded(id: string, status: string) {
     this.ends.set(id, status);
   }
@@ -138,11 +138,8 @@ export class StatusWatcher {
     const end = this.ends.get(session.id);
     this.ends.delete(session.id);
     if (kind !== "finished") return kind;
-    // A turn the user stopped needs no banner.
     if (end === "failed") return "failed";
     if (end === "interrupted") return null;
-    // Only what is worth leaving another app for: an automation's run reports
-    // on its own page, and a quick turn ends before the user is really away.
     if (session.automation) return null;
     const ms = this.turns.get(session.id)?.ms;
     return ms !== undefined && ms < MIN_TURN_MS ? null : kind;
@@ -155,19 +152,47 @@ export class StatusWatcher {
   }
 }
 
-export interface Note {
+export interface Note extends NotifyMessage {
   title: string;
+  subtitle?: string;
   body?: string;
   sessionId?: string;
+  hostId?: string;
   url?: string;
+  actions?: NotifyAction[];
+  actionToken?: string;
+}
+
+export interface NotifyActionEvent {
+  action: string;
+  id?: string;
+  collapseId?: string;
+  sessionId?: string;
+  hostId?: string;
+  url?: string;
+  actionToken?: string;
+  text?: string;
 }
 
 const KEY = "yard.notifications";
 export const isEnabled = () => localStorage.getItem(KEY) === "on";
 
 /** The desktop app's window exposes Tauri's IPC; a plain browser does not. */
-const tauriInvoke = (): ((cmd: string, args?: object) => Promise<unknown>) | undefined =>
+export const tauriInvoke = (): ((cmd: string, args?: object) => Promise<unknown>) | undefined =>
   (window as any).__TAURI__?.core?.invoke;
+
+export const clientKind = (): "desktop" | "mobile" | "web" =>
+  inMobileApp() ? "mobile" : tauriInvoke() ? "desktop" : "web";
+
+let nativeMacCache: Promise<boolean> | null = null;
+async function hasNativeMacNotify(): Promise<boolean> {
+  const invoke = tauriInvoke();
+  if (!invoke) return false;
+  nativeMacCache ??= invoke("notify_available")
+    .then((v) => v === true)
+    .catch(() => false);
+  return nativeMacCache;
+}
 
 /** Turning them on asks for permission the first time. */
 export async function enable(): Promise<"on" | "blocked" | "unsupported"> {
@@ -180,8 +205,13 @@ export async function enable(): Promise<"on" | "blocked" | "unsupported"> {
   let granted: boolean;
   if (invoke) {
     try {
-      granted = (await invoke("plugin:notification|is_permission_granted")) === true;
-      if (!granted) granted = (await invoke("plugin:notification|request_permission")) === "granted";
+      if (await hasNativeMacNotify()) {
+        const current = await invoke("notify_permission");
+        granted = current === "granted" || (await invoke("notify_request_permission")) === "granted";
+      } else {
+        granted = (await invoke("plugin:notification|is_permission_granted")) === true;
+        if (!granted) granted = (await invoke("plugin:notification|request_permission")) === "granted";
+      }
     } catch (err) {
       console.error("notification permission failed", err);
       return "unsupported";
@@ -196,13 +226,12 @@ export async function enable(): Promise<"on" | "blocked" | "unsupported"> {
 
 export const HINT = {
   blocked: "Notifications are blocked. Allow them for this site in the browser's settings.",
+  blockedMac: "Notifications are blocked. Allow Switchyard in System Settings → Notifications.",
   unsupported: "This browser cannot show notifications.",
 };
 
 /** What the switch shows for the stored choice and the browser's permission
- *  (`null`: the desktop app, which can only answer asynchronously). A
- *  permission revoked in the site's settings after the user turned them on
- *  would otherwise leave the switch saying On while nothing can show. */
+ *  (`null`: the desktop app, which checks asynchronously). */
 export function switchState(stored: boolean, permission: NotificationPermission | "unsupported" | null): { on: boolean; hint: string | null } {
   if (!stored || permission === null || permission === "granted") return { on: stored, hint: null };
   if (permission === "denied") return { on: false, hint: HINT.blocked };
@@ -213,11 +242,30 @@ export function switchState(stored: boolean, permission: NotificationPermission 
 const permissionNow = (): NotificationPermission | "unsupported" | null =>
   tauriInvoke() || inMobileApp() ? null : typeof Notification === "undefined" ? "unsupported" : Notification.permission;
 
-/** The sidebar switch: on or off, kept per browser. */
+/** Device-level OS notification switch, kept per browser/app. */
 export function useNotifySetting() {
   const [initial] = useState(() => switchState(isEnabled(), permissionNow()));
   const [on, setOn] = useState(initial.on);
   const [hint, setHint] = useState<string | null>(initial.hint);
+
+  useEffect(() => {
+    const invoke = tauriInvoke();
+    if (!invoke || !isEnabled()) return;
+    let alive = true;
+    (async () => {
+      if (await hasNativeMacNotify()) {
+        const perm = await invoke("notify_permission").catch(() => null);
+        if (alive && perm === "denied") {
+          setOn(false);
+          setHint(HINT.blockedMac);
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const toggle = async () => {
     setHint(null);
     if (on) {
@@ -227,34 +275,37 @@ export function useNotifySetting() {
     }
     const result = await enable();
     if (result === "on") setOn(true);
-    else setHint(HINT[result]);
+    else setHint(result === "blocked" && tauriInvoke() ? HINT.blockedMac : HINT[result]);
   };
   return { on, hint, toggle };
 }
 
-/** How long after a desktop banner the window's next focus counts as a click on it. */
 const CLICK_WINDOW_MS = 20_000;
 
-/** Shows notes for the messages yardd sends. `open` takes the user to a session. */
-export function createNotifier(opts: { openSessionId(): string | null; open(sessionId: string): void }) {
+/** Shows notes for the messages yardd sends, handles cross-device dismissals,
+ *  and dispatches inline actions back to yardd. */
+export function createNotifier(opts: {
+  openSessionId(): string | null;
+  open(sessionId: string): void;
+  onAction?(ev: NotifyActionEvent): void;
+}) {
   const watcher = new StatusWatcher();
+  const managedHosts = new Set<string>();
+  const webOpen = new Map<string, Notification>();
+
   const where = (): Where => ({
     enabled: isEnabled(),
     focused: document.hasFocus() && document.visibilityState === "visible",
     openSessionId: opts.openSessionId(),
   });
-  const activate = (note: Note) => {
+  const activate = (note: { sessionId?: string; url?: string }) => {
     window.focus();
     if (note.sessionId) opts.open(note.sessionId);
     else if (note.url) window.open(note.url, "_blank", "noopener,noreferrer");
   };
 
-  // The desktop app reports a click on a banner through the plugin's
-  // `actionPerformed` listener, with the `extra` we attached. Should the
-  // listener not register, macOS still brings the window forward on a click,
-  // so a focus just after a banner is taken for one.
   let listening: Promise<boolean> | null = null;
-  const listen = () =>
+  const listenLegacyTauri = () =>
     (listening ??= (async () => {
       const add = (window as any).__TAURI__?.core?.addPluginListener;
       if (!add) return false;
@@ -262,7 +313,7 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
         await add("notification", "actionPerformed", (p: any) => {
           lastDesktop = null;
           const sessionId = p?.notification?.extra?.sessionId;
-          if (typeof sessionId === "string") activate({ title: "", sessionId });
+          if (typeof sessionId === "string") activate({ sessionId });
         });
         return true;
       } catch (err) {
@@ -270,12 +321,42 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
         return false;
       }
     })());
+
   let lastDesktop: { sessionId: string; at: number } | null = null;
   window.addEventListener("focus", () => {
     const last = lastDesktop;
     lastDesktop = null;
     if (last && Date.now() - last.at < CLICK_WINDOW_MS) opts.open(last.sessionId);
   });
+
+  // Native macOS UNUserNotificationCenter actions (Allow / Deny / Reply / Open).
+  window.addEventListener("switchyard:notify-action", ((event: CustomEvent<NotifyActionEvent>) => {
+    const detail = event.detail;
+    if (!detail) return;
+    if (!detail.action || detail.action === "open") {
+      activate(detail);
+      return;
+    }
+    opts.onAction?.(detail);
+  }) as EventListener);
+
+  const dismiss = async (ids: string[]) => {
+    const unique = [...new Set(ids.filter(Boolean))];
+    if (!unique.length) return;
+    for (const k of unique) {
+      const n = webOpen.get(k);
+      if (n) {
+        try {
+          n.close();
+        } catch {}
+        webOpen.delete(k);
+      }
+    }
+    const invoke = tauriInvoke();
+    if (invoke && (await hasNativeMacNotify())) {
+      await invoke("notify_dismiss", { ids: unique }).catch(() => {});
+    }
+  };
 
   const show = async (note: Note) => {
     if (inMobileApp()) {
@@ -285,8 +366,18 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
     const invoke = tauriInvoke();
     if (invoke) {
       try {
-        const clicks = await listen();
-        await invoke("plugin:notification|notify", { options: { title: note.title, body: note.body, extra: note.sessionId ? { sessionId: note.sessionId } : {} } });
+        if (await hasNativeMacNotify()) {
+          await invoke("notify_show", { payload: note });
+          return;
+        }
+        const clicks = await listenLegacyTauri();
+        await invoke("plugin:notification|notify", {
+          options: {
+            title: note.title,
+            body: formatBannerBody(note),
+            extra: note.sessionId ? { sessionId: note.sessionId } : {},
+          },
+        });
         lastDesktop = !clicks && note.sessionId ? { sessionId: note.sessionId, at: Date.now() } : null;
       } catch (err) {
         console.error("notification failed", err);
@@ -294,8 +385,15 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    // One banner per session: a newer one replaces the older.
-    const n = new Notification(note.title, { body: note.body, tag: note.sessionId ? `yard:${note.sessionId}` : undefined });
+    const tag = note.collapseId || (note.sessionId ? `yard:${note.sessionId}` : undefined);
+    const body = formatBannerBody(note);
+    const n = new Notification(note.title, { body, tag });
+    if (note.id) webOpen.set(note.id, n);
+    if (note.collapseId) webOpen.set(note.collapseId, n);
+    n.onclose = () => {
+      if (note.id && webOpen.get(note.id) === n) webOpen.delete(note.id);
+      if (note.collapseId && webOpen.get(note.collapseId) === n) webOpen.delete(note.collapseId);
+    };
     n.onclick = () => {
       n.close();
       activate(note);
@@ -303,12 +401,17 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
   };
 
   window.addEventListener("yard:notification", ((event: CustomEvent<Note>) => activate(event.detail)) as EventListener);
+
   return (msg: any) => {
     switch (msg.op) {
       case "snapshot":
+        if (msg.notify?.version >= 2) managedHosts.add("local");
+        else managedHosts.delete("local");
         watcher.seed(msg.sessions ?? [], "local");
         break;
       case "host.snapshot":
+        if (msg.notify?.version >= 2) managedHosts.add(msg.hostId);
+        else managedHosts.delete(msg.hostId);
         watcher.seed(msg.sessions ?? [], msg.hostId);
         break;
       case "event":
@@ -316,16 +419,46 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
         break;
       case "session.deleted":
         watcher.forget(msg.sessionId);
+        void dismiss([`session:${msg.sessionId}`, `agent:${msg.sessionId}`]);
         break;
       case "session": {
         const session = msg.session as SessionMeta;
+        const host = session.host || "local";
         const kind = watcher.change(session);
-        if (kind && shouldNotify(where(), session.id)) void show({ ...noticeText(kind, session.title, watcher.info(session.id)), sessionId: session.id });
+        // v2 yardd sends rich, presence-routed `notify` frames directly.
+        if (managedHosts.has(host)) break;
+        if (kind && shouldNotify(where(), session.id)) {
+          void show({ ...noticeText(kind, session.title, watcher.info(session.id)), sessionId: session.id });
+        }
         break;
       }
       case "notify": {
         const sessionId = typeof msg.sessionId === "string" ? msg.sessionId : null;
-        if (shouldNotify(where(), sessionId)) void show({ title: msg.title, body: msg.body, sessionId: sessionId ?? undefined, url: msg.url });
+        if (shouldNotify(where(), sessionId)) {
+          void show({
+            id: msg.id,
+            collapseId: msg.collapseId,
+            kind: msg.kind,
+            title: msg.title,
+            subtitle: msg.subtitle,
+            body: msg.body,
+            sessionId: sessionId ?? undefined,
+            hostId: msg.hostId,
+            requestId: msg.requestId,
+            category: msg.category,
+            actions: msg.actions,
+            actionToken: msg.actionToken,
+            url: msg.url,
+          });
+        }
+        break;
+      }
+      case "notify.dismiss": {
+        const ids: string[] = [
+          ...(Array.isArray(msg.ids) ? msg.ids : []),
+          ...(Array.isArray(msg.collapseIds) ? msg.collapseIds : []),
+        ];
+        void dismiss(ids);
         break;
       }
     }

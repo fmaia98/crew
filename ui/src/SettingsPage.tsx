@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { NotifySettings } from "./protocol";
 import {
   loadDefaults,
   saveDefaults,
@@ -164,6 +165,24 @@ function DefaultPreferences({
   );
 }
 
+const IDLE_OPTIONS: { label: string; secs: number }[] = [
+  { label: "2 min", secs: 120 },
+  { label: "5 min", secs: 300 },
+  { label: "10 min", secs: 600 },
+  { label: "15 min", secs: 900 },
+];
+
+const CATEGORIES: { key: keyof NotifySettings; label: string; detail: string }[] = [
+  { key: "approvals", label: "Approvals", detail: "Command & edit approvals with Allow / Deny actions" },
+  { key: "questions", label: "Questions", detail: "Agent questions waiting on your answer" },
+  { key: "agentNeedsYou", label: "Agent needs you", detail: "When an agent explicitly calls notify_owner" },
+  { key: "finished", label: "Long turns", detail: "Completed turns of a minute or more (non-automation)" },
+  { key: "failed", label: "Failures", detail: "Session and automation errors with Retry" },
+  { key: "slackAccess", label: "Slack approvals", detail: "Guest requests in Slack with Approve / Deny" },
+  { key: "connectors", label: "Connector requests", detail: "When an agent asks to connect a service" },
+  { key: "overload", label: "Host overload", detail: "CPU or memory pressure episodes" },
+];
+
 export function SettingsPage({
   state,
   actions,
@@ -174,6 +193,52 @@ export function SettingsPage({
   const notify = useNotifySetting();
   const hidden = useHiddenHosts();
   const hosts = ["local", ...state.hosts.map((h) => h.id)];
+  const [testNote, setTestNote] = useState("");
+  const serverNotify =
+    state.notify ?? Object.values(state.hostNotify)[0] ?? null;
+  const settings: NotifySettings = serverNotify?.settings ?? {
+    desktopIdleSecs: 300,
+    minTurnSecs: 60,
+    approvals: true,
+    questions: true,
+    agentNeedsYou: true,
+    finished: true,
+    failed: true,
+    slackAccess: true,
+    connectors: true,
+    overload: true,
+  };
+
+  // Collect APNs push readiness across local and connected remote hosts.
+  const apnsHosts = [
+    ...(state.notify ? [{ id: "local", name: hostName(state, "local"), apns: state.notify.apns }] : []),
+    ...state.hosts
+      .filter((h) => state.hostNotify[h.id])
+      .map((h) => ({ id: h.id, name: h.name, apns: state.hostNotify[h.id].apns })),
+  ];
+  const configuredApns = apnsHosts.filter((h) => h.apns.configured);
+  const pushDevices = configuredApns.flatMap((h) => h.apns.devices.map((d) => ({ ...d, host: h.name })));
+
+  const updateSetting = (patch: Partial<NotifySettings>) => {
+    const targets = ["local", ...state.hosts.filter((h) => h.status === "connected").map((h) => h.id)];
+    for (const h of targets) {
+      void actions.setNotifySettings(h, patch);
+    }
+  };
+
+  const sendTest = async () => {
+    setTestNote("Sending…");
+    // Prefer a host with APNs configured if local doesn't have it, else local.
+    const target = configuredApns[0]?.id ?? "local";
+    const res = await actions.testNotify(target);
+    if (res.error) {
+      setTestNote(res.error);
+      return;
+    }
+    const where = [res.windows ? "desktop" : null, res.mobile ? "iPhone" : null].filter(Boolean);
+    setTestNote(where.length ? `Sent to ${where.join(" and ")}.` : "Sent (enable notifications on a device to see it).");
+  };
+
   return (
     <div className="hosts settings">
       <header className="bar">
@@ -195,9 +260,7 @@ export function SettingsPage({
               <span className="settings-text">
                 <h2 id="settings-notifications">Notifications</h2>
                 <span className="muted small">
-                  A banner when a session waits for an approval, fails, or
-                  finishes a turn of a minute or more, while you are looking
-                  elsewhere.
+                  Actionable banners routed to the device you’re using — Mac while active, iPhone when working on mobile or after desktop goes idle.
                 </span>
               </span>
               <Switch
@@ -211,6 +274,67 @@ export function SettingsPage({
                 {notify.hint}
               </div>
             )}
+            <div className="settings-divider" />
+            <div className="settings-row settings-wrap">
+              <span className="settings-text">
+                <span className="settings-label">Switch to iPhone after desktop is idle</span>
+                <span className="muted small">
+                  Sessions you’re working on from iPhone always notify on iPhone. Pending approvals hand off automatically once desktop goes idle.
+                </span>
+              </span>
+              <div className="segmented" role="group" aria-label="Desktop idle delay">
+                {IDLE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.secs}
+                    type="button"
+                    className="btn-quiet"
+                    aria-pressed={settings.desktopIdleSecs === opt.secs}
+                    onClick={() => updateSetting({ desktopIdleSecs: opt.secs })}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="settings-divider" />
+            <div className="settings-list">
+              {CATEGORIES.map((c) => (
+                <div key={c.key} className="settings-row">
+                  <span className="settings-text">
+                    <span className="settings-label">{c.label}</span>
+                    <span className="muted small">{c.detail}</span>
+                  </span>
+                  <Switch
+                    label={c.label}
+                    on={Boolean(settings[c.key])}
+                    onChange={() => updateSetting({ [c.key]: !settings[c.key] })}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="settings-divider" />
+            <div className="settings-row settings-wrap">
+              <span className="settings-text">
+                <span className="settings-label">iPhone push (APNs)</span>
+                <span className="muted small">
+                  {configuredApns.length > 0
+                    ? pushDevices.length > 0
+                      ? `Ready · ${pushDevices.map((d) => d.deviceName).join(", ")}`
+                      : `Configured on ${configuredApns.map((h) => h.name).join(", ")} · open the iOS app to register your iPhone.`
+                    : "Not configured on this host. Place apns.p8 and apns.json in ~/.yard on the server your iPhone connects to."}
+                </span>
+              </span>
+              <div className="row">
+                <button type="button" className="btn" onClick={() => void sendTest()}>
+                  Send test
+                </button>
+                {testNote && (
+                  <span className="muted small" role="status">
+                    {testNote}
+                  </span>
+                )}
+              </div>
+            </div>
           </section>
           <section className="host-card" aria-labelledby="settings-bottom-bar">
             <div className="settings-text">
