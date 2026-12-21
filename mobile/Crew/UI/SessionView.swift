@@ -25,9 +25,12 @@ struct SessionView: View {
     private func openAttachment(_ attachment: Attachment) {
         guard !openingAttachment else { return }
         openingAttachment = true
+        let openedAt = app.notificationOpen
         Task {
             defer { openingAttachment = false }
-            switch await yard.attachmentData(sessionId: id, attachment: attachment) {
+            let result = await yard.attachmentData(sessionId: id, attachment: attachment)
+            guard openedAt == app.notificationOpen else { return }
+            switch result {
             case .success(let data):
                 let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
                 do {
@@ -220,6 +223,19 @@ struct SessionView: View {
         .onDisappear {
             yard.unview(id)
             voice.detach(id)
+        }
+        .onChange(of: app.notificationOpen) {
+            guard app.selected == id else { return }
+            mateTab = .chat
+            profileShown = false
+            selectedArtifact = nil
+            openedMarkdown = nil
+            pendingArtifactID = nil
+            askingForMarkdown = false
+            renaming = false
+            attachmentError = nil
+            // Quick Look releases the file before the existing cleanup runs.
+            attachmentPreview = nil
         }
         .onChange(of: cue?.key) { _, key in
             voice.observe(cueKey: key, cue: cue?.cue, for: id)

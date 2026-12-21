@@ -736,6 +736,7 @@ struct MateApprovalCard: View {
 /// A single live summary in each turn. Details stay attached to the same
 /// row while streamed events update its thought, command or result.
 struct ActivityCard: View {
+    @Environment(AppModel.self) private var app
     let mate: AgentInfo?
     let entries: [ThreadActivity]
     let live: Bool
@@ -777,6 +778,7 @@ struct ActivityCard: View {
         .buttonStyle(.plain)
         .accessibilityLabel(failed ? "\(title), a step failed" : title)
         .accessibilityValue("\(entries.count) steps")
+        .onChange(of: app.notificationOpen) { open = false }
         .sheet(isPresented: $open) {
             NavigationStack {
                 ScrollView {

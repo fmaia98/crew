@@ -32,6 +32,7 @@ struct Composer: View {
     var upload: (String, String, Data) async -> Result<Attachment, YardError>
 
     @Environment(VoiceController.self) private var voice
+    @Environment(AppModel.self) private var app
     @Namespace private var glass
     @FocusState private var focused: Bool
     @State private var photoItems: [PhotosPickerItem] = []
@@ -74,6 +75,10 @@ struct Composer: View {
         .animation(.smooth(duration: 0.35), value: voice.voiceOn)
         .animation(.smooth(duration: 0.25), value: canSend)
         .animation(.smooth(duration: 0.25), value: voice.dictating)
+        .onChange(of: app.notificationOpen) {
+            showPhotos = false
+            showFiles = false
+        }
         .photosPicker(isPresented: $showPhotos, selection: $photoItems, maxSelectionCount: 10, matching: .images)
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { for url in urls { attachFile(url) } }

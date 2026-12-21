@@ -28,13 +28,13 @@ final class Yard {
         return id
     }
 
-    private func registration(_ token: String?) -> JSON {
-        ["op": "mobile.push", "registration": .string(pushID), "token": JSON(token)]
+    private func registration(_ token: String?, showNames: Bool = false) -> JSON {
+        ["op": "mobile.push", "registration": .string(pushID), "token": JSON(token), "showNames": .bool(token != nil && showNames)]
     }
 
-    func registerPush(_ token: String?) {
+    func registerPush(_ token: String?, showNames: Bool = false) {
         guard !demo, pushAvailable, link == .online else { return }
-        send(registration(token))
+        send(registration(token, showNames: showNames))
     }
 
     private(set) var sessions: [String: SessionMeta] = [:]

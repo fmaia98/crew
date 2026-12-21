@@ -519,6 +519,13 @@ async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, ag
     }
 }
 
+fn remember_label(labels: &mut HashMap<String, (String, Option<String>)>, session: &Value) {
+    if let Some(id) = session["id"].as_str() {
+        labels.insert(id.into(), (crate::push::line(session["title"].as_str().unwrap_or(""), 70),
+            session["agent"].as_str().map(str::to_owned)));
+    }
+}
+
 /// Until the connection drops: say which hub this is, keep the host's own
 /// agents and Slack apps as it broadcasts them (the hub lists them with its
 /// own), hand the host the agents this hub still keeps for it (`agents::
@@ -548,6 +555,8 @@ async fn serve_host(
             return;
         }
     }
+    // Keep only the labels for this connection, even while the phone is asleep.
+    let mut chat_labels = HashMap::<String, (String, Option<String>)>::new();
     let (answers, mut answers_rx) = mpsc::unbounded_channel::<Value>();
     loop {
         tokio::select! {
@@ -566,6 +575,12 @@ async fn serve_host(
                     if text.contains("\"op\":\"snapshot\"") || text.contains("\"op\":\"agents\"") || text.contains("\"op\":\"slack\"") {
                         if let Ok(msg) = serde_json::from_str::<Value>(&text) {
                             if msg["op"] == "snapshot" {
+                                if app.mobile.push.is_some() {
+                                    chat_labels.clear();
+                                    for session in msg["sessions"].as_array().into_iter().flatten() {
+                                        remember_label(&mut chat_labels, session);
+                                    }
+                                }
                                 // Connected from here on: the hub now knows
                                 // what the host is (whether it owns agents),
                                 // so nothing acting on a connected host meets
@@ -586,11 +601,23 @@ async fn serve_host(
                     // This persistent hub connection sees a remote turn once,
                     // even when all the phone and window pipes are gone.
                     if let Some(push) = &app.mobile.push {
-                        if text.contains(r#""op":"event""#) && ["approval_request", "turn_completed", "fatal"].iter().any(|kind| text.contains(kind)) {
+                        let alert = text.contains(r#""op":"event""#) &&
+                            ["approval_request", "turn_completed", "fatal"].iter().any(|kind| text.contains(kind));
+                        if alert || text.contains(r#""op":"session""#) || text.contains(r#""op":"session.deleted""#) {
                             if let Ok(msg) = serde_json::from_str::<Value>(&text) {
-                                if msg["op"] == "event" {
-                                    if let Some(id) = msg["sessionId"].as_str() {
-                                        push.observe(&format!("{host}{SEP}{id}"), &msg["event"]);
+                                if msg["op"] == "session" {
+                                    remember_label(&mut chat_labels, &msg["session"]);
+                                } else if let Some(id) = msg["sessionId"].as_str() {
+                                    if msg["op"] == "session.deleted" {
+                                        chat_labels.remove(id);
+                                    } else if msg["op"] == "event" {
+                                        push.observe(&format!("{host}{SEP}{id}"), &msg["event"], || {
+                                            let Some((title, agent)) = chat_labels.get(id) else { return String::new() };
+                                            agent.as_ref().and_then(|aid| agents.lock().unwrap().list.iter()
+                                                .find(|a| a["id"] == aid.as_str())
+                                                .and_then(|a| a["name"].as_str().map(str::to_owned)))
+                                                .unwrap_or_else(|| title.clone())
+                                        });
                                     }
                                 }
                             }

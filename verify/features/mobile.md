@@ -94,6 +94,15 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:button:Set up iPhone a
 yv drive hosts --steps '[{"expect":"role:status","text":"iPhone · last seen"},{"shot":"configured-host"}]'
 ```
 
+### push-alert-content
+Viewports: none
+A simulated APNs receiver checks the session hash, private and named alerts,
+questions, approvals, completion, failure and invalid tokens.
+
+```sh
+CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::tests
+```
+
 ### native-device (manual: requires a signed build and physical iPhone)
 Follow `mobile/README.md` for device voice, permissions, attachments, lifecycle,
 network and TestFlight checks. Swift unit tests cover host and deep-link
