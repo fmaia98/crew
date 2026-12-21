@@ -166,22 +166,22 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
   .agent-thread-more { min-height: 40px; }
 }
 .sidebar-collapse { flex: none; }
-.sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
+.sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
 /* The overlay puts the native window controls over this space. The collapsed
    rail spans them too, so every page can use its full height beside it. */
 .titlebar-drag { display: none; }
 html.mac-overlay .titlebar-drag { display: block; flex: 0 0 38px; align-self: stretch; }
 html.mac-overlay .sidebar-rail { flex-basis: 82px; padding-top: 0; }
-/* The rail's buttons line up under the one that brings the sidebar back,
-   where the heading starts, not centred in the wider overlay rail. */
+/* Centre the controls under the Mac window buttons. The scroll area
+   spans the rail so status dots and focus rings have room on both sides. */
 .sidebar-rail { min-height: 0; }
-.sidebar-rail > .btn-icon { flex: none; height: 32px; margin-left: 8px; }
+.sidebar-rail > .btn-icon { flex: none; height: 32px; }
 .rail-places, .rail-group { display: flex; flex-direction: column; gap: 2px; }
-.rail-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; min-height: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: none; }
+.rail-list { display: flex; align-self: stretch; align-items: center; flex: 1 1 auto; flex-direction: column; gap: 10px; min-height: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: none; }
 .rail-list::-webkit-scrollbar { display: none; }
 .rail-list > .rail-group + .rail-group { padding-top: 10px; border-top: 1px solid var(--line); }
 .rail-places { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.rail-places, .rail-group { margin-left: 8px; width: 32px; }
+.rail-places, .rail-group { width: 32px; }
 .rail-item { --row-bg: var(--side); position: relative; display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: var(--row-bg); color: var(--muted); }
 .rail-item:hover { --row-bg: var(--fill); color: var(--ink); }
 .rail-item.active { --row-bg: var(--fill-strong); color: var(--ink); }

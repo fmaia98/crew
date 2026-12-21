@@ -73,6 +73,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"expect":"css:.sidebar-rail .titlebar-drag[data-tauri-drag-region]","inViewport":true},
   {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()","equals":true},
   {"resize":{"width":1440,"height":900}},
+  {"eval":"(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const buttons = [...document.querySelectorAll(\".sidebar-rail button\")]; return buttons.length > 5 && buttons.every(button => { const r = button.getBoundingClientRect(); return Math.abs((r.left - rail.left) - (rail.right - r.right)) <= 1; }); })()","equals":true},
   {"shot":"mac-overlay-collapsed"},
   {"click":"role:button:Expand sessions sidebar"},
   {"expect":"role:navigation:Sessions","inViewport":true},
