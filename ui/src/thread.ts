@@ -5,19 +5,19 @@ import type { Item, SessionMeta, ToolItem } from "./protocol";
 
 export type { ToolItem };
 export type WorkItem = Extract<Item, { kind: "tool" | "reasoning" }>;
-type ActivityItem = WorkItem | Extract<Item, { kind: "diff" }>;
+export type ActivityItem = WorkItem | Extract<Item, { kind: "diff" }>;
 
 export type Row =
   | { type: "item"; key: string; item: Item }
   | { type: "artifacts"; key: string; entries: Extract<Item, { kind: "artifact" }>[] }
   /** Consecutive tool calls and thinking. `live` while the turn is still adding to it. */
   | { type: "work"; key: string; entries: WorkItem[]; live: boolean }
-  | { type: "activity"; key: string; entries: ActivityItem[]; failed: boolean }
+  | { type: "activity"; key: string; entries: ActivityItem[]; failed: boolean; live?: boolean; ms?: number | null }
   /** Everything a finished turn did before its answer. `inline`: the turn
    *  wrote messages between its steps, which stay in view after this line,
    *  each run of steps folded to one line; this one only says how long and
    *  what it did, and folds nothing. */
-  | { type: "fold"; key: string; rows: Row[]; ms: number | null; status: string; summary: string; inline?: boolean }
+  | { type: "fold"; key: string; rows: Row[]; ms: number | null; status: string; summary: string; steps: number; inline?: boolean }
   /** A tool call's widget (MCP Apps: a chart, a table). It stays in view
    *  when its turn folds, between the fold and the answer. */
   | { type: "widget"; key: string; tool: ToolItem }
@@ -130,6 +130,8 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
       if (first) rows.push({
         type: "activity", key: `activity-${first.key}`, entries: activity,
         failed: activity.some((it) => it.kind === "tool" && failedTool(it)),
+        live,
+        ms,
       });
       return;
     }
@@ -156,7 +158,7 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
     // Messages written between the steps are part of the answer to the
     // reader (owner: folded away, only the last summary was left to read).
     if (folded.some((it) => it.kind === "assistant")) {
-      rows.push({ type: "fold", key: `fold-${folded[0]?.key ?? body[0].key}`, rows: [], ms, status: marker?.status ?? "completed", summary: summarize(work), inline: true });
+      rows.push({ type: "fold", key: `fold-${folded[0]?.key ?? body[0].key}`, rows: [], ms, status: marker?.status ?? "completed", summary: summarize(work), steps: work.length, inline: true });
       rows.push(...group(body, false));
       return;
     }
@@ -168,6 +170,7 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
       ms,
       status: marker?.status ?? "completed",
       summary: summarize(work),
+      steps: work.length,
     });
     for (const t of work) if (t.kind === "tool" && t.app) rows.push(widgetRow(t));
     rows.push(...group([...shown, ...earlyArtifacts], false));
@@ -224,6 +227,125 @@ const SKIPPED: Record<string, [string, string, string]> = {
  *  both engines report it (`detail`); other steps offer none. */
 export function stepCommand(entry: ToolItem): string | null {
   return entry.toolKind === "command" && entry.detail.trim() ? entry.detail : null;
+}
+
+/** Visual category for a step's icon and status styling. */
+export type StepCategory = "command" | "read" | "edit" | "search" | "board" | "context" | "subagent" | "thought" | "other";
+
+export function stepCategory(entry: WorkItem): StepCategory {
+  if (entry.kind === "reasoning") return "thought";
+  if (entry.agent || entry.steps?.length) return "subagent";
+  if (
+    entry.toolKind === "command" ||
+    entry.toolKind === "read" ||
+    entry.toolKind === "edit" ||
+    entry.toolKind === "search" ||
+    entry.toolKind === "board" ||
+    entry.toolKind === "context"
+  ) {
+    return entry.toolKind;
+  }
+  return "other";
+}
+
+/** "1 step", "3 steps", or "" when zero. */
+export function stepCountLabel(count: number): string {
+  if (count <= 0) return "";
+  return count === 1 ? "1 step" : `${count} steps`;
+}
+
+/** Present-participle verb for the live status ticker while a tool runs. */
+export function activeToolVerb(entry: ToolItem): string {
+  if (entry.asked === "waiting") return "Waiting for approval";
+  if (entry.agent) return "Running subagent";
+  switch (entry.toolKind) {
+    case "command":
+      return "Running";
+    case "read":
+      return "Reading";
+    case "edit":
+      return "Editing";
+    case "search":
+      return "Searching";
+    case "board":
+      return "Updating board";
+    case "context":
+      return "Reading host snapshot";
+    default:
+      return toolLabel(entry) || "Working";
+  }
+}
+
+export interface LiveStatus {
+  /** Key that changes when the live line's content advances, driving enter transitions. */
+  key: string;
+  label: string;
+  detail?: string;
+  category: StepCategory;
+  waiting: boolean;
+}
+
+/** Single-line live activity description shown under "Working · N steps",
+ *  like Cloudflare chat's animated status ticker. */
+export function liveStatus(entries: ActivityItem[]): LiveStatus {
+  const work = entries.filter((e): e is WorkItem => e.kind === "tool" || e.kind === "reasoning");
+  if (!work.length) {
+    return { key: "init", label: "Thinking…", category: "thought", waiting: false };
+  }
+  for (let i = work.length - 1; i >= 0; i--) {
+    const e = work[i];
+    if (e.kind === "tool" && e.asked === "waiting") {
+      return {
+        key: `${e.key}-wait`,
+        label: "Waiting for approval",
+        detail: e.detail || undefined,
+        category: stepCategory(e),
+        waiting: true,
+      };
+    }
+  }
+  const active =
+    [...work].reverse().find((e) => (e.kind === "tool" && e.state === "running") || (e.kind === "reasoning" && e.streaming)) ??
+    work[work.length - 1];
+  if (active.kind === "reasoning") {
+    if (active.streaming) {
+      const line = thoughtLine(active.text);
+      return {
+        key: `${active.key}-think`,
+        label: line ? `Thinking · ${line}` : "Thinking…",
+        category: "thought",
+        waiting: false,
+      };
+    }
+    return { key: `${active.key}-next`, label: "Putting it together…", category: "thought", waiting: false };
+  }
+  if (active.state === "running") {
+    if (active.agent) {
+      const nested = active.steps?.[active.steps.length - 1];
+      const subDetail = nested && nested.state === "running" && nested.detail ? `${active.detail ? `${active.detail} · ` : ""}${nested.detail}` : active.detail || undefined;
+      return {
+        key: nested ? `${active.key}-${nested.key}` : active.key,
+        label: "Running subagent",
+        detail: subDetail,
+        category: "subagent",
+        waiting: false,
+      };
+    }
+    return {
+      key: active.key,
+      label: activeToolVerb(active),
+      detail: active.detail || undefined,
+      category: stepCategory(active),
+      waiting: false,
+    };
+  }
+  return { key: `${active.key}-done`, label: "Putting it together…", category: "thought", waiting: false };
+}
+
+/** Whether a fold's summary already mentions the step count ("1 step not run", "2 other steps")
+ *  so we avoid repeating "· 1 step · 1 step not run". */
+export function summaryNamesSteps(summary: string): boolean {
+  return /\b\d+\s+(?:other\s+)?steps?\b/i.test(summary);
 }
 
 /** A row's verb. Engines title a call by its outcome ("Ran", "Edited") from

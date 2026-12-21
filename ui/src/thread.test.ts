@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { applyEvent, type AgentEvent, type Item } from "./protocol";
 import type { SessionMeta } from "./protocol";
-import { duration, handoffLinks, layout, stepCommand, stillPinned, summarize, thoughtLine, type ToolItem, type WorkItem } from "./thread";
+import { activeToolVerb, duration, handoffLinks, layout, liveStatus, stepCategory, stepCommand, stepCountLabel, stillPinned, summarize, summaryNamesSteps, thoughtLine, type ToolItem, type WorkItem } from "./thread";
 import * as thread from "./thread";
 
 const fold = (events: AgentEvent[]): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, i), [] as Item[]);
@@ -478,5 +478,88 @@ describe("a connect card", () => {
     expect(shape(layout(items, false))).toEqual(["user", "fold(1 other step)", "assistant", "connector", "user", "assistant"]);
     // Another request's answer leaves this one open.
     expect(fold([...asked, { type: "connector_resolved", requestId: "other", outcome: "skipped" }]).find((it) => it.kind === "connector")).not.toHaveProperty("outcome");
+  });
+});
+
+describe("tool activity helpers", () => {
+  const mkTool = (over: Partial<ToolItem> = {}): ToolItem => ({
+    kind: "tool",
+    key: "k1",
+    itemId: "t1",
+    toolKind: "command",
+    title: "Ran",
+    detail: "cargo test",
+    state: "running",
+    ...over,
+  });
+
+  test("fold rows carry step counts and mate activity rows carry live/duration metadata", () => {
+    const steps = turn.filter((ev) => ev.type !== "assistant_message" || ev === turn.filter((e) => e.type === "assistant_message").pop());
+    const rows = layout(fold([...steps, { type: "turn_completed", status: "completed", at: 73_000 }]), false);
+    const f = rows.find((r) => r.type === "fold");
+    expect(f?.type === "fold" && f.steps).toBe(4);
+
+    const mateLive = layout(fold(steps.slice(0, 5)), true, true);
+    const liveActivity = mateLive.find((r) => r.type === "activity");
+    expect(liveActivity?.type === "activity" && liveActivity.live).toBe(true);
+
+    const mateDone = layout(fold([...steps, { type: "turn_completed", status: "completed", at: 73_000 }]), false, true);
+    const doneActivity = mateDone.find((r) => r.type === "activity");
+    expect(doneActivity?.type === "activity" && doneActivity.live).toBe(false);
+    expect(doneActivity?.type === "activity" && doneActivity.ms).toBe(72_000);
+  });
+
+  test("stepCategory maps tools, board calls, subagents and thoughts to visual categories", () => {
+    expect(stepCategory({ kind: "reasoning", key: "r", itemId: "r", text: "hmm", streaming: true })).toBe("thought");
+    expect(stepCategory(mkTool({ toolKind: "read" }))).toBe("read");
+    expect(stepCategory(mkTool({ toolKind: "edit" }))).toBe("edit");
+    expect(stepCategory(mkTool({ toolKind: "search" }))).toBe("search");
+    expect(stepCategory(mkTool({ toolKind: "board" }))).toBe("board");
+    expect(stepCategory(mkTool({ toolKind: "command" }))).toBe("command");
+    expect(stepCategory(mkTool({ toolKind: "context" }))).toBe("context");
+    expect(stepCategory(mkTool({ toolKind: "other", agent: "Explore" }))).toBe("subagent");
+    expect(stepCategory(mkTool({ toolKind: "mcp" }))).toBe("other");
+  });
+
+  test("stepCountLabel and summaryNamesSteps avoid duplicate step counts", () => {
+    expect(stepCountLabel(0)).toBe("");
+    expect(stepCountLabel(1)).toBe("1 step");
+    expect(stepCountLabel(3)).toBe("3 steps");
+    expect(summaryNamesSteps("1 step not run")).toBe(true);
+    expect(summaryNamesSteps("2 other steps")).toBe(true);
+    expect(summaryNamesSteps("Read 2 files, ran 1 command")).toBe(false);
+  });
+
+  test("liveStatus tracks initial thinking, active tools, waiting approval, subagents, and synthesis", () => {
+    expect(liveStatus([])).toMatchObject({ label: "Thinking…", category: "thought", waiting: false });
+
+    const runningCmd = mkTool({ key: "e1", toolKind: "command", detail: "bun test", state: "running" });
+    expect(liveStatus([runningCmd])).toMatchObject({ key: "e1", label: "Running", detail: "bun test", category: "command", waiting: false });
+
+    const doneCmd = mkTool({ key: "e1", toolKind: "command", detail: "bun test", state: "ok" });
+    expect(liveStatus([doneCmd])).toMatchObject({ label: "Putting it together…", category: "thought", waiting: false });
+
+    const waitingCmd = mkTool({ key: "e2", toolKind: "command", detail: "rm -rf build", state: "running", asked: "waiting" });
+    expect(liveStatus([doneCmd, waitingCmd])).toMatchObject({ label: "Waiting for approval", detail: "rm -rf build", waiting: true });
+
+    const sub = mkTool({
+      key: "a1",
+      toolKind: "other",
+      title: "Agent",
+      detail: "survey repo",
+      agent: "Explore",
+      state: "running",
+      steps: [mkTool({ key: "s1", toolKind: "read", detail: "README.md", state: "running" })],
+    });
+    expect(liveStatus([sub])).toMatchObject({ label: "Running subagent", detail: "survey repo · README.md", category: "subagent" });
+
+    // Parallel tools where a later one finishes before an earlier still-running one:
+    // keep surfacing the active running step instead of prematurely saying "Putting it together…".
+    expect(liveStatus([sub, doneCmd])).toMatchObject({ label: "Running subagent", detail: "survey repo · README.md", category: "subagent" });
+
+    expect(activeToolVerb(mkTool({ toolKind: "read" }))).toBe("Reading");
+    expect(activeToolVerb(mkTool({ toolKind: "edit" }))).toBe("Editing");
+    expect(activeToolVerb(mkTool({ toolKind: "search" }))).toBe("Searching");
+    expect(activeToolVerb(mkTool({ toolKind: "board" }))).toBe("Updating board");
   });
 });
