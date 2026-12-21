@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.3 (2026-12-20)
+
+- Voice mode and dictation in remote chats now send recordings to the host where Whisper is ready. This fixes silent turns when only the remote host has Whisper installed.
+- Your messages in mate chats are grey again. Replies keep each mate’s colour.
+- Removed the in-app bug reporter from desktop, web and iOS. Existing chats and attachments stay in place.
+
 ## 0.36.2 (2026-12-20)
 
 - On desktop and mobile web, Slack threads now start collapsed under each mate. Select the count beside a mate’s name to see three recent conversations, or **Show more** to browse the rest.
