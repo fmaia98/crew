@@ -1,0 +1,93 @@
+{
+  "v": 1,
+  "claim": "A reconnect followed by Slack disconnect cannot leave the shared identity active on the host. A fresh connection sees no shared identity.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-owner-order",
+  "base": "65a9b177d005c76080b1aab7b904d2e5ced316e0",
+  "head": "3ca4108ea952294bb7ccccc9eb7e96ec85eb4379",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-21T01:27:46.681Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "9540a20dc4b9700fb486a6c7379396f0671719dc",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "8759bc6eca5551069eca6232ce18e3acdb873b9575857c638c33e6d91cec923e"
+        }
+      ],
+      "addedAt": "2026-12-21T01:27:46.738Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_updates",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "9540a20dc4b9700fb486a6c7379396f0671719dc",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "db9294a5114c9a8a3c47491548581fba87b5076ee52a8b7f0ee909c071c9d557"
+        }
+      ],
+      "addedAt": "2026-12-21T01:27:50.929Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_updates",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3ca4108ea952294bb7ccccc9eb7e96ec85eb4379",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "878d70159d40ff8586486cf0220616c15c91c4889674046bff8f509b16e30a25"
+        }
+      ],
+      "addedAt": "2026-12-21T01:27:51.454Z",
+      "cmd": "for i in {1..10}; do CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_updates || exit 1; done",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "3ca4108ea952294bb7ccccc9eb7e96ec85eb4379",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "deca3b830ad4dfc590b677c716b25803ae1b4f53092935c7129e4fab7427e48d"
+        }
+      ],
+      "addedAt": "2026-12-21T01:28:03.505Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack",
+      "exit": 0
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+$ for i in {1..10}; do CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_updates || exit 1; done
+# exit 0 after 12006 ms at 3ca4108ea952294bb7ccccc9eb7e96ec85eb4379
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.24s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.25s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.23s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.24s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.23s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.22s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.24s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.24s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.25s
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.23s
+
+
+   Compiling yardd v0.36.4 (/home/giovani/.yard/wt/switchyard/fix-slack-owner-order/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 7.38s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.20s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.23s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.22s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.18s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.21s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.21s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.20s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.22s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+    Finished `test` profile [unoptimized] target(s) in 0.19s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)

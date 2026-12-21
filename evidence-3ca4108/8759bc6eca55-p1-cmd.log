@@ -1,0 +1,29 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_updates
+# exit 101 after 4140 ms at 9540a20dc4b9700fb486a6c7379396f0671719dc
+
+
+running 1 test
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... FAILED
+
+failures:
+
+---- shared_slack_identity_updates_keep_wire_order_through_disconnect stdout ----
+
+thread 'shared_slack_identity_updates_keep_wire_order_through_disconnect' (3492888) panicked at crates/yardd/tests/slack.rs:367:9:
+assertion `left == right` failed
+  left: String("U2")
+ right: String("U0")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3492887-slack-owner-order-0 for inspection
+
+
+failures:
+    shared_slack_identity_updates_keep_wire_order_through_disconnect
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.23s
+
+
+   Compiling yardd v0.36.4 (/home/giovani/.yard/wt/switchyard/fix-slack-owner-order/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 3.86s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
+error: test failed, to rerun pass `-p yardd --test slack`

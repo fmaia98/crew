@@ -1,0 +1,51 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack
+# exit 0 after 16322 ms at 3ca4108ea952294bb7ccccc9eb7e96ec85eb4379
+
+
+running 40 tests
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+test a_member_a_thread_mentions_is_named_and_never_shown_as_an_id ... ok
+test slack_places_are_distinct_and_history_is_framed_as_data ... ok
+test claude_guests_use_a_fresh_tool_less_sidecar_and_can_ask_for_access ... ok
+test a_direct_message_shows_at_once_while_slack_is_slow_about_another_channel ... ok
+test slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm ... ok
+test a_group_dm_named_in_slack_shows_its_name ... ok
+test an_app_being_handed_over_is_not_deleted_in_slack_until_its_old_host_let_go ... ok
+test an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app ... ok
+test an_agents_own_slack_app_moves_with_it_and_answers_from_its_host_while_the_hub_sleeps ... ok
+test an_agent_gets_a_slack_app_of_its_own_from_a_configuration_token ... ok
+test an_agents_slack_app_follows_its_name_and_icon_and_says_when_it_cannot ... ok
+test an_agent_called_in_another_case_still_hears_it ... ok
+test slack_and_reply_box_messages_stay_in_the_agent_dm_or_channel_thread ... ok
+test a_moved_agents_slack_places_and_approvals_stay_on_the_host_they_were_made_on ... ok
+test the_owner_and_agent_share_one_dm_in_slack_and_crew ... ok
+test the_inbox_discovers_new_group_dms_without_a_socket_event_and_searches_messages ... ok
+test codex_guest_requests_wait_for_the_owner_and_each_decision_is_applied_once ... ok
+test without_an_https_address_the_owner_pastes_his_user_token ... ok
+test a_reply_box_thread_mention_reaches_an_agent_on_another_host ... ok
+test a_wait_in_the_owners_own_dm_with_the_mate_is_not_told_twice ... ok
+test the_owners_mention_from_crews_reply_box_reaches_the_agent_and_bots_still_do_not ... ok
+test the_owner_calls_an_agent_from_his_reply_box_with_a_real_mention ... ok
+test a_channel_he_joins_comes_in_by_itself_while_auto_import_is_on ... ok
+test slack_read_mark_catches_up_when_crew_restarts ... ok
+test a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac ... ok
+test the_owner_calls_agents_here_and_on_a_remote_host_from_his_reply_box ... ok
+test a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on ... ok
+test the_owner_replies_reacts_and_reads_from_crew_as_himself ... ok
+test with_a_public_address_an_agents_app_needs_only_the_configuration_token ... ok
+test the_owner_imports_the_channels_he_picks_and_only_those ... ok
+test watched_phrase_filters_automatic_slack_turns_but_keeps_mentions ... ok
+test the_owners_direct_messages_come_into_crew_new_ones_too ... ok
+test the_owner_connects_his_own_slack_and_it_comes_back_after_a_disconnect_a_drop_or_a_restart ... ok
+test a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows ... ok
+test an_agents_app_answers_in_the_dm_or_thread_where_it_was_called ... ok
+test watching_off_drops_channel_messages_but_keeps_mentions ... ok
+test slack_places_start_under_pressure_while_ordinary_and_main_agent_sessions_wait ... ok
+test a_mate_waiting_on_an_approval_in_a_channel_dms_its_owner_reminds_him_and_answers_from_slack ... ok
+test a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batch ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.06s
+
+
+    Finished `test` profile [unoptimized] target(s) in 0.22s
+     Running tests/slack.rs (target/debug/build/yardd/9bf812c6c7d7c2d6/out/slack-9bf812c6c7d7c2d6)
