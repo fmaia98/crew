@@ -188,8 +188,8 @@ async fn opencode_takes_the_model_and_effort_from_the_session() {
 }
 
 #[tokio::test]
-async fn messages_sent_during_an_opencode_turn_are_the_next_turn() {
-    let sb = Sandbox::new("oc-queue");
+async fn messages_sent_during_an_opencode_turn_steer_via_acp_extension() {
+    let sb = Sandbox::new("oc-steer");
     let d = sb.start();
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "[cmd] first", opencode()).await;
@@ -197,11 +197,17 @@ async fn messages_sent_during_an_opencode_turn_are_the_next_turn() {
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "after that" })).await;
     c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" })).await;
     c.wait_turn_done(&sid, 0).await;
-    // OpenCode cannot take input mid-turn: the message waits for the turn to end.
-    let next = c.wait_for("the queued message as a turn", |m| is_event(m, &sid) && m["event"]["type"] == "user_message" && m["event"]["text"] == "after that").await;
-    assert!(next["event"]["steered"].is_null(), "{next}");
-    c.wait_turn_done(&sid, next["seq"].as_u64().unwrap()).await;
-    assert_eq!(prompts(&sb)[1]["prompt"][0]["text"], "after that");
+    // OpenCode advertises `_meta.steering.supported`: the message steers into
+    // the active turn at the next step via `_session/steering`.
+    let events = c.events(&sid);
+    let steered = events.iter().find(|e| e["type"] == "user_message" && e["text"] == "after that").expect("steered user_message");
+    assert_eq!(steered["steered"], true, "{steered}");
+    let answer = events.iter().rev().find(|e| e["type"] == "assistant_message").expect("answer");
+    assert_eq!(answer["text"], "Ran it. | steered: after that", "{answer}");
+    assert_eq!(events.iter().filter(|e| e["type"] == "turn_completed").count(), 1);
+    let p = prompts(&sb);
+    assert_eq!(p[1]["method"], "_session/steering");
+    assert_eq!(p[1]["prompt"][0]["text"], "after that");
 }
 
 #[tokio::test]
@@ -775,4 +781,119 @@ async fn antigravity_logged_out_offers_terminal_login_and_added_accounts_get_the
     let status = c.wait_after(mark, "Default still logged out", |m| m["op"] == "engines").await;
     assert_eq!(status["engines"]["antigravity"]["loggedIn"], false);
     assert_eq!(status["accounts"][&id]["loggedIn"], true);
+}
+
+#[tokio::test]
+async fn antigravity_steers_a_running_turn_and_selected_queued_message() {
+    let sb = Sandbox::new("agy-steer");
+    fs::write(sb.fake_state().join("antigravity-logged-in"), "").unwrap();
+    let d = sb.start();
+    let mut c = d.client().await;
+    let cwd = sb.folder("proj");
+    let agy = json!({ "engine": "antigravity", "model": "fake-small", "effort": "high", "permission": "full" });
+
+    // Auto-steer at a step boundary via concurrent `session/prompt`.
+    let sid = c.create(&cwd, "[steps] TEST-go", agy.clone()).await;
+    c.wait_event(&sid, "tool_started", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-also this" })).await;
+    assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
+    c.drain_for(Duration::from_millis(200)).await;
+    let events = c.events(&sid);
+    let steered = events.iter().find(|e| e["type"] == "user_message" && e["text"] == "TEST-also this").expect("steered message");
+    assert_eq!(steered["steered"], true, "{steered}");
+    let answer = events.iter().rev().find(|e| e["type"] == "assistant_message").expect("answer");
+    assert_eq!(answer["text"], "Echo: [steps] TEST-go | steered: TEST-also this", "{answer}");
+    assert_eq!(events.iter().filter(|e| e["type"] == "turn_completed").count(), 1, "two prompts in one turn finish once");
+
+    // Manual Steer sends only the chosen queued message while the other stays queued.
+    let sid2 = c.create(&cwd, "[slow] TEST-manual", agy).await;
+    c.wait_event(&sid2, "assistant_delta", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid2, "text": "TEST-keep queued" })).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid2, "text": "TEST-send now" })).await;
+    let pending = c
+        .wait_for("two queued messages", |m| {
+            m["op"] == "session" && m["session"]["id"] == sid2 && m["session"]["pending"].as_array().is_some_and(|p| p.len() == 2)
+        })
+        .await["session"]["pending"]
+        .clone();
+    let second_id = pending[1]["id"].as_str().unwrap().to_string();
+    c.send(json!({ "op": "session.steer", "sessionId": sid2, "id": second_id })).await;
+    let steered_ev = c
+        .wait_for("manual steered message", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "TEST-send now")
+        .await;
+    assert_eq!(steered_ev["event"]["steered"], true, "{steered_ev}");
+    let remaining = c
+        .wait_for("first still queued", |m| {
+            m["op"] == "session" && m["session"]["id"] == sid2 && m["session"]["pending"].as_array().is_some_and(|p| p.len() == 1)
+        })
+        .await["session"]["pending"]
+        .clone();
+    assert_eq!(remaining[0]["text"], "TEST-keep queued");
+    c.send(json!({ "op": "session.interrupt", "sessionId": sid2 })).await;
+    assert_eq!(c.wait_turn_done(&sid2, 0).await["status"], "interrupted");
+}
+
+#[tokio::test]
+async fn grok_steers_a_running_turn_via_interject() {
+    let sb = Sandbox::new("grok-steer");
+    let d = sb.start();
+    let mut c = d.client().await;
+    grok_login(&mut c, None).await;
+    let sid = c.create(&sb.folder("proj"), "[steps] TEST-grok", grok()).await;
+    c.wait_event(&sid, "tool_started", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-nudge" })).await;
+    assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
+    let events = c.events(&sid);
+    let steered = events.iter().find(|e| e["type"] == "user_message" && e["text"] == "TEST-nudge").expect("steered message");
+    assert_eq!(steered["steered"], true, "{steered}");
+    let answer = events.iter().rev().find(|e| e["type"] == "assistant_message").expect("answer");
+    assert_eq!(answer["text"], "Echo: [steps] TEST-grok | steered: TEST-nudge", "{answer}");
+    assert_eq!(prompts(&sb)[1]["method"], "_x.ai/interject");
+}
+
+#[tokio::test]
+async fn gemini_queues_non_destructively_and_manual_steer_interrupts_and_sends() {
+    let sb = Sandbox::new("gemini-steer");
+    fs::write(sb.fake_state().join("gemini-logged-in"), "").unwrap();
+    let d = sb.start();
+    let mut c = d.client().await;
+    let cwd = sb.folder("proj");
+    let gem = on("gemini", "fake-small", "");
+
+    // Auto-steer does not cancel Gemini (it has no native mid-turn steer): the
+    // queued message runs cleanly as the next turn after the first finishes.
+    let sid = c.create(&cwd, "[cmd] first", gem.clone()).await;
+    let req = c.wait_event(&sid, "approval_request", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "after gemini" })).await;
+    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" })).await;
+    assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
+    let next = c
+        .wait_for("queued gemini message as next turn", |m| is_event(m, &sid) && m["event"]["type"] == "user_message" && m["event"]["text"] == "after gemini")
+        .await;
+    assert!(next["event"]["steered"].is_null(), "{next}");
+    assert_eq!(c.wait_turn_done(&sid, next["seq"].as_u64().unwrap()).await["status"], "completed");
+
+    // Explicit Steer interrupts the running turn and runs the chosen message
+    // immediately while leaving the other queued message for the turn after.
+    let sid2 = c.create(&cwd, "[slow] long gemini", gem).await;
+    c.wait_event(&sid2, "assistant_delta", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid2, "text": "keep queued" })).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid2, "text": "send now" })).await;
+    let pending = c
+        .wait_for("two gemini queued", |m| {
+            m["op"] == "session" && m["session"]["id"] == sid2 && m["session"]["pending"].as_array().is_some_and(|p| p.len() == 2)
+        })
+        .await["session"]["pending"]
+        .clone();
+    let second_id = pending[1]["id"].as_str().unwrap().to_string();
+    c.send(json!({ "op": "session.steer", "sessionId": sid2, "id": second_id })).await;
+    assert_eq!(c.wait_turn_done(&sid2, 0).await["status"], "interrupted");
+    let chosen = c
+        .wait_for("steered message started", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "send now")
+        .await;
+    assert_eq!(c.wait_turn_done(&sid2, chosen["seq"].as_u64().unwrap()).await["status"], "completed");
+    let after = c
+        .wait_for("remaining queued message ran next", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "keep queued")
+        .await;
+    assert_eq!(c.wait_turn_done(&sid2, after["seq"].as_u64().unwrap()).await["status"], "completed");
 }

@@ -17,6 +17,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
         Arc, Mutex,
     },
+    time::Duration,
 };
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -40,6 +41,38 @@ static EPOCH: AtomicU64 = AtomicU64::new(1);
 /// Request ids are reserved this many at a time; a yardd that adopts the
 /// agent starts past the saved mark (see `codex::ID_BLOCK`).
 const ID_BLOCK: u64 = 1000;
+
+/// How long Antigravity's mid-turn `session/prompt` steer waits to catch an
+/// immediate JSON-RPC rejection (e.g., pending permission or ended turn)
+/// before treating the prompt as accepted into the running turn.
+const STEER_ACK_WAIT: Duration = Duration::from_millis(150);
+
+/// Turn completion deferred from a steered `session/prompt` that finished the
+/// whole turn inside `STEER_ACK_WAIT`, so `sessions::deliver` records the
+/// steered `user_message` before `turn_completed`.
+pub struct DeferredFinish {
+    client: Arc<Client>,
+    sid: String,
+    token: u64,
+    res: Result<Value, String>,
+}
+
+impl DeferredFinish {
+    pub fn run(self, app: &Arc<App>) {
+        self.client.finish_prompt(app, &self.sid, self.token, self.res);
+    }
+}
+
+/// Result of attempting native mid-turn steering on an ACP engine.
+pub enum SteerOutcome {
+    /// Delivered into the active turn.
+    Steered(Option<DeferredFinish>),
+    /// The agent does not support native mid-turn injection (e.g. Gemini CLI
+    /// without `_meta.steering.supported` or older OpenCode).
+    Unsupported,
+}
+
+type SteerWatcher = oneshot::Sender<Result<Option<DeferredFinish>, String>>;
 
 /// Tool output kept per call; a `cat` of a large file should not fill the log.
 const MAX_OUTPUT: usize = 50_000;
@@ -176,6 +209,9 @@ pub struct Client {
     /// Their answer ends the turn, so it is handled with the line that
     /// carries it, and they are saved for a yardd that adopts the agent.
     prompts: Mutex<HashMap<u64, (String, u64)>>,
+    /// Short-lived watchers for mid-turn `session/prompt` steers (Antigravity)
+    /// to detect immediate rejections before recording the steered message.
+    steers: Mutex<HashMap<u64, SteerWatcher>>,
     next: AtomicU64,
     /// Ids up to here are taken, across restarts too (see codex's `ID_BLOCK`).
     reserved: AtomicU64,
@@ -232,6 +268,7 @@ impl Client {
             proc: proc.clone(),
             pending: Mutex::new(HashMap::new()),
             prompts: Mutex::new(HashMap::new()),
+            steers: Mutex::new(HashMap::new()),
             next: AtomicU64::new(next),
             reserved: AtomicU64::new(next),
             sessions: Mutex::new(HashMap::new()),
@@ -261,6 +298,7 @@ impl Client {
     /// running turn ends with an error, and the slot is freed for a new one.
     fn gone(self: &Arc<Self>, app: &Arc<App>) {
         self.pending.lock().unwrap().clear();
+        self.steers.lock().unwrap().clear();
         let label = crate::engines::name(&self.engine);
         let prompts: Vec<(String, u64)> = self.prompts.lock().unwrap().drain().map(|(_, p)| p).collect();
         for (sid, token) in prompts {
@@ -317,16 +355,46 @@ impl Client {
         self.sessions.lock().unwrap().get(acp_sid).cloned()
     }
 
-    fn on_line(&self, app: &Arc<App>, line: &str) {
+    fn on_line(self: &Arc<Self>, app: &Arc<App>, line: &str) {
         let Ok(msg) = serde_json::from_str::<Value>(line) else { return };
         let has_id = !msg["id"].is_null();
         match (has_id, msg["method"].as_str()) {
             (true, None) => {
                 let Some(id) = msg["id"].as_u64() else { return };
                 let result = if msg["error"].is_null() { Ok(msg["result"].clone()) } else { Err(error_text(&msg["error"])) };
-                let prompt = self.prompts.lock().unwrap().remove(&id);
-                if let Some((sid, token)) = prompt {
+                let prompt = {
+                    let mut prompts = self.prompts.lock().unwrap();
+                    prompts.remove(&id).map(|(sid, token)| {
+                        let more = prompts.values().any(|(s, t)| s == &sid && *t == token);
+                        (sid, token, more)
+                    })
+                };
+                if let Some((sid, token, more)) = prompt {
                     self.proc.save(app, &format!("acp-prompt:{id}"), None);
+                    if let Some(tx) = self.steers.lock().unwrap().remove(&id) {
+                        match (result, more) {
+                            (Ok(_), true) => {
+                                let _ = tx.send(Ok(None));
+                            }
+                            (Ok(r), false) => {
+                                let _ = tx.send(Ok(Some(DeferredFinish { client: Arc::clone(self), sid, token, res: Ok(r) })));
+                            }
+                            (Err(e), true) => {
+                                let _ = tx.send(Err(e));
+                            }
+                            (Err(e), false) => {
+                                let _ = tx.send(Err(e.clone()));
+                                self.finish_prompt(app, &sid, token, Err(e));
+                            }
+                        }
+                        return;
+                    }
+                    if more {
+                        if let Err(e) = result {
+                            eprintln!("yardd: {} steered prompt {id} for {sid} failed while turn continues: {e}", self.engine);
+                        }
+                        return;
+                    }
                     self.finish_prompt(app, &sid, token, result);
                     return;
                 }
@@ -1020,6 +1088,99 @@ pub async fn send(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Res
     Ok(())
 }
 
+/// Whether `initialize` advertised the ACP `_session/steering` extension
+/// (OpenCode 2.4+ puts `_meta.steering.supported` at the top level of the
+/// result; check `agentCapabilities._meta` too for spec variants).
+fn supports_acp_steering(info: &Value) -> bool {
+    info["_meta"]["steering"]["supported"].as_bool() == Some(true)
+        || info["agentCapabilities"]["_meta"]["steering"]["supported"].as_bool() == Some(true)
+}
+
+fn is_method_not_found(err: &anyhow::Error) -> bool {
+    let msg = format!("{err:#}");
+    msg.contains("Method not found") || msg.contains("unknown method") || msg.contains("-32601")
+}
+
+/// Whether `sid`'s live ACP engine can inject a queued message mid-turn
+/// without cancelling the active turn. Used to avoid popping/requeuing on
+/// step boundaries for engines (like current Gemini CLI) that only support
+/// explicit manual Steer via interrupt-and-send.
+pub fn can_auto_steer(app: &App, sid: &str) -> bool {
+    let Ok((c, _, _)) = running_turn(app, sid) else { return false };
+    let info = c.info.lock().unwrap().clone();
+    supports_acp_steering(&info) || matches!(c.engine.as_str(), "antigravity" | "grok")
+}
+
+fn running_turn(app: &App, sid: &str) -> Result<(Arc<Client>, String, u64)> {
+    let meta = app.meta(sid).context("no such session")?;
+    let c = running(app, &meta.engine, &meta.account).context("the agent is not running")?;
+    let map = app.sessions.lock().unwrap();
+    match map.get(sid).map(|s| &s.backend) {
+        Some(Backend::Acp { session_id, epoch, turn: Some(token), .. }) if *epoch == c.epoch => Ok((c, session_id.clone(), *token)),
+        _ => bail!("no running turn"),
+    }
+}
+
+/// Inject a message into an active ACP turn:
+/// - `_session/steering` when `initialize` advertises `_meta.steering.supported` (OpenCode 2.4+, etc.)
+/// - concurrent `session/prompt` on Antigravity (`agy acp` steers a running turn on a second prompt)
+/// - `_x.ai/interject` on Grok
+/// - `SteerOutcome::Unsupported` when the agent lacks native mid-turn steering
+pub async fn steer(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Result<SteerOutcome> {
+    let (c, acp_sid, token) = running_turn(app, sid)?;
+    let info = c.info.lock().unwrap().clone();
+    if supports_acp_steering(&info) {
+        let blocks = prompt(&c, text, files);
+        let answer = match c.request("_session/steering", json!({ "sessionId": acp_sid, "prompt": blocks })).await {
+            Ok(answer) => answer,
+            Err(e) if is_method_not_found(&e) => return Ok(SteerOutcome::Unsupported),
+            Err(e) => return Err(e),
+        };
+        if answer["outcome"].as_str() == Some("promptRequired") {
+            bail!("no running turn");
+        }
+        return Ok(SteerOutcome::Steered(None));
+    }
+    if c.engine == "antigravity" {
+        let blocks = prompt(&c, text, files);
+        let id = c.take_id();
+        let (tx, mut rx) = oneshot::channel();
+        c.prompts.lock().unwrap().insert(id, (sid.to_string(), token));
+        c.steers.lock().unwrap().insert(id, tx);
+        if !crate::private::internal(sid) {
+            c.proc.save(app, &format!("acp-prompt:{id}"), Some(json!({ "sid": sid })));
+        }
+        c.send(json!({ "jsonrpc": "2.0", "id": id, "method": "session/prompt", "params": { "sessionId": acp_sid, "prompt": blocks } }));
+        return match tokio::time::timeout(STEER_ACK_WAIT, &mut rx).await {
+            Ok(Ok(Ok(deferred))) => Ok(SteerOutcome::Steered(deferred)),
+            Ok(Ok(Err(e))) => Err(anyhow!("Antigravity session/prompt: {e}")),
+            Ok(Err(_)) => Err(anyhow!("Antigravity stopped before answering session/prompt")),
+            Err(_) => {
+                // Still running after the immediate-error window: accepted.
+                // If `on_line` already took the watcher, read its result.
+                if c.steers.lock().unwrap().remove(&id).is_some() {
+                    Ok(SteerOutcome::Steered(None))
+                } else {
+                    match rx.await {
+                        Ok(Ok(deferred)) => Ok(SteerOutcome::Steered(deferred)),
+                        Ok(Err(e)) => Err(anyhow!("Antigravity session/prompt: {e}")),
+                        Err(_) => Err(anyhow!("Antigravity stopped before answering session/prompt")),
+                    }
+                }
+            }
+        };
+    }
+    if c.engine == "grok" {
+        let content = attachments::prompt_text(text, files);
+        return match c.request("_x.ai/interject", json!({ "sessionId": acp_sid, "text": content })).await {
+            Ok(_) => Ok(SteerOutcome::Steered(None)),
+            Err(e) if is_method_not_found(&e) => Ok(SteerOutcome::Unsupported),
+            Err(e) => Err(e),
+        };
+    }
+    Ok(SteerOutcome::Unsupported)
+}
+
 impl Client {
     fn finish_prompt(&self, app: &Arc<App>, sid: &str, token: u64, res: Result<Value, String>) {
         // Ended here already (Stop that the agent ignored): nothing more to say.
@@ -1105,8 +1266,8 @@ pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc:
         let Some(sid) = saved["sid"].as_str().map(str::to_string) else { continue };
         // Read before taking `sessions`: it asks the session what it may use.
         let servers = mcp_servers(app, &sid);
-        let prompt = prompts.iter().find(|(_, s)| *s == sid).map(|(id, _)| *id);
-        let token = prompt.map(|_| EPOCH.fetch_add(1, Ordering::Relaxed));
+        let sid_prompts: Vec<u64> = prompts.iter().filter(|(_, s)| *s == sid).map(|(id, _)| *id).collect();
+        let token = (!sid_prompts.is_empty()).then(|| EPOCH.fetch_add(1, Ordering::Relaxed));
         let stream = {
             let mut map = app.sessions.lock().unwrap();
             let Some(s) = map.get_mut(&sid) else { continue };
@@ -1118,8 +1279,11 @@ pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc:
         if token.is_some() {
             c.streams.lock().unwrap().insert(sid.clone(), stream);
         }
-        if let (Some(id), Some(token)) = (prompt, token) {
-            c.prompts.lock().unwrap().insert(id, (sid.clone(), token));
+        if let Some(token) = token {
+            let mut map = c.prompts.lock().unwrap();
+            for id in sid_prompts {
+                map.insert(id, (sid.clone(), token));
+            }
         }
     }
     for (request_id, a) in approvals {
@@ -1213,6 +1377,7 @@ pub fn end_turn_here(app: &Arc<App>, sid: &str) {
         let ids: Vec<u64> = c.prompts.lock().unwrap().iter().filter(|(_, (s, _))| s == sid).map(|(id, _)| *id).collect();
         for id in ids {
             c.prompts.lock().unwrap().remove(&id);
+            c.steers.lock().unwrap().remove(&id);
             c.proc.save(app, &format!("acp-prompt:{id}"), None);
         }
     }

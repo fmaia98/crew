@@ -54,6 +54,9 @@ export function runAgent({ engine, state, account, loggedIn }) {
       write({ id, method, params });
     });
   const cancelled = new Map();
+  // Active turns by ACP session id: holds steered inputs and extra concurrent
+  // prompt ids (Antigravity's mid-turn `session/prompt` steering).
+  const active = new Map();
   // Each session's `crew` server, as session/new, resume or load gave it.
   const tools = new Map();
   const keepTools = (sid, servers) => tools.set(sid, (servers ?? []).find((s) => s.name === "crew") ?? null);
@@ -117,6 +120,27 @@ export function runAgent({ engine, state, account, loggedIn }) {
     const s = sessions.get(sid);
     if (!s) return write({ id, error: { code: -32602, message: `unknown session ${sid}` } });
     const text = (params.prompt ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+    if (engine === "antigravity" && active.has(sid)) {
+      const run = active.get(sid);
+      if (run.waitingPermission) {
+        return write({
+          id,
+          error: {
+            code: -32000,
+            message: "the running prompt is waiting for a permission or question answer; answer it or send session/cancel, then send this prompt again",
+          },
+        });
+      }
+      if (dir) {
+        appendFileSync(
+          `${dir}/acp-prompts.jsonl`,
+          JSON.stringify({ engine, account, sessionId: sid, model: s.model, effort: s.effort, mode: s.mode, steered: true, prompt: params.prompt }) + "\n",
+        );
+      }
+      run.steered.push(text);
+      run.extraIds.push(id);
+      return;
+    }
     if (dir) {
       appendFileSync(
         `${dir}/acp-prompts.jsonl`,
@@ -124,6 +148,18 @@ export function runAgent({ engine, state, account, loggedIn }) {
       );
     }
     cancelled.set(sid, false);
+    const run = { id, steered: [], extraIds: [], waitingPermission: false };
+    active.set(sid, run);
+    const finish = (result) => {
+      if (active.get(sid) === run) active.delete(sid);
+      write({ id, result });
+      for (const extra of run.extraIds) write({ id: extra, result });
+    };
+    const fail = (error) => {
+      if (active.get(sid) === run) active.delete(sid);
+      write({ id, error });
+      for (const extra of run.extraIds) write({ id: extra, error });
+    };
     const say = async (reply) => {
       const third = Math.ceil(reply.length / 3);
       for (const part of [reply.slice(0, third), reply.slice(third, 2 * third), reply.slice(2 * third)]) {
@@ -131,16 +167,22 @@ export function runAgent({ engine, state, account, loggedIn }) {
         await sleep(5);
       }
     };
-    const permission = (toolCall) =>
-      ask("session/request_permission", {
-        sessionId: sid,
-        toolCall,
-        options: [
-          { optionId: "once", kind: "allow_once", name: "Allow once" },
-          { optionId: "always", kind: "allow_always", name: "Always allow" },
-          { optionId: "reject", kind: "reject_once", name: "Reject" },
-        ],
-      });
+    const permission = async (toolCall) => {
+      run.waitingPermission = true;
+      try {
+        return await ask("session/request_permission", {
+          sessionId: sid,
+          toolCall,
+          options: [
+            { optionId: "once", kind: "allow_once", name: "Allow once" },
+            { optionId: "always", kind: "allow_always", name: "Always allow" },
+            { optionId: "reject", kind: "reject_once", name: "Reject" },
+          ],
+        });
+      } finally {
+        run.waitingPermission = false;
+      }
+    };
     const allowed = (answer) => answer?.outcome?.outcome === "selected" && answer.outcome.optionId !== "reject";
 
     const calls = toolMarkers(text);
@@ -159,9 +201,9 @@ export function runAgent({ engine, state, account, loggedIn }) {
         results.push(r);
       }
       await say(afterCalls(results));
-      return write({ id, result: { stopReason: "end_turn" } });
+      return finish({ stopReason: "end_turn" });
     }
-    if (text.includes("[fail]")) return write({ id, error: { code: -32603, message: "fake failure" } });
+    if (text.includes("[fail]")) return fail({ code: -32603, message: "fake failure" });
     if (text.includes("[exit]")) {
       update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Going…" } });
       await sleep(20);
@@ -171,20 +213,26 @@ export function runAgent({ engine, state, account, loggedIn }) {
       update(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Weighing it. " } });
       update(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Decided." } });
       await say("Thought it through.");
-      return write({ id, result: { stopReason: "end_turn" } });
+      return finish({ stopReason: "end_turn" });
     }
     if (text.includes("[question]") && engine === "antigravity") {
       const toolCall = { toolCallId: `interaction_${++n}`, title: "Which colour?", kind: "other", status: "pending" };
-      const answer = await ask("session/request_permission", {
-        sessionId: sid,
-        toolCall,
-        options: [
-          { optionId: "q-red", kind: "allow_once", name: "Red" },
-          { optionId: "q-blue", kind: "allow_once", name: "Blue" },
-        ],
-      });
+      run.waitingPermission = true;
+      let answer;
+      try {
+        answer = await ask("session/request_permission", {
+          sessionId: sid,
+          toolCall,
+          options: [
+            { optionId: "q-red", kind: "allow_once", name: "Red" },
+            { optionId: "q-blue", kind: "allow_once", name: "Blue" },
+          ],
+        });
+      } finally {
+        run.waitingPermission = false;
+      }
       await say(answer?.outcome?.outcome === "selected" ? `Picked ${answer.outcome.optionId}` : "No answer");
-      return write({ id, result: { stopReason: "end_turn" } });
+      return finish({ stopReason: "end_turn" });
     }
     if (text.includes("[cmd]")) {
       const call = { toolCallId: `call-${++n}`, title: "bash", kind: "execute", status: "pending", rawInput: { command: "echo hi" } };
@@ -192,12 +240,14 @@ export function runAgent({ engine, state, account, loggedIn }) {
       const answer = await permission(call);
       if (allowed(answer)) {
         update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "completed", content: [{ type: "content", content: { type: "text", text: "hi" } }] });
-        await say("Ran it.");
+        await sleep(400);
+        const steered = run.steered.length ? ` | steered: ${run.steered.join(" / ")}` : "";
+        await say(`Ran it.${steered}`);
       } else {
         update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "failed", content: [{ type: "content", content: { type: "text", text: "refused" } }] });
         await say("Skipped it.");
       }
-      return write({ id, result: { stopReason: cancelled.get(sid) ? "cancelled" : "end_turn" } });
+      return finish({ stopReason: cancelled.get(sid) ? "cancelled" : "end_turn" });
     }
     if (text.includes("[edit]")) {
       const path = `${s.cwd}/notes.txt`;
@@ -214,7 +264,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
         update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "failed" });
         await say("Left it alone.");
       }
-      return write({ id, result: { stopReason: "end_turn" } });
+      return finish({ stopReason: "end_turn" });
     }
     if (text.includes("[steps]")) {
       update(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Planning the steps." } });
@@ -223,14 +273,15 @@ export function runAgent({ engine, state, account, loggedIn }) {
         update(sid, { sessionUpdate: "tool_call", ...call });
         await sleep(400);
         update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "completed", content: [{ type: "content", content: { type: "text", text: `step ${i}` } }] });
-        if (cancelled.get(sid)) return write({ id, result: { stopReason: "cancelled" } });
+        if (cancelled.get(sid)) return finish({ stopReason: "cancelled" });
       }
+      const steered = run.steered.length ? ` | steered: ${run.steered.join(" / ")}` : "";
       // The answer streams in two parts with a pause between, so a yardd
       // restarted in the pause has to finish a message it did not start.
       update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Echo: " } });
       await sleep(600);
-      update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: text.split("\n")[0] } });
-      return write({ id, result: { stopReason: "end_turn" } });
+      update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: `${text.split("\n")[0]}${steered}` } });
+      return finish({ stopReason: "end_turn" });
     }
     if (text.includes("[slow]") || text.includes("[stuck]") || text.includes("[late]")) {
       update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Working" } });
@@ -243,10 +294,10 @@ export function runAgent({ engine, state, account, loggedIn }) {
       }
       if (text.includes("[stuck]")) return;
       while (!cancelled.get(sid)) await sleep(20);
-      return write({ id, result: { stopReason: "cancelled" } });
+      return finish({ stopReason: "cancelled" });
     }
     await say(`Echo: ${text.split("\n")[0]}`);
-    write({ id, result: { stopReason: "end_turn" } });
+    finish({ stopReason: "end_turn" });
   }
 
   const handle = async (msg) => {
@@ -266,6 +317,9 @@ export function runAgent({ engine, state, account, loggedIn }) {
             protocolVersion: 1,
             agentCapabilities: { loadSession: true, promptCapabilities: { image: true }, ...(engine === "gemini" ? {} : { sessionCapabilities: { resume: {} } }) },
             authMethods: [{ id: engine, name: engine }],
+            ...(engine === "opencode" && process.env.YARD_TEST_ACP_NO_STEER !== "1"
+              ? { _meta: { steering: { supported: true } } }
+              : {}),
             ...(engine === "grok"
               ? {
                   _meta: {
@@ -286,6 +340,39 @@ export function runAgent({ engine, state, account, loggedIn }) {
               : {}),
           },
         });
+      case "_session/steering": {
+        if (engine !== "opencode" || process.env.YARD_TEST_ACP_NO_STEER === "1") {
+          return write({ id: msg.id, error: { code: -32601, message: "Method not found" } });
+        }
+        const s = sessions.get(p.sessionId);
+        if (!s) return write({ id: msg.id, error: { code: -32602, message: `unknown session ${p.sessionId}` } });
+        const run = active.get(p.sessionId);
+        if (!run) return write({ id: msg.id, result: { outcome: "promptRequired", reason: "noRunningTurn" } });
+        const text = (p.prompt ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+        if (dir) {
+          appendFileSync(
+            `${dir}/acp-prompts.jsonl`,
+            JSON.stringify({ engine, account, sessionId: p.sessionId, model: s.model, effort: s.effort, mode: s.mode, method: "_session/steering", steered: true, prompt: p.prompt }) + "\n",
+          );
+        }
+        run.steered.push(text);
+        return write({ id: msg.id, result: { outcome: "injected" } });
+      }
+      case "_x.ai/interject": {
+        if (engine !== "grok") return write({ id: msg.id, error: { code: -32601, message: "Method not found" } });
+        const s = sessions.get(p.sessionId);
+        if (!s) return write({ id: msg.id, error: { code: -32602, message: `unknown session ${p.sessionId}` } });
+        const run = active.get(p.sessionId);
+        if (!run) return write({ id: msg.id, error: { code: -32000, message: "no running turn" } });
+        if (dir) {
+          appendFileSync(
+            `${dir}/acp-prompts.jsonl`,
+            JSON.stringify({ engine, account, sessionId: p.sessionId, model: s.model, effort: s.effort, mode: s.mode, method: "_x.ai/interject", steered: true, text: p.text }) + "\n",
+          );
+        }
+        run.steered.push(p.text ?? "");
+        return write({ id: msg.id, result: { ok: true } });
+      }
       // Grok's credit allowance, as its agent answers the TUI's /usage. The
       // field names are the ones in grok 1.0.77's BillingConfig; the nesting
       // and value types are a guess (no signed-in account to read one from).

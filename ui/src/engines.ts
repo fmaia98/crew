@@ -37,13 +37,18 @@ export const ENGINE_ACCOUNT: Partial<Record<Engine, string>> = { codex: "ChatGPT
 /** OpenCode runs on providers, each logged in on its own: its Log in adds one. */
 export const addsProviders = (engine: Engine) => engine === "opencode";
 
-/** Whether a message sent mid-turn joins the running turn at the agent's next
- *  step (yardd's `engines::can_steer`). The ACP engines take no input inside
- *  a turn, so yardd sends it as the next one. */
-export const canSteer = (engine: Engine) => engine === "claude" || engine === "codex";
+/** Whether a message sent mid-turn can steer the running turn
+ *  (yardd's `engines::can_steer`). Every engine supports steering: Claude,
+ *  Codex, OpenCode (`_session/steering`), Antigravity (mid-turn
+ *  `session/prompt`), Grok (`_x.ai/interject`), and ACP engines without
+ *  native steering by interrupting and starting the chosen message on Steer. */
+export const canSteer = (_engine: Engine) => true;
 
-/** When a queued message reaches the agent, as the queue and the send button say it. */
-export const queuedHint = (engine: Engine) => (canSteer(engine) ? "the mate reads it after its current step" : "sent when the current turn ends");
+/** When a queued message reaches the agent, as the queue and the send button say it.
+ *  Gemini's ACP server aborts on a second prompt, so queued messages wait for the
+ *  turn to end unless the user clicks Steer. */
+export const queuedHint = (engine: Engine) =>
+  engine === "gemini" ? "sent when the current turn ends" : "the mate reads it after its current step";
 
 /** Claude and Codex are always offered, as before there were more; any other
  *  engine only once its host reports models for it (it is installed there). */

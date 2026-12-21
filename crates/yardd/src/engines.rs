@@ -22,10 +22,13 @@ pub fn name(engine: &str) -> &'static str {
     }
 }
 
-/// Whether a message sent mid-turn can join the running turn at its next
-/// step. Engines that cannot take it get it as the next turn.
+/// Whether a message sent mid-turn can steer the running turn. Every engine
+/// supports steering: Claude, Codex, OpenCode (`_session/steering`),
+/// Antigravity (mid-turn `session/prompt`), Grok (`_x.ai/interject`), and
+/// any ACP engine without native mid-turn injection via interrupt-and-send
+/// when the user explicitly clicks Steer.
 pub fn can_steer(engine: &str) -> bool {
-    matches!(engine, "claude" | "codex")
+    is_engine(engine)
 }
 
 #[cfg(test)]
@@ -36,8 +39,10 @@ mod tests {
     fn every_engine_has_a_name() {
         for engine in ALL {
             assert!(is_engine(engine));
+            assert!(can_steer(engine), "{engine}");
             assert_ne!(name(engine), "an unknown engine", "{engine}");
         }
         assert!(!is_engine("gpt"));
+        assert!(!can_steer("gpt"));
     }
 }
