@@ -111,7 +111,7 @@ struct SessionView: View {
                             MateWorkingLine(mate: mate, line: MateWorking.line(items))
                                 .padding(.top, 2)
                         } else {
-                            WorkingIndicator(since: turnStart(items))
+                            WorkingIndicator(since: turnStart(items), engine: session?.engine ?? .claude)
                                 .padding(.top, 2)
                         }
                     }
@@ -320,9 +320,9 @@ struct SessionView: View {
         let topFlush = same(row, above)
         switch row {
         case .activity(_, let entries):
-            ActivityCard(mate: mate, entries: entries, live: below == nil && session?.status == .running)
+            ActivityCard(mate: mate, engine: session?.engine ?? .claude, entries: entries, live: below == nil && session?.status == .running, since: turnStart(yard.items(id)))
         case .tools(_, let nodes):
-            ToolGroupView(nodes: nodes)
+            ToolGroupView(nodes: nodes, accent: (session?.engine ?? .claude).tint)
         case .item(let item):
             switch item {
             case .user(_, let text, let attachments, let steered):

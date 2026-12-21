@@ -58,7 +58,8 @@ import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention, runTime } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
 import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelProvider, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
-import { didNotRun, duration, handoffLinks, layout, sessionSubagents, stillPinned, summarize, stepCommand, thoughtLine, toolLabel, type Row, type WorkItem } from "./thread";
+import { handoffLinks, layout, sessionSubagents, stillPinned } from "./thread";
+import { ActivityRow, LiveActivity, StepRow, SubagentRow, type ActivityActor } from "./ToolActivity";
 import { voiceCue, type Cue } from "./voice";
 import { useVoice } from "./useVoice";
 import { MobileSetup, MobileSetupButton } from "./MobileSetup";
@@ -3781,8 +3782,13 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
   const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
+  const actor = useMemo<ActivityActor>(
+    () => (agent ? { kind: "agent", agent } : { kind: "engine", engine: meta.engine }),
+    [agent, meta.engine],
+  );
   const mate = !!agent;
   const rows = useMemo(() => layout(items, running, mate), [items, running, mate]);
+  const hasLiveWork = working && rows.some((r) => (r.type === "work" && r.live) || (r.type === "activity" && !!r.live));
   const paint = agent && matePaint(agent.color);
   // A conversation an agent left behind when it moved: read, not answered.
   const sharedDm = agent?.chat === meta.id && state.slack?.agentApps?.[agent.id]?.ownerDmSync;
@@ -4074,7 +4080,15 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
                 {row.entries.map((entry) => <ArtifactCard key={entry.key} reference={entry.artifact} selected={entry.artifact.id === artifact?.id} actions={actions} onOpen={openArtifact} />)}
               </div>
             ) : (
-              <RowView key={row.key} row={row} render={renderItem} widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />} />
+              <ActivityRow
+                key={row.key}
+                row={row}
+                render={renderItem}
+                widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />}
+                working={working}
+                since={turnStart}
+                actor={actor}
+              />
             ))}
             {meta.claudeResumeAt && (
               <div className="note" role="status">
@@ -4082,12 +4096,18 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
                 {online && <button className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>Cancel resume</button>}
               </div>
             )}
-            {working && <Working since={mate ? null : turnStart} />}
+            {working && !hasLiveWork && <LiveActivity entries={[]} since={turnStart} actor={actor} showWaitingRows={!mate} />}
             {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
             {/* The turn is over but subagents it started still work (yardd's
                 `background`): said here, not only on the sidebar row. */}
             {!busy && !!meta.background?.length && (
-              <Working label={meta.background.length === 1 ? "1 subagent still working" : `${meta.background.length} subagents still working`} since={null} />
+              <LiveActivity
+                entries={[]}
+                since={null}
+                actor={actor}
+                label={meta.background.length === 1 ? "1 subagent still working" : `${meta.background.length} subagents still working`}
+                sublabel="Running in the background…"
+              />
             )}
           </div>
         </div>
@@ -4419,246 +4439,12 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-/** Seconds since `since` (ms), ticking. The tick writes the DOM directly, so a
- *  long thread does not re-render every second. */
-function Elapsed({ since }: { since: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const tick = () => {
-      if (ref.current) ref.current.textContent = duration(Date.now() - since);
-    };
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [since]);
-  return <span ref={ref} />;
-}
-
-function Working({ since, label = "Working" }: { since: number | null; label?: string }) {
-  return (
-    <div className="working" role="status">
-      <span className="shimmer">{label}</span>
-      {since != null && (
-        <span className="muted small">
-          for <Elapsed since={since} />
-        </span>
-      )}
-    </div>
-  );
-}
-
-function RowView({ row, render, widget }: { row: Row; render(item: Item): ReactNode; widget?(tool: ToolItem): ReactNode }) {
-  if (row.type === "item") return <>{render(row.item)}</>;
-  if (row.type === "artifacts") return null;
-  if (row.type === "activity") return <MateActivity row={row} render={render} />;
-  if (row.type === "work") return <WorkGroup entries={row.entries} live={row.live} />;
-  if (row.type === "widget") return <>{widget?.(row.tool) ?? null}</>;
-  if (row.type === "stopped") return <div className="stopped-mark muted">{row.ms != null ? `Stopped after ${duration(row.ms)}` : "Stopped"}</div>;
-  return <TurnFold row={row} render={render} />;
-}
-
-function MateActivity({ row, render }: { row: Extract<Row, { type: "activity" }>; render(item: Item): ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="work mate-activity">
-      <button className="work-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Activity{row.failed && <span> · Failed step</span>}
-        <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
-      </button>
-      {open && <div className="fold-body">{row.entries.map(render)}</div>}
-    </div>
-  );
-}
-
-/** A finished turn's work, folded above its answer. */
-function TurnFold({ row, render }: { row: Extract<Row, { type: "fold" }>; render(item: Item): ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const verb = row.status === "interrupted" ? "Stopped after" : "Worked for";
-  const label = row.ms != null ? `${verb} ${duration(row.ms)}` : row.status === "interrupted" ? "Stopped" : "Worked";
-  // Its messages and steps follow in place: this line only says how long.
-  if (row.inline)
-    return (
-      <div className="fold">
-        <div className="fold-row fold-row-static">
-          <span>{label}</span>
-          {row.summary && <span className="muted">· {row.summary}</span>}
-        </div>
-      </div>
-    );
-  return (
-    <div className="fold">
-      <button className="fold-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{label}</span>
-        {row.summary && <span className="muted">· {row.summary}</span>}
-        <span className={`tool-chevron ${open ? "open" : ""}`}>
-          <Icon d={CHEVRON_RIGHT} size={12} />
-        </span>
-      </button>
-      {open && (
-        <div className="fold-body">
-          {row.rows.map((r) => (
-            <RowView key={r.key} row={r} render={render} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Tool calls and thinking between messages. While live, only the latest
- *  step shows; once done, one summary line that opens the list. */
-function WorkGroup({ entries, live }: { entries: WorkItem[]; live: boolean }) {
-  const [open, setOpen] = useState(false);
-  if (entries.length === 1) return <WorkEntry entry={entries[0]} />;
-  if (live && !open) {
-    return (
-      <div className="work">
-        <button className="work-more" onClick={() => setOpen(true)}>
-          {entries.length - 1} earlier {entries.length === 2 ? "step" : "steps"}
-        </button>
-        <WorkEntry entry={entries[entries.length - 1]} />
-      </div>
-    );
-  }
-  return (
-    <div className="work">
-      <button className="work-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{summarize(entries) || "Worked"}</span>
-        <span className={`tool-chevron ${open ? "open" : ""}`}>
-          <Icon d={CHEVRON_RIGHT} size={12} />
-        </span>
-      </button>
-      {open && (
-        <div className="work-list">
-          {entries.map((e) => (
-            <WorkEntry key={e.key} entry={e} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function WorkEntry({ entry }: { entry: WorkItem }) {
-  const [open, setOpen] = useState(false);
-  if (entry.kind === "reasoning") {
-    const line = thoughtLine(entry.text);
-    return (
-      <div className="tool">
-        <button className="tool-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className={`tool-chevron ${open ? "open" : ""}`}>
-            <Icon d={CHEVRON_RIGHT} size={12} />
-          </span>
-          <span className={entry.streaming ? "shimmer" : ""}>{entry.streaming ? "Thinking" : "Thought"}</span>
-          {line && <span className="thought-line">{line}</span>}
-        </button>
-        {open && (
-          <div className="thought">
-            <Markdown text={entry.text} />
-          </div>
-        )}
-      </div>
-    );
-  }
-  if (entry.agent || entry.steps?.length) return <AgentEntry entry={entry} />;
-  const expandable = entry.input != null || !!entry.output;
-  const command = stepCommand(entry);
-  return (
-    <div className="tool">
-      <div className="tool-line">
-        <button className="tool-row" aria-expanded={open} disabled={!expandable} onClick={() => setOpen(!open)}>
-          <span className={`tool-chevron ${open ? "open" : ""} ${expandable ? "" : "hidden"}`}>
-            <Icon d={CHEVRON_RIGHT} size={12} />
-          </span>
-          {/* Engines title a command "Ran" and an edit "Edited" from the start;
-              while its approval is open or after a denial it never happened. */}
-          <span className="tool-label">{toolLabel(entry)}</span>
-          {entry.detail && <code>{entry.detail}</code>}
-          {entry.state === "running" && entry.asked !== "waiting" && <span className="pulse" aria-label="running" />}
-          {entry.asked === "waiting" && toolLabel(entry) === entry.title && <span className="muted">· waiting</span>}
-          {didNotRun(entry) ? (
-            <span className="muted">· {entry.asked === "denied" ? "denied" : "not answered"}</span>
-          ) : (
-            entry.state === "failed" && <span className="bad">· failed</span>
-          )}
-        </button>
-        {command && <CopyButton text={command} label="Copy command" />}
-      </div>
-      {open && entry.input != null && <CopyBlock text={JSON.stringify(entry.input, null, 2)} className="tool-output" label="Copy input" />}
-      {open && entry.output && <CopyBlock text={entry.output} className="tool-output" label="Copy output" />}
-    </div>
-  );
-}
-
 /** Preformatted text with Copy beside it: code, commands' output. */
 export function CopyBlock({ text, className, label = "Copy" }: { text: string; className: string; label?: string }) {
   return (
     <div className={`copy-block ${className}-block`}>
       <pre className={className}>{text}</pre>
       <CopyButton text={text} label={label} className="copy-corner" />
-    </div>
-  );
-}
-
-/** A subagent: one line, collapsed. Open, the steps it took and its report. */
-function AgentEntry({ entry, card = false }: { entry: ToolItem; card?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const steps = entry.steps ?? [];
-  const expandable = steps.length > 0 || !!entry.output;
-  const latest = steps[steps.length - 1];
-  const parts = [
-    entry.state === "running" ? "running" : entry.state === "failed" ? "failed" : "done",
-    entry.state !== "running" && entry.ms != null ? duration(entry.ms) : null,
-    steps.length ? `${steps.length} ${steps.length === 1 ? "step" : "steps"}` : null,
-  ].filter(Boolean);
-  const chevron = (
-    <span className={`tool-chevron ${open ? "open" : ""} ${expandable ? "" : "hidden"}`}>
-      <Icon d={CHEVRON_RIGHT} size={12} />
-    </span>
-  );
-  const status = (
-    <>
-      {entry.state === "running" && <span className="pulse" aria-label="running" />}
-      <span className={entry.state === "failed" ? "bad small" : "muted small"}>{parts.join(" · ")}</span>
-    </>
-  );
-  const latestLine = entry.state === "running" && latest && !open ? <code>{latest.detail}</code> : null;
-  return (
-    <div className={`tool agent ${card ? "subagent" : ""}`}>
-      {card ? (
-        // The pane lists only subagents, so the task leads and the word "Agent"
-        // goes; type, state and the latest step line up under it in every card.
-        <button className="tool-row subagent-head" aria-expanded={open} disabled={!expandable} onClick={() => setOpen(!open)}>
-          {chevron}
-          <span className="subagent-title">{entry.detail || "Agent"}</span>
-          <span className="subagent-meta">
-            {entry.agent && <span className="agent-type">{entry.agent}</span>}
-            {status}
-          </span>
-          {latestLine && <span className="subagent-latest">{latestLine}</span>}
-        </button>
-      ) : (
-        <button className="tool-row" aria-expanded={open} disabled={!expandable} onClick={() => setOpen(!open)}>
-          {chevron}
-          <span>Mate</span>
-          {entry.detail && <span className="agent-what">{entry.detail}</span>}
-          {entry.agent && <span className="agent-type">{entry.agent}</span>}
-          {status}
-          {latestLine}
-        </button>
-      )}
-      {open && (
-        <div className="agent-body">
-          {steps.length > 0 && (
-            <div className="work-list">
-              {steps.map((s) => (
-                <WorkEntry key={s.key} entry={s} />
-              ))}
-            </div>
-          )}
-          {entry.output && <CopyBlock text={entry.output} className="tool-output" label="Copy output" />}
-        </div>
-      )}
     </div>
   );
 }
@@ -4936,7 +4722,7 @@ function ItemView(props: {
       return <Markdown text={item.text} quotable names={props.names} />;
     case "tool":
     case "reasoning":
-      return <WorkEntry entry={item} />;
+      return <StepRow entry={item} />;
     case "turn":
     case "artifact":
       return null;
@@ -5089,7 +4875,7 @@ function WorkPane({
                 <strong>{agents.length} {agents.length === 1 ? "subagent" : "subagents"}</strong>
                 <span>{agents.filter((agent) => agent.state === "running").length} running</span>
               </div>
-              {agents.map((agent) => <AgentEntry key={agent.key} entry={agent} card />)}
+              {agents.map((agent) => <SubagentRow key={agent.key} entry={agent} card />)}
             </>
           ) : (
             <div className="workspace-empty">
