@@ -1,0 +1,141 @@
+{
+  "v": 1,
+  "claim": "Name iPhone alerts without reply previews, distinguish pending actions and return to the exact conversation on tap.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-push-routing",
+  "base": "8d5351145a610b7f34cae8a7adb95758b42b21da",
+  "head": "8cbe6a6fe811c831995ce1e04127fa4e3c789386",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/push.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Models.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Composer.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MatesHomeView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SettingsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/YardTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/mobile.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-21T00:27:20.058Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "355f55a8c3ffc319f063f0efeedcdbb3c51f3925",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "799651ae06e64b7647c2d6f1b45f5a67d6d1b92fffa3fba530c8a0ca16e4812b"
+        }
+      ],
+      "addedAt": "2026-12-21T00:27:20.118Z",
+      "cmd": "git grep -n \"A turn finished\\|pendingNotification\\|app.selection != nil\" -- crates/yardd/src/push.rs mobile/Crew/AppModel.swift mobile/Crew/UI/RootView.swift",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "355f55a8c3ffc319f063f0efeedcdbb3c51f3925",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "883e77ac4e37298f9bd2ee58ada795adabf253266b012978e54cf416cb61d64f"
+        }
+      ],
+      "addedAt": "2026-12-21T00:27:20.181Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd question_alert",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8cbe6a6fe811c831995ce1e04127fa4e3c789386",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "749956256f7c48e236731cb76193623d814f9d9498d46ebbb9c575355b50e767"
+        }
+      ],
+      "addedAt": "2026-12-21T00:31:37.555Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::tests",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "8cbe6a6fe811c831995ce1e04127fa4e3c789386",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "cb7c6b93ab4a75e9ff8e36d28406df229d07b696c483ac13eb7a4f5cad7cb645"
+        }
+      ],
+      "addedAt": "2026-12-21T00:31:43.745Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd",
+      "exit": 0
+    }
+  ]
+}

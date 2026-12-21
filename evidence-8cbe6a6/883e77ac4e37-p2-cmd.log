@@ -1,0 +1,28 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd question_alert
+# exit 101 after 26232 ms at 355f55a8c3ffc319f063f0efeedcdbb3c51f3925
+
+
+running 1 test
+test push::tests::question_alert_asks_for_an_answer_instead_of_approval ... FAILED
+
+failures:
+
+---- push::tests::question_alert_asks_for_an_answer_instead_of_approval stdout ----
+
+thread 'push::tests::question_alert_asks_for_an_answer_instead_of_approval' (3086006) panicked at crates/yardd/src/push.rs:216:9:
+assertion `left == right` failed
+  left: "A session needs your approval."
+ right: "Answer the question to continue."
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    push::tests::question_alert_asks_for_an_answer_instead_of_approval
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 215 filtered out; finished in 0.00s
+
+
+   Compiling yardd v0.36.3 (/home/giovani/.yard/wt/switchyard/fix-push-routing/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 26.18s
+     Running unittests src/main.rs (target/debug/build/yardd/3f2f6bcd8008f2e8/out/yardd-3f2f6bcd8008f2e8)
+error: test failed, to rerun pass `-p yardd --bin yardd`

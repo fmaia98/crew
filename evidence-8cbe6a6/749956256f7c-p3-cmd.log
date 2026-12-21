@@ -1,0 +1,15 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::tests
+# exit 0 after 6144 ms at 8cbe6a6fe811c831995ce1e04127fa4e3c789386
+
+
+running 3 tests
+test push::tests::question_alert_asks_for_an_answer_instead_of_approval ... ok
+test push::tests::names_are_per_device_and_never_include_replies_or_commands ... ok
+test push::tests::push_signs_http2_alerts_without_chat_content_and_retires_invalid_devices ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 214 filtered out; finished in 0.08s
+
+
+   Compiling yardd v0.36.3 (/home/giovani/.yard/wt/switchyard/fix-push-routing/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 6.02s
+     Running unittests src/main.rs (target/debug/build/yardd/3f2f6bcd8008f2e8/out/yardd-3f2f6bcd8008f2e8)
