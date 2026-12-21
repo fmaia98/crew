@@ -63,7 +63,7 @@ struct SettingsView: View {
                         }
                         Picker("Switch to iPhone after desktop idle", selection: Binding(
                             get: { notify.settings.desktopIdleSecs },
-                            set: { yard.setNotifySettings(["desktopIdleSecs": .int($0)]) }
+                            set: { yard.setNotifySettings(["desktopIdleSecs": .number(Double($0))]) }
                         )) {
                             Text("2 min").tag(120)
                             Text("5 min").tag(300)
