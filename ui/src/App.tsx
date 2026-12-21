@@ -774,6 +774,7 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
 }) {
   const { online, chat, asks, unread, mark, where, detail } = agentRowInfo(state, agent, seen);
   const threads = mateThreads(activePlaces(state, agent), agent.id);
+  const threadCount = `${threads.length} Slack ${threads.length === 1 ? "thread" : "threads"}`;
   const current = route.page === "session" ? route.id : undefined;
   const [view, setView] = useState<"closed" | "recent" | "all">("closed");
   const open = view !== "closed" && threads.length > 0;
@@ -807,11 +808,10 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
           <button
             className="agent-thread-toggle"
             aria-expanded={open}
-            aria-label={`${threads.length} Slack ${threads.length === 1 ? "thread" : "threads"} for ${agent.name}`}
-            title={open ? "Hide Slack threads" : "Show Slack threads"}
+            aria-label={`${threadCount} for ${agent.name}`}
+            title={`${open ? "Hide" : "Show"} ${threadCount}`}
             onClick={() => setView(open ? "closed" : "recent")}
           >
-            {threads.length}
             <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
           </button>
         )}
