@@ -1,0 +1,166 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-21T18:17:30.174Z",
+      "counts": {
+        "pass": 15,
+        "fail": 4
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "desktop-three-columns",
+          "status": "pass",
+          "ms": 3028
+        },
+        {
+          "label": "the-mac-apps-sidebar-is-glass",
+          "status": "pass",
+          "ms": 7288
+        },
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "pass",
+          "ms": 3837
+        },
+        {
+          "label": "narrow-hides-pane",
+          "status": "pass",
+          "ms": 3036
+        },
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "pass",
+          "ms": 5121
+        },
+        {
+          "label": "desktop-sidebars-collapse-independently",
+          "status": "fail",
+          "ms": 14463,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 4 {\"expect\":\"role:navigation:Sessions\",\"visible\":false}: expected \"role:navigation:Sessions\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-34-107Z/fail-desktop-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": " /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\"\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\" [pressed]\\n  - button \\\"Refresh processes\\\"\\n  - text: 1 process · 0% CPU · 5 MB\\n  - table:\\n    - rowgroup:\\n      - row \\\"PID Command CPU Memory Running Stop\\\":\\n        - cell \\\"PID\\\"\\n        - cell \\\"Command\\\"\\n        - cell \\\"CPU\\\"\\n        - cell \\\"Memory\\\"\\n        - cell \\\"Running\\\"\\n        - cell \\\"Stop\\\"\\n    - rowgroup:\\n      - row \\\"PID 2822651 terminal/bin/bash -l CPU 0% 5 MB Up 27s Stop process 2822651 /bin/bash -l\\\":\\n        - cell \\\"PID 2822651\\\"\\n        - cell \\\"terminal/bin/bash -l\\\":\\n          - button \\\"terminal/bin/bash -l\\\":\\n            - text: terminal\\n            - code: /bin/bash -l\\n        - cell \\\"CPU 0%\\\"\\n        - cell \\\"5 MB\\\"\\n        - cell \\\"Up 27s\\\"\\n        - cell \\\"Stop process 2822651 /bin/bash -l\\\":\\n          - button \\\"Stop process 2822651 /bin/bash -l\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 0,\n          \"eval\": \"localStorage.setItem(\\\"yard.sidebarWidth\\\", \\\"296\\\"); localStorage.setItem(\\\"yard.paneWidth\\\", \\\"360\\\"); true\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 4 {\\\"expect\\\":\\\"role:navigation:Sessions\\\",\\\"visible\\\":false}: expected \\\"role:navigation:Sessions\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-34-107Z/fail-desktop-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "mobile-panels-have-close-controls",
+          "status": "fail",
+          "ms": 17177,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 13 {\"expect\":\"css:button.workspace-toggle:focus\",\"text\":\"Workspace\"}: expected \"css:button.workspace-toggle:focus\" to contain \"Workspace\", got \"\"",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-48-560Z/fail-mobile-step13.png and the aria snapshot"
+            }
+          ],
+          "tail": "iovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-48-560Z/fail-mobile-step13.png\",\n        \"aria\": \"- main:\\n  - button \\\"Open sessions\\\"\\n  - navigation \\\"Navigation history\\\":\\n    - button \\\"Go back\\\"\\n    - button \\\"Go forward\\\" [disabled]\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-c1e5\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Workspace\\\"\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello 3:15 PM 3:15 PM\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Session setup: Fake Fast, Default, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-48-560Z/sessions-drawer-close-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        },\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-48-560Z/workspace-close-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 13 {\\\"expect\\\":\\\"css:button.workspace-toggle:focus\\\",\\\"text\\\":\\\"Workspace\\\"}: expected \\\"css:button.workspace-toggle:focus\\\" to contain \\\"Workspace\\\", got \\\"\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-15-48-560Z/fail-mobile-step13.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "mobile-main-column-usable",
+          "status": "pass",
+          "ms": 3760
+        },
+        {
+          "label": "mobile-hosts-page",
+          "status": "pass",
+          "ms": 2767
+        },
+        {
+          "label": "mobile-drawer-opens-and-closes",
+          "status": "fail",
+          "ms": 16869,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 15 {\"expect\":\"role:heading:[edit] TEST-fix the greeting\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-16-12-251Z/fail-mobile-step15.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\\"Navigation history\\\":\\n    - button \\\"Go back\\\"\\n    - button \\\"Go forward\\\" [disabled]\\n  - heading \\\"[edit] TEST-fix the greeting\\\" [level=1]\\n  - code: yard/edit-test-fix-the-greeting-c697\\n  - 'link \\\"Pull request #4242\\\"':\\n    - /url: https://github.com/test-owner/test-demo-app/pull/4242\\n    - text: \\\"PR #4242\\\"\\n  - 'button \\\"Review pull request #4242\\\"': Review\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Workspace\\\"\\n  - button \\\"Delete\\\"\\n  - text: \\\"[edit] TEST-fix the greeting 3:15 PM\\\"\\n  - code: src/lib.rs\\n  - text: \\\"@@ -1 +1,2 @@ fn kept() {} +fn added() {} 3:15 PM\\\"\\n  - paragraph: Edited src/lib.rs.\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Session setup: Fake Fast, Default, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-16-12-251Z/drawer-open-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 10,\n          \"eval\": \"document.elementFromPoint(370, 400).className\",\n          \"value\": \"drawer-backdrop\"\n        },\n        {\n          \"step\": 11,\n          \"eval\": \"document.elementFromPoint(370, 400).click() ?? 1\",\n          \"value\": 1\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 15 {\\\"expect\\\":\\\"role:heading:[edit] TEST-fix the greeting\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-16-12-251Z/fail-mobile-step15.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "mobile-menu-on-every-page",
+          "status": "pass",
+          "ms": 4971
+        },
+        {
+          "label": "mobile-delete-confirm-fits-the-bar",
+          "status": "pass",
+          "ms": 3586
+        },
+        {
+          "label": "mobile-delete-confirm-fits-the-bar-without-worktree",
+          "status": "pass",
+          "ms": 3584
+        },
+        {
+          "label": "mobile-delete-ask-keeps-the-title",
+          "status": "fail",
+          "ms": 4246,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 4 {\"eval\":\"(() => { const h = document.querySelector(\\\".main header.bar h1\\\"); const bar = document.querySelector(\\\".main header.bar\\\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-16-41-394Z/fail-mobile-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": "ath.round(bar.right); })()\",\n          \"equals\": true\n        },\n        \"reason\": \"eval returned false, expected true\",\n        \"screenshot\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-16-41-394Z/fail-mobile-step4.png\",\n        \"aria\": \"- main:\\n  - button \\\"Open sessions\\\"\\n  - navigation \\\"Navigation history\\\":\\n    - button \\\"Go back\\\"\\n    - button \\\"Go forward\\\" [disabled]\\n  - heading \\\"TEST-remove the old one\\\" [level=1]\\n  - button \\\"Delete session?\\\"\\n  - text: TEST-remove the old one 3:16 PM 3:16 PM\\n  - paragraph: \\\"Echo: TEST-remove the old one\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Session setup: Fake Fast, Default, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 4,\n          \"eval\": \"(() => { const h = document.querySelector(\\\".main header.bar h1\\\"); const bar = document.querySelector(\\\".main header.bar\\\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 4 {\\\"eval\\\":\\\"(() => { const h = document.querySelector(\\\\\\\".main header.bar h1\\\\\\\"); const bar = document.querySelector(\\\\\\\".main header.bar\\\\\\\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T18-16-41-394Z/fail-mobile-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "double-click-on-delete-only-asks",
+          "status": "pass",
+          "ms": 19743
+        },
+        {
+          "label": "send-stays-at-the-right",
+          "status": "pass",
+          "ms": 10628
+        },
+        {
+          "label": "new-session-send-shares-controls-row",
+          "status": "pass",
+          "ms": 4919
+        },
+        {
+          "label": "desktop-sidebar-is-a-column",
+          "status": "pass",
+          "ms": 2691
+        },
+        {
+          "label": "workspace-tabs-fit-minimum-width",
+          "status": "pass",
+          "ms": 6776
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "layout/desktop-sidebars-collapse-independently",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mobile-panels-have-close-controls",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mobile-drawer-opens-and-closes",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mobile-delete-ask-keeps-the-title",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

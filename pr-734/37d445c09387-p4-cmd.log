@@ -1,0 +1,40 @@
+$ verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons
+# exit 1 after 4055 ms at 655820b008bccfd03664c35d0308495f4bb7ad9d
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-21T17:55:06.481Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "fail",
+          "ms": 3094,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"eval\":\"(() => { const items = [...document.querySelectorAll(\\\".sidebar-rail .rail-item\\\")]; const idle = items.filter((b) => !b.classList.contains(\\\"active\\\") && !b.matches(\\\":hover\\\")); const active = document.querySelector(\\\".sidebar-rail .rail-item.active\\\"); const bg = getComputedStyle(active).backgroundColor; return items.length >= 8 && idle.length >= 7 && idle.every((b) => getComputedStyle(b).backgroundColor === \\\"rgba(0, 0, 0, 0)\\\") && bg !== \\\"rgba(0, 0, 0, 0)\\\" && /\\\\/|rgba/.test(bg) && !bg.endsWith(\\\", 1)\\\"); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T17-55-03-482Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "inal\\\"\\n  - button \\\"New terminal\\\"\\n  - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"(() => { const h = document.documentElement; h.classList.add(\\\"glass\\\", \\\"mac-overlay\\\"); h.style.background = \\\"linear-gradient(170deg, #e7b27a, #7d8fa6 62%, #3d4651)\\\"; return true; })()\",\n          \"value\": true\n        },\n        {\n          \"step\": 3,\n          \"eval\": \"(() => { const items = [...document.querySelectorAll(\\\".sidebar-rail .rail-item\\\")]; const idle = items.filter((b) => !b.classList.contains(\\\"active\\\") && !b.matches(\\\":hover\\\")); const active = document.querySelector(\\\".sidebar-rail .rail-item.active\\\"); const bg = getComputedStyle(active).backgroundColor; return items.length >= 8 && idle.length >= 7 && idle.every((b) => getComputedStyle(b).backgroundColor === \\\"rgba(0, 0, 0, 0)\\\") && bg !== \\\"rgba(0, 0, 0, 0)\\\" && /\\\\/|rgba/.test(bg) && !bg.endsWith(\\\", 1)\\\"); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"eval\\\":\\\"(() => { const items = [...document.querySelectorAll(\\\\\\\".sidebar-rail .rail-item\\\\\\\")]; const idle = items.filter((b) => !b.classList.contains(\\\\\\\"active\\\\\\\") && !b.matches(\\\\\\\":hover\\\\\\\")); const active = document.querySelector(\\\\\\\".sidebar-rail .rail-item.active\\\\\\\"); const bg = getComputedStyle(active).backgroundColor; return items.length >= 8 && idle.length >= 7 && idle.every((b) => getComputedStyle(b).backgroundColor === \\\\\\\"rgba(0, 0, 0, 0)\\\\\\\") && bg !== \\\\\\\"rgba(0, 0, 0, 0)\\\\\\\" && /\\\\\\\\/|rgba/.test(bg) && !bg.endsWith(\\\\\\\", 1)\\\\\\\"); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T17-55-03-482Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "layout/collapsed-rail-on-glass-is-bare-icons",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

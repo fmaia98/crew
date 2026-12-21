@@ -1,0 +1,76 @@
+$ verify/yv map run slack --recipe mate-thread-chevron-holds-the-row-end && verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons && verify/yv map run slack --recipe mate-thread-in-sidebar && (cd ui && bun test)
+# exit 0 after 36907 ms at afea74d37fba613c60f826cbf60deb3ef136f5e3
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-21T18:14:41.682Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-chevron-holds-the-row-end",
+          "status": "pass",
+          "ms": 7213
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-21T18:14:48.732Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "pass",
+          "ms": 6033
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-21T18:15:09.871Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-in-sidebar",
+          "status": "pass",
+          "ms": 20356
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+bun test v1.4.4 (38afee6c8)
+
+
+ 684 pass
+ 0 fail
+ 6634 expect() calls
+Ran 684 tests across 59 files. [704.00ms]

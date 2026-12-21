@@ -1,0 +1,40 @@
+$ verify/yv map run slack --recipe mate-thread-chevron-holds-the-row-end
+# exit 1 after 4137 ms at 655820b008bccfd03664c35d0308495f4bb7ad9d
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-21T17:55:02.382Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-chevron-holds-the-row-end",
+          "status": "fail",
+          "ms": 3363,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"eval\":\"(() => { const item = document.querySelector(\\\".agent-item.has-threads\\\"); const box = item.getBoundingClientRect(); const row = item.querySelector(\\\".agent-row\\\").getBoundingClientRect(); const chev = item.querySelector(\\\".agent-thread-toggle\\\").getBoundingClientRect(); const more = item.querySelector(\\\".row-more\\\"); const m = more.getBoundingClientRect(); const out = getComputedStyle(more).opacity !== \\\"0\\\"; return row.width >= box.width - 1 && box.right - chev.right <= 8 && chev.left >= row.left && chev.top >= row.top && chev.bottom <= row.bottom && (!out || m.right <= chev.left); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T17-54-59-502Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "odel Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"(() => { const item = document.querySelector(\\\".agent-item.has-threads\\\"); const box = item.getBoundingClientRect(); const row = item.querySelector(\\\".agent-row\\\").getBoundingClientRect(); const chev = item.querySelector(\\\".agent-thread-toggle\\\").getBoundingClientRect(); const more = item.querySelector(\\\".row-more\\\"); const m = more.getBoundingClientRect(); const out = getComputedStyle(more).opacity !== \\\"0\\\"; return row.width >= box.width - 1 && box.right - chev.right <= 8 && chev.left >= row.left && chev.top >= row.top && chev.bottom <= row.bottom && (!out || m.right <= chev.left); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"eval\\\":\\\"(() => { const item = document.querySelector(\\\\\\\".agent-item.has-threads\\\\\\\"); const box = item.getBoundingClientRect(); const row = item.querySelector(\\\\\\\".agent-row\\\\\\\").getBoundingClientRect(); const chev = item.querySelector(\\\\\\\".agent-thread-toggle\\\\\\\").getBoundingClientRect(); const more = item.querySelector(\\\\\\\".row-more\\\\\\\"); const m = more.getBoundingClientRect(); const out = getComputedStyle(more).opacity !== \\\\\\\"0\\\\\\\"; return row.width >= box.width - 1 && box.right - chev.right <= 8 && chev.left >= row.left && chev.top >= row.top && chev.bottom <= row.bottom && (!out || m.right <= chev.left); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52/.verify/drives/2026-12-21T17-54-59-502Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/mate-thread-chevron-holds-the-row-end",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

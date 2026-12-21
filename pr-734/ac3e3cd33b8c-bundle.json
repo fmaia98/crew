@@ -1,0 +1,408 @@
+{
+  "v": 1,
+  "claim": "A mate's Slack-thread chevron floats outside a shorter row, with a gap before ⋯, so its hover looks broken; the collapsed rail draws an opaque grey tile behind every icon on the Mac's glass sidebar.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-ui-is-not-good-6b52",
+  "base": "1f53b1df0ae219161a911791c94ca88e34d9bdf7",
+  "head": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Mates.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MatesHomeView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/YardTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-21T17:54:38.708Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "655820b008bccfd03664c35d0308495f4bb7ad9d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "78aeb6e6f017ed2e0c8d7bfa7415cbcca8892e8f0373042e5009df057ada8b3e"
+        },
+        {
+          "path": "p1-mate-row-hover-desktop.png",
+          "sha256": "533b485fc73888a546a947f6447d2cbdab780bbfa80c469d58fd03e3ff2890fa"
+        },
+        {
+          "path": "p1-chevron-hover-desktop.png",
+          "sha256": "7c1760e6e6d8fbe1ef3577a4d1ed12d49ee4bd7dd26a3278765df7a8c6314f64"
+        },
+        {
+          "path": "p1-rail-glass-desktop.png",
+          "sha256": "74c8e06506b564b0afb43634216274f78dd3343f4a4abce08fa5e26f172ccec8"
+        },
+        {
+          "path": "p1-rail-glass-hover-desktop.png",
+          "sha256": "59230faee416403bec4b0510b0f8162c827e4319607ea0bf8b911243eef4e9d0"
+        }
+      ],
+      "addedAt": "2026-12-21T17:54:58.151Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "655820b008bccfd03664c35d0308495f4bb7ad9d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "1c3c52eec9496bfacbb2c0c715e1994c285a048c92bfaddef9cddab79fa47c21"
+        },
+        {
+          "path": "p2-drawer-mobile.png",
+          "sha256": "c67a0a4e9b1534a07f670c01cf412a6a4b092887a695e8872481f83d3562c943"
+        },
+        {
+          "path": "p2-drawer-threads-open-mobile.png",
+          "sha256": "4fad35a99ff21fc7cb513700ab01f2c965d5c795835885c17affe273fa38b5a8"
+        }
+      ],
+      "addedAt": "2026-12-21T17:54:58.201Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "655820b008bccfd03664c35d0308495f4bb7ad9d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "374ae9665d3ddaa3e0452d56adc22472c4e25da4174edf8496b1aa15dc5a3c16"
+        }
+      ],
+      "addedAt": "2026-12-21T17:54:58.249Z",
+      "cmd": "verify/yv map run slack --recipe mate-thread-chevron-holds-the-row-end",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "655820b008bccfd03664c35d0308495f4bb7ad9d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "37d445c09387b3309e7d92f96d3a658cdbe156969e013bc00ba7e29d0edc7ae2"
+        }
+      ],
+      "addedAt": "2026-12-21T17:55:02.431Z",
+      "cmd": "verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons",
+      "exit": 1
+    },
+    {
+      "id": 12,
+      "ref": "base",
+      "kind": "regression",
+      "at": "655820b008bccfd03664c35d0308495f4bb7ad9d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p12-map-layout.json",
+          "sha256": "149c30d9e449e6eaa7c77dc93c083d2cc51e32610931357daa483790624ad6c8"
+        }
+      ],
+      "addedAt": "2026-12-21T18:08:21.185Z",
+      "cmd": "verify/yv map run layout",
+      "exit": 1,
+      "failingRecipes": [
+        "layout/collapsed-rail-on-glass-is-bare-icons",
+        "layout/desktop-sidebars-collapse-independently",
+        "layout/mobile-panels-have-close-controls",
+        "layout/mobile-drawer-opens-and-closes",
+        "layout/mobile-delete-ask-keeps-the-title"
+      ],
+      "passingRecipes": [
+        "layout/desktop-three-columns",
+        "layout/the-mac-apps-sidebar-is-glass",
+        "layout/narrow-hides-pane",
+        "layout/mac-overlay-titlebar",
+        "layout/mobile-main-column-usable",
+        "layout/mobile-hosts-page",
+        "layout/mobile-menu-on-every-page",
+        "layout/mobile-delete-confirm-fits-the-bar",
+        "layout/mobile-delete-confirm-fits-the-bar-without-worktree",
+        "layout/double-click-on-delete-only-asks",
+        "layout/send-stays-at-the-right",
+        "layout/new-session-send-shares-controls-row",
+        "layout/desktop-sidebar-is-a-column",
+        "layout/workspace-tabs-fit-minimum-width"
+      ]
+    },
+    {
+      "id": 13,
+      "ref": "base",
+      "kind": "regression",
+      "at": "655820b008bccfd03664c35d0308495f4bb7ad9d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p13-map-navigation.json",
+          "sha256": "bb4aa63f974212db11ffe97393ac2cb59ffe1d16873ccb28437766c0c4c5fed1"
+        }
+      ],
+      "addedAt": "2026-12-21T18:10:51.713Z",
+      "cmd": "verify/yv map run navigation",
+      "exit": 1,
+      "failingRecipes": [
+        "navigation/compact-conversation-menu"
+      ],
+      "passingRecipes": [
+        "navigation/slack-for-mates",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/the-palette-row-is-the-drawer-s",
+        "navigation/back-and-forward-live-in-the-page-bar",
+        "navigation/collapsed-rail-keeps-places-and-people",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/native-app-menu",
+        "navigation/history-and-sent-file",
+        "navigation/bracket-keys-walk-history",
+        "navigation/cross-harness-skills"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "4864bf966ab7190a90091aa9f61e6d12e3cf7f6417ba6269d7baca587b8b6678"
+        },
+        {
+          "path": "p7-mate-row-hover-desktop.png",
+          "sha256": "dd551430d95957f68598f65bf51b6dee20c134fbb4e2316e9e24e450255ed093"
+        },
+        {
+          "path": "p7-chevron-hover-desktop.png",
+          "sha256": "8ac29ffc9d75fb52157a8617fc673b38a64507c28174a0366265941aacd1ce19"
+        },
+        {
+          "path": "p7-rail-glass-desktop.png",
+          "sha256": "e186b1116a3a8da963556d2ca1d3d922a90b7af8f1f924dfe7d33addde1c4e29"
+        },
+        {
+          "path": "p7-rail-glass-hover-desktop.png",
+          "sha256": "65dc44b773a8c177d0ac612624b6960531e745c6d3fb4c653cd9b8850ba3b21c"
+        }
+      ],
+      "addedAt": "2026-12-21T18:14:33.585Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "6e7da495141f29a4b9ba540c1985b0d8303ed50e4618a4b6599568cb37841a1b"
+        },
+        {
+          "path": "p8-drawer-mobile.png",
+          "sha256": "f5afd766c8935c53f8bed518d0bf68d91585d23bf96111a8d490db502c570ba4"
+        },
+        {
+          "path": "p8-drawer-threads-open-mobile.png",
+          "sha256": "a65594a41e1229911b40e9ff2a30379613b7058179ed3151d9e01a07793d7579"
+        }
+      ],
+      "addedAt": "2026-12-21T18:14:33.641Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "0f4771dc141fd635b871b99a32afeb0b8a60708867ef76c56274631d2a75989d"
+        }
+      ],
+      "addedAt": "2026-12-21T18:14:33.684Z",
+      "cmd": "verify/yv map run slack --recipe mate-thread-chevron-holds-the-row-end && verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons && verify/yv map run slack --recipe mate-thread-in-sidebar && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "design",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-design.json",
+          "sha256": "6c69b9f28466c5833dbcf5ee6f2eae9dc266b63b38512f516d321d101ec0066c"
+        }
+      ],
+      "addedAt": "2026-12-21T18:15:10.635Z",
+      "cmd": "verify/yv design-check --base 1f53b1df0ae2",
+      "exit": 0
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "regression",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p11-map-layout.json",
+          "sha256": "58315ddc1b4aded5da07708b3d2528dec473c5c780f4bfe48569911476528097"
+        }
+      ],
+      "addedAt": "2026-12-21T18:15:10.727Z",
+      "cmd": "verify/yv map run layout",
+      "exit": 1,
+      "failingRecipes": [
+        "layout/desktop-sidebars-collapse-independently",
+        "layout/mobile-panels-have-close-controls",
+        "layout/mobile-drawer-opens-and-closes",
+        "layout/mobile-delete-ask-keeps-the-title"
+      ],
+      "passingRecipes": [
+        "layout/desktop-three-columns",
+        "layout/the-mac-apps-sidebar-is-glass",
+        "layout/collapsed-rail-on-glass-is-bare-icons",
+        "layout/narrow-hides-pane",
+        "layout/mac-overlay-titlebar",
+        "layout/mobile-main-column-usable",
+        "layout/mobile-hosts-page",
+        "layout/mobile-menu-on-every-page",
+        "layout/mobile-delete-confirm-fits-the-bar",
+        "layout/mobile-delete-confirm-fits-the-bar-without-worktree",
+        "layout/double-click-on-delete-only-asks",
+        "layout/send-stays-at-the-right",
+        "layout/new-session-send-shares-controls-row",
+        "layout/desktop-sidebar-is-a-column",
+        "layout/workspace-tabs-fit-minimum-width"
+      ]
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "regression",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p12-map-navigation.json",
+          "sha256": "c4a32fc5cf7d0caa66b221fdb6c9f8e68c789ef46109b8349e890a29c5c65d9a"
+        }
+      ],
+      "addedAt": "2026-12-21T18:17:30.228Z",
+      "cmd": "verify/yv map run navigation",
+      "exit": 1,
+      "failingRecipes": [
+        "navigation/compact-conversation-menu"
+      ],
+      "passingRecipes": [
+        "navigation/slack-for-mates",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/the-palette-row-is-the-drawer-s",
+        "navigation/back-and-forward-live-in-the-page-bar",
+        "navigation/collapsed-rail-keeps-places-and-people",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/native-app-menu",
+        "navigation/history-and-sent-file",
+        "navigation/bracket-keys-walk-history",
+        "navigation/cross-harness-skills"
+      ]
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "note",
+      "at": "afea74d37fba613c60f826cbf60deb3ef136f5e3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-21T18:20:56.913Z",
+      "text": "iPhone + button (mobile/): not run here (Linux box, no Xcode). Covered by CrewTests.testHomePlusMakesTheSelectedTabsKind and the extended CrewUITests.testHomePutsMatesFirstAndTheBarSwitchesToSessions, run by the iOS app workflow on macos-26; its screenshot attachment 'Sessions tab + opens New session' is in the Tests.xcresult artifact."
+    }
+  ]
+}
