@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "9c9b79673e03ecd0947844517719ccfd196121d7",
+    "short": "9c9b796",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T13:45:17.043Z"
+  },
+  "dir": ".verify/name-before",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4377,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/name-before/name-before-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3494,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/name-before/name-before-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

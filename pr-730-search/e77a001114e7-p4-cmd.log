@@ -1,0 +1,30 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack slack_reaches_an_agent_on_a_remote_host
+# exit 101 after 12195 ms at 4954cb0e1497843072e4449c5cf89bd50dad65ad
+
+
+running 1 test
+test slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm ... FAILED
+
+failures:
+
+---- slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm stdout ----
+
+thread 'slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm' (1752028) panicked at crates/yardd/tests/slack.rs:992:9:
+assertion `left == right` failed: {"for":"slack.app.people","hostId":"h1a298e418c91","message":"unknown op `slack.app.people`","op":"error","ref":"directory"}
+  left: String("error")
+ right: "slack.app.people"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1752027-slack-far-hub-1 for inspection
+kept /tmp/yardd-test-1752027-slack-far-remote-0 for inspection
+
+
+failures:
+    slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.81s
+
+
+   Compiling yardd v0.36.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-crew-needs-per-agent-per-dbeb/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 11.33s
+     Running tests/slack.rs (target/debug/build/yardd/b600208fc542df57/out/slack-b600208fc542df57)
+error: test failed, to rerun pass `-p yardd --test slack`

@@ -1,0 +1,679 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd
+# exit 0 after 161130 ms at 294ead8148b94df13f1941c075b9e5f622768e96
+
+
+running 218 tests
+test acp::tests::a_patch_keeps_two_lines_of_context ... ok
+test accounts::tests::in_use_shortens_a_long_title ... ok
+test accounts::tests::in_use_names_three_sessions_then_counts_the_rest ... ok
+test acp::tests::an_added_antigravity_account_gets_its_own_profile ... ok
+test acp::tests::antigravity_modes_are_its_own ... ok
+test acp::tests::an_antigravity_question_is_answered_with_the_chosen_option ... ok
+test acp::tests::answers_pick_the_offered_option_or_cancel ... ok
+test acp::tests::antigravity_default_uses_the_users_own_sign_in ... ok
+test acp::tests::the_permission_mode_answers_what_it_covers ... ok
+test acp::tests::tool_calls_read_like_the_other_engines ... ok
+test agent_tools::tests::a_chunked_body_is_joined ... ok
+test agent_tools::tests::the_hourly_cap_refuses_until_the_oldest_use_leaves ... ok
+test agent_tools::tests::calls_read_as_steps ... ok
+test agent_tools::tests::one_key_per_conversation_and_none_after_it_goes ... ok
+test agents::tests::a_handle_reads_as_one_mention_made_from_the_name ... ok
+test agents::tests::a_refusal_keeps_its_code_through_context_and_a_plain_error_has_none ... ok
+test agents::tests::custom_mate_colours_require_six_hex_digits ... ok
+test agents::tests::agents_from_before_handles_keep_their_name_as_handle ... ok
+test agents::tests::earlier_exchanges_leave_out_the_current_question_and_steered_text ... ok
+test agents::tests::names_are_display_text_trimmed_and_visible ... ok
+test agents::tests::the_preamble_asks_for_short_chat_replies_before_the_users_own_instructions ... ok
+test agents::tests::the_preamble_carries_the_notes_then_the_message ... ok
+test approvals::tests::a_long_title_is_clipped ... ok
+test approvals::tests::rebuilt_from_the_log_for_a_session_saved_without_it ... ok
+test approvals::tests::waits_read_in_minutes_and_hours ... ok
+test approvals::tests::a_request_waits_until_answered_or_its_turn_ends ... ok
+test attachments::tests::inline_image_types_must_match_the_bytes ... ok
+test attachments::tests::the_prompt_lists_attachment_paths ... ok
+test agents::tests::unknown_fields_round_trip_and_known_ones_never_land_with_them ... ok
+test attachments::tests::names_are_one_safe_path_component ... ok
+test automations::tests::a_codex_window_counts_by_its_length ... ok
+test automations::tests::a_manual_schedule_has_no_next_run ... ok
+test automations::tests::claude_limits_read_the_sidecars_windows ... ok
+test automations::tests::daily_is_the_next_time_strictly_after_now ... ok
+test automations::tests::engines_without_limits_never_skip_on_usage ... ok
+test automations::tests::intervals_count_from_the_given_moment ... ok
+test automations::tests::grok_limits_read_its_credit_allowance ... ok
+test automations::tests::schedules_are_validated ... ok
+test automations::tests::the_time_zone_decides_what_9_30_means ... ok
+test automations::tests::friday_owns_its_saturday_morning_and_ninety_minutes_stay_aligned ... ok
+test automations::tests::usage_limits_read_each_engines_figures ... ok
+test automations::tests::weekly_waits_for_its_day ... ok
+test automations::tests::a_backlog_fires_once_and_moves_past_now ... ok
+test automations::tests::windows_validate_times_days_and_schedule ... ok
+test board::patch_tests::a_patch_preserves_pins_detaches_groups_and_removes_incident_edges ... ok
+test board::patch_tests::an_agent_edit_preserves_a_valid_user_stroke ... ok
+test board::patch_tests::invalid_references_and_conflicts_refuse_the_entire_patch ... ok
+test board::patch_tests::retrying_a_semantic_edit_is_idempotent ... ok
+test design::tests::a_spec_reads_as_its_four_sections ... ok
+test codex::restricted_config_tests::optional_config_is_omitted_without_changing_values_or_enabling_tools ... ok
+test design::tests::only_claude_artifact_links_are_kept ... ok
+test design::tests::the_suggestion_is_the_repo_choice_then_the_most_left ... ok
+test board::tests::c1_graph_round_trips_without_manual_positions ... ok
+test automations::tests::missed_window_runs_fire_once_inside_but_only_reschedule_outside ... ok
+test automations::tests::windows_align_slots_inside_and_outside_and_exclude_the_end ... ok
+test board::tests::refuses_duplicate_ids_dangling_references_and_invalid_pins ... ok
+test files::tests::positions_are_cut_only_from_the_end ... ok
+test git::tests::keeps_the_last_non_empty_lines ... ok
+test codex::thread_tests::a_thread_the_app_server_does_not_know_is_recognised ... ok
+test claude::tests::models_merge_every_accounts_list_and_name_the_accounts_of_one_not_all_have ... ok
+test git::tests::numstat_names_a_rename_by_its_old_and_new_path ... ok
+test google::tests::an_authentication_refusal_means_logged_out ... ok
+test design::tests::a_card_keeps_the_agents_words_short ... ok
+test design::tests::frame_names_stay_in_their_folder ... ok
+test engines::tests::every_engine_has_a_name ... ok
+test grok::tests::the_device_link_and_code_come_out_of_the_cli_output ... ok
+test grok::tests::models_and_efforts_come_from_initialize ... ok
+test google::tests::login_commands_point_at_the_account_folder ... ok
+test guard::tests::a_listed_process_is_signalled_alone_unless_its_tree_is_asked_for ... ok
+test design::tests::the_brief_lists_what_the_parent_asked_for ... ok
+test grok::tests::the_login_line_says_who_is_signed_in ... ok
+test guard::tests::an_agent_shell_is_work_and_an_mcp_server_is_not ... ok
+test google::tests::antigravity_models_are_the_model_option_with_efforts_from_the_suffixes ... ok
+test guard::tests::refuses_what_is_not_the_sessions_to_kill ... ok
+test handoff::tests::handoff_brief_reports_pending_approval_and_short_log ... ok
+test held::tests::a_challenge_names_its_metadata ... ok
+test held::tests::added_connectors_are_https_or_local_with_a_port ... ok
+test held::tests::scopes_are_plain_tokens ... ok
+test held::tests::pkce_is_s256 ... ok
+test held::tests::an_event_stream_gives_its_messages_as_they_complete ... ok
+test import::tests::an_import_keeps_the_model_the_session_last_used ... ok
+test handoff::tests::handoff_brief_names_attached_files ... ok
+test import::tests::an_unknown_or_missing_model_falls_back_to_the_first ... ok
+test held::tests::well_known_places_are_path_aware_first ... ok
+test held::tests::only_https_or_this_machine ... ok
+test kept::tests::a_restarted_reader_starts_at_the_saved_offset ... ok
+test kept::tests::a_replay_that_overlaps_what_was_handled_is_not_handled_twice ... ok
+test kept::tests::lines_carry_the_offset_where_they_end ... ok
+test kept::tests::lost_output_drops_the_half_line_before_it ... ok
+test login::tests::finds_the_sign_in_link_in_the_cli_output ... ok
+test kept::tests::terminal_output_keeps_its_offsets ... ok
+test files::tests::every_dialect_finds_the_file ... ok
+test mcp::tests::only_loopback_redirects_are_replayed ... ok
+
+running 1 test
+test mermaid::tests::only_completed_mermaid_fences_become_artifacts ... ok
+test mcp::tests::codex_statuses_map_to_the_shared_shape ... ok
+test mcp::tests::installed_apps_say_whether_codex_can_call_them ... ok
+test keeper::tests::an_old_client_is_replaced_and_unknown_ops_are_refused ... ok
+test mobile::tests::only_https_addresses_a_phone_can_reach_are_offered ... ok
+test files::tests::missing_files_folders_and_remote_urls_are_refused ... ok
+test mobile::tests::the_public_beta_is_offered_unless_replaced_or_turned_off ... ok
+test naming::tests::luna_comes_first_then_haiku_when_listed ... ok
+test naming::tests::answers_become_plain_short_titles ... ok
+test opencode::tests::a_sign_in_works_from_the_app_when_its_prompts_have_defaults ... ok
+test mcp::tests::added_servers_are_a_plain_name_and_https_address ... ok
+test opencode::tests::chunked_bodies_are_joined ... ok
+test opencode::tests::device_codes_are_found_in_instructions ... ok
+test opencode::tests::api_models_keep_nested_ids_names_and_efforts ... ok
+test opencode::tests::go_usage_reads_the_three_windows_and_reset_times ... ok
+test opencode::tests::signed_in_v2_usage_reads_millisecond_resets ... ok
+test naming::tests::only_prompt_and_generated_titles_are_replaced ... ok
+test opencode::tests::providers_are_offered_connected_and_popular_first ... ok
+test origins::tests::a_missing_answer_says_why ... ok
+test opencode::tests::verbose_models_become_picker_models ... ok
+test origins::tests::a_turn_owes_its_last_answer_or_its_error ... ok
+test origins::tests::hops_grow_from_the_longest_chain_answered ... ok
+test origins::tests::the_engine_reads_who_a_message_is_from ... ok
+test pr::tests::a_pr_link_is_reduced_to_its_canonical_url ... ok
+test origins::tests::a_watched_notice_is_data_and_makes_its_turn_read_only ... ok
+test pr::tests::anything_else_is_refused ... ok
+test pressure::tests::the_top_by_cpu_and_by_memory_once_each ... ok
+test pr::tests::the_peek_counts_checks_and_names_the_failing_ones ... ok
+test opencode::tests::v2_approval_rules_append_to_inline_jsonc ... ok
+test pressure::tests::what_counts_as_pressure ... ok
+test automations::tests::window_dst_uses_local_gap_and_fold_policy ... ok
+
+test result: test push::tests::question_alert_asks_for_an_answer_instead_of_approval ... okok
+. 1 passed; 0 failed; 0 ignored; 0 measured; 217 filtered out; finished in 0.00s
+
+test origins::tests::slack_caps_survive_host_routing_and_only_lower_the_turn_mode ... ok
+test naming::tests::the_transcript_keeps_the_task_and_the_latest_messages ... ok
+test push::tests::names_are_per_device_and_never_include_replies_or_commands ... ok
+test remote::tests::a_hosts_pressure_episodes_name_its_sessions_with_the_prefix ... ok
+test handoff::tests::handoff_brief_keeps_task_recent_turns_and_cap ... ok
+test remote::tests::destinations_that_look_like_options_are_refused ... ok
+test remote::tests::a_snapshot_becomes_a_host_snapshot ... ok
+test remote::tests::a_hosts_agents_ops_go_there_with_its_own_ids_and_come_back_prefixed ... ok
+test remote::tests::terminal_ids_are_prefixed_inside_a_term_list ... ok
+test review::tests::a_diff_splits_into_hunks_per_file ... ok
+test remote::tests::ids_get_the_host_prefix_and_lose_it_on_the_way_back ... ok
+test automations::tests::window_dst_uses_local_gap_and_fold_policy ... ok
+test scope::tests::a_missing_list_denies_metabase_and_a_list_is_exact ... ok
+test remote::tests::voice_recordings_follow_the_session_or_the_explicit_transcriber ... ok
+test review::tests::the_prompt_lists_hunks_and_moments_as_data ... ok
+test scope::tests::firefighter_gets_an_explicit_list_with_metabase ... ok
+test review::tests::a_story_keeps_known_ids_and_puts_every_hunk_somewhere ... ok
+test scope::tests::firefighter_keeps_every_server_until_it_has_a_list ... ok
+test scope::tests::lists_are_cleaned ... ok
+test review::tests::hunks_link_to_the_edit_that_wrote_them_and_lost_edits_are_attempts ... ok
+test slack::inbox::tests::a_picked_name_becomes_a_mention_only_whole ... ok
+test slack::inbox::tests::an_agents_handle_becomes_a_mention_only_as_a_word ... ok
+test slack::inbox::tests::a_written_link_becomes_slacks_and_nothing_else_does ... ok
+test slack::inbox::tests::a_files_own_address_never_reaches_the_page ... ok
+test slack::inbox::tests::mentions_are_user_ids_only ... ok
+test slack::inbox::tests::attachments_keep_their_words_and_a_safe_colour ... ok
+test slack::tests::a_group_dm_shows_the_name_a_person_gave_it_and_not_slacks_own ... ok
+test slack::tests::a_bot_handle_is_the_name_as_slack_would_make_it ... ok
+test slack::inbox::tests::the_reply_box_and_yardd_agree_on_what_calls_an_agent ... ok
+test slack::tests::a_hosts_apps_and_places_are_listed_under_its_prefixed_ids ... ok
+test slack::tests::an_icon_is_a_png_slack_takes ... ok
+test slack::tests::an_old_apps_approval_link_asks_for_todays_scopes ... ok
+test keeper::tests::a_terminal_keeps_its_scrollback_and_is_killed_on_request ... ok
+test slack::tests::an_agents_app_travels_whole_with_fields_this_build_does_not_know ... ok
+test slack::tests::a_watched_message_reads_its_alert_and_cannot_break_its_frame ... ok
+test slack::tests::his_token_goes_to_slacks_own_file_addresses_only ... ok
+test slack::tests::anyone_can_be_mentioned_but_channel_pings_stay_escaped ... ok
+test slack::tests::markdown_becomes_slack_mrkdwn_safely ... ok
+test slack::tests::slack_signatures_are_checked_with_the_secret_within_five_minutes ... ok
+test slack::tests::the_bots_mention_is_dropped_and_slack_markup_read_as_text ... ok
+test slack::tests::the_install_comes_back_to_a_listed_https_address_only ... ok
+test slack::tests::the_app_name_keeps_the_readable_name_within_35_characters ... ok
+test slack::tests::slack_reply_posts_in_this_turns_thread_not_the_newest ... ok
+test slack::tests::tokens_show_only_their_kind_and_end ... ok
+test slack::tests::long_answers_are_split_between_lines_and_code_blocks_reopened ... ok
+test sweep::tests::only_the_pr_whose_head_is_the_worktree_counts ... ok
+test tests::bind_list ... ok
+test tests::the_page_is_rechecked_and_hashed_assets_are_kept ... ok
+test usage::tests::a_turn_keeps_the_windows_it_did_not_mention ... ok
+test todo::tests::waiting_edits_follow_a_fresh_engine_snapshot ... ok
+test usage::tests::antigravity_usage_without_figures_is_none ... ok
+test usage::tests::claude_reset_grants_outlive_turns_and_reports_that_skip_them ... ok
+test usage::tests::antigravity_usage_reads_every_bucket_of_every_group ... ok
+test usage::tests::codex_keeps_its_full_resets_and_other_limits ... ok
+test voice::tests::a_host_without_whisper_says_what_is_missing ... ok
+test usage::tests::grok_billing_becomes_one_window_with_its_reset ... ok
+test voice::tests::english_only_models_are_told_apart ... ok
+test voice::tests::names_and_languages_from_the_page_are_checked ... ok
+test voice::tests::markers_and_invented_phrases_are_not_words ... ok
+test voice::tests::a_recording_comes_back_as_its_words_where_whisper_is_installed ... ok
+test voice::tests::the_context_fits_the_clip_with_room_and_stays_in_whispers_range ... ok
+test voice::tests::the_variable_beats_the_setting_which_beats_english ... ok
+test widgets::tests::consent_covers_only_the_notion_panel_and_its_embed_session ... ok
+test widgets::tests::a_codex_call_reports_its_text_and_failure ... ok
+test widgets::tests::hosted_widget_callbacks_use_only_the_origin_apps_namespace ... ok
+test widgets::tests::ids_cannot_leave_the_folder ... ok
+test voice::tests::the_list_has_the_catalogue_and_what_else_is_installed ... ok
+test widgets::tests::widget_visibility_defaults_to_both ... ok
+test ws::tests::allow_origin_is_a_trimmed_comma_list ... ok
+test voice::tests::the_chosen_model_is_used_when_it_is_there_and_hears_the_language ... ok
+test pressure::tests::a_week_and_a_hundred_at_most_and_an_open_one_ends_at_its_last_sample ... ok
+test held::tests::the_file_is_private_and_a_state_works_once ... ok
+test remote::tests::an_op_taken_as_an_ssh_tunnel_drops_is_answered_without_waiting_for_it ... ok
+test remote::tests::an_op_a_pipe_still_holds_when_its_host_is_removed_gets_an_error ... ok
+test remote::tests::an_op_the_host_took_gets_one_answer_when_its_pipe_is_dropped ... ok
+test git::tests::non_ascii_paths_come_out_as_written ... ok
+test claude::tests::an_answer_is_logged_before_the_sidecar_reads_it ... ok
+test git::tests::a_subfolder_session_lists_every_file_from_the_repository_root ... ok
+test store::tests::deltas_survive_a_restart_mid_turn_and_go_when_the_turn_ends ... ok
+test git::tests::new_files_show_their_lines_in_the_diff ... ok
+test store::tests::a_line_and_its_offset_are_saved_together_then_acknowledged ... ok
+test keeper::tests::output_is_kept_until_acknowledged_and_replayed_to_the_next_client ... ok
+test push::tests::push_signs_http2_alerts_without_chat_content_and_retires_invalid_devices ... ok
+test slack::inbox::tests::threads_include_live_channels_and_attachment_mentions ... ok
+test slack::inbox::tests::messages_are_kept_edited_deleted_and_counted_in_threads ... ok
+test slack::inbox::tests::a_channel_counts_the_unread_messages_that_mention_him ... ok
+test remote::tests::the_pipe_s_own_errors_name_their_host_and_come_after_it_went_down ... ok
+test remote::tests::a_host_that_resyncs_its_page_settles_what_its_news_would_have ... ok
+test remote::tests::a_host_from_before_v0_18_is_not_reported_lost_for_the_sessions_it_made ... ok
+test remote::tests::an_op_the_host_took_gets_one_answer_when_the_connection_drops_before_its_reply ... ok
+test remote::tests::ops_a_page_waits_on_without_a_ref_get_one_answer_too ... ok
+test remote::tests::an_op_being_written_when_its_pipe_is_dropped_gets_one_answer ... ok
+test remote::tests::every_op_a_failed_write_leaves_unsent_gets_an_error ... ok
+test remote::tests::a_healthy_host_answers_every_op_once_and_in_order ... ok
+
+test result: ok. 218 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+
+
+running 26 tests
+test opencode_thinking_streams_as_reasoning ... ok
+test an_opencode_turn_streams_then_completes_and_follows_up ... ok
+test opencode_takes_the_model_and_effort_from_the_session ... ok
+test messages_sent_during_an_opencode_turn_are_the_next_turn ... ok
+test gemini_discovers_models_streams_and_switches_models_without_config_options ... ok
+test opencode_edits_show_their_diff_and_follow_the_permission_mode ... ok
+test opencode_asks_before_a_command_and_takes_the_answer ... ok
+test opencode_lists_its_models_and_reports_its_providers ... ok
+test antigravity_questions_are_asked_even_in_full_access ... ok
+test an_opencode_agent_that_dies_fails_the_turn_and_the_next_one_resumes ... ok
+test an_added_opencode_account_has_its_own_logins_and_sessions ... ok
+test gemini_accepts_edits_and_hands_off_with_the_conversation ... ok
+test an_opencode_session_resumes_after_a_restart ... ok
+test gemini_logged_out_offers_terminal_login_and_added_accounts_stay_separate ... ok
+test antigravity_logged_out_offers_terminal_login_and_added_accounts_get_their_own_profile ... ok
+test gemini_permissions_stop_and_reload_use_its_native_protocol ... ok
+test antigravity_lists_models_with_their_efforts_and_follows_the_permission_mode ... ok
+test a_failed_grok_login_says_why ... ok
+test an_added_grok_account_logs_in_on_its_own ... ok
+test grok_follows_the_permission_mode_with_its_own_modes ... ok
+test grok_reports_its_credit_allowance_and_when_it_resets ... ok
+test grok_lists_models_logs_in_with_a_device_code_and_runs_a_turn ... ok
+test opencode_providers_log_in_from_the_app ... ok
+test text_of_a_turn_ended_after_stop_does_not_run_into_the_next_answer ... ok
+test stop_ends_an_opencode_turn_even_when_it_does_not_listen ... ok
+test output_of_a_turn_ended_after_stop_that_arrives_later_is_dropped ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.75s
+
+
+running 14 tests
+test an_agent_reaches_the_owner_a_few_times_an_hour_and_is_marked_until_seen ... ok
+test an_agent_with_a_spaced_name_is_messaged_by_its_handle_or_its_name ... ok
+test the_tools_endpoint_answers_only_a_key_it_made ... ok
+test a_claude_agent_edits_its_own_memory ... ok
+test an_opencode_agent_calls_its_tools_without_asking ... ok
+test the_owners_own_sessions_get_session_tools ... ok
+test a_kept_agents_tools_act_on_the_hub_while_its_host_is_older ... ok
+test a_new_agent_sets_itself_up_with_its_tool ... ok
+test a_failed_or_stopped_answer_still_reaches_the_sender ... ok
+test an_agent_on_a_host_uses_its_tools_there_and_agents_reach_each_other_across_hosts ... ok
+test a_session_asks_for_a_connector_and_hears_the_owners_answer ... ok
+test chains_stop_at_three_hops_and_an_agent_cannot_message_itself ... ok
+test a_message_to_another_agent_comes_back_as_its_answer ... ok
+test a_hosted_agent_gets_tools_only_from_a_hub_that_answers_them ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.95s
+
+
+running 36 tests
+test a_host_takes_an_agent_with_its_slack_app_or_not_at_all ... ok
+test a_hand_over_that_cannot_be_saved_says_so_and_keeps_nothing ... ok
+test an_agent_leaving_by_one_hand_over_is_not_exported_by_another ... ok
+test an_agents_first_turn_carries_its_preamble_and_every_message_goes_to_its_one_conversation ... ok
+test a_host_does_not_let_go_mid_turn ... ok
+test a_host_shows_connected_once_the_hub_knows_it_can_own_agents ... ok
+test a_window_cannot_send_a_hand_over_to_a_host_through_the_hub ... ok
+test a_display_name_gets_a_mention_handle_that_stays_while_it_fits ... ok
+test a_new_account_in_edit_continues_the_conversation_in_a_fresh_context ... ok
+test a_message_to_a_kept_record_its_host_took_reaches_the_host_s_own ... ok
+test an_agents_slack_app_moves_between_hosts_whole_and_once ... ok
+test a_fresh_context_continues_the_same_conversation ... ok
+test sending_an_agent_again_is_the_same_hand_over_or_refused ... ok
+test pressure_queues_a_new_chat_until_start_anyway ... ok
+test an_agent_belongs_to_the_host_it_runs_on_and_the_hub_lists_it ... ok
+test a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not ... ok
+test an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the_last_ended ... ok
+test a_second_hub_sees_the_hosts_agents_and_can_ask_edit_and_delete_them ... ok
+test a_hub_hands_the_agents_it_kept_to_their_host_once_and_safely ... ok
+test opencode_mate_refreshes_a_large_context_between_turns ... ok
+test a_host_too_old_to_own_agents_keeps_running_the_hubs_copy ... ok
+test the_retired_host_agent_leaves_with_its_conversation ... ok
+test fields_this_build_does_not_know_survive_saves_and_hand_overs ... ok
+test an_owed_release_from_another_hand_over_never_drops_an_agent ... ok
+test an_edit_made_while_a_hand_over_succeeds_says_where_the_agent_went ... ok
+test a_hand_over_tried_again_and_again_backs_up_once_and_is_listed_once ... ok
+test a_move_whose_export_answer_is_lost_leaves_nothing_leaving ... ok
+test a_refusal_is_told_by_its_code_never_by_the_agents_name ... ok
+test a_move_between_hosts_whose_adopt_answer_is_lost_still_has_one_owner ... ok
+test an_agent_moved_back_before_its_old_host_let_go_is_never_lost ... ok
+test an_edit_waits_for_a_hand_over_s_answer_not_for_the_steps_after_it ... ok
+test an_agent_deleted_on_its_host_after_a_lost_adopt_answer_stays_deleted ... ok
+test a_hidden_copy_another_mac_runs_is_left_alone_and_its_page_says_why ... ok
+test an_agent_deleted_on_its_host_mid_hand_over_stays_deleted ... ok
+test a_hand_over_waits_for_the_turn_running_on_its_host_and_leaves_no_trace_meanwhile ... ok
+test an_edit_made_while_a_refused_hand_over_is_tried_again_waits_for_the_answer ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.54s
+
+
+running 2 tests
+test board_tools_publish_revisions_and_keep_user_positions_in_their_session ... ok
+test artifacts_are_versioned_and_edits_reach_only_the_next_turn ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+
+
+running 5 tests
+test handing_over_the_work_to_a_different_engine_cancels_the_resume ... ok
+test claude_five_hour_quota_resumes_only_when_requested_work_is_still_waiting ... ok
+test cross_host_handover_only_cancels_the_resume_after_creating_a_continuation ... ok
+test a_waiting_claude_session_resumes_after_restarting_yardd ... ok
+test an_in_flight_handover_can_settle_after_the_source_restarts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.36s
+
+
+running 7 tests
+test a_hosted_notion_panel_resolves_short_callbacks_and_checks_embed_consent ... ok
+test codex_servers_are_listed_and_a_pasted_redirect_signs_one_in ... ok
+test every_claude_account_has_its_limits_without_running_a_turn ... ok
+test a_codex_chart_is_kept_served_and_can_load_more_after_a_restart ... ok
+test a_claude_chart_calls_back_through_the_sidecar_even_after_a_restart ... ok
+test linear_is_added_to_each_engine_signed_in_and_removed ... ok
+test claude_connectors_sign_in_and_running_sessions_dial_again ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
+
+running 104 tests
+test a_claude_session_whose_sidecar_died_takes_the_next_message ... ok
+test a_failing_worktree_setup_makes_no_session ... ok
+test a_codex_full_reset_is_spent_and_the_limits_read_again ... ok
+test a_folder_outside_a_repository_runs_in_place ... ok
+test a_missed_run_outside_the_window_creates_no_session_but_run_now_does ... ok
+test a_claude_turn_keeps_the_windows_it_did_not_report ... ok
+test a_codex_question_takes_the_owners_answers ... ok
+test a_message_to_a_session_whose_folder_is_gone_says_so ... ok
+test a_file_change_carries_its_diff_with_relative_paths ... ok
+test a_claude_reset_is_spent_and_its_grants_are_kept_between_reads ... ok
+test a_hub_routes_automations_to_the_host_that_runs_them ... ok
+test a_hub_runs_sessions_on_a_direct_host ... ok
+test a_plain_turn_streams_then_completes ... ok
+test a_queued_message_can_be_taken_back_to_edit ... ok
+test a_long_first_line_is_titled_at_a_word_with_an_ellipsis ... ok
+test a_claude_question_takes_the_owners_answers ... ok
+test a_page_opened_while_a_host_is_down_still_lists_its_sessions ... ok
+test a_new_client_gets_its_snapshot_before_any_broadcast ... ok
+test a_run_is_skipped_when_engine_usage_is_above_the_limit ... ok
+test a_run_is_skipped_while_the_previous_one_is_still_going ... ok
+test allow_origin_takes_a_list ... ok
+test a_session_whose_folder_is_gone_says_so ... ok
+test a_window_cannot_ask_for_an_agents_hand_over ... ok
+test a_page_s_first_op_reaches_a_connected_host_while_its_own_connection_opens ... ok
+test a_run_can_carry_its_own_prompt_and_title ... ok
+test a_claude_session_runs_under_its_accounts_config_dir ... ok
+test approval_deny_declines_the_command ... ok
+test a_session_says_when_and_how_its_last_turn_ended ... ok
+test branches_of_a_missing_folder_say_it_is_missing ... ok
+test an_error_turn_reports_and_fails ... ok
+test a_codex_session_runs_on_its_accounts_own_app_server ... ok
+test automation_window_survives_partial_edits_and_null_clears_it ... ok
+test attachments_reach_codex_as_a_local_image_and_a_path ... ok
+test automations_are_saved_listed_edited_and_deleted ... ok
+test a_manual_automation_never_fires_on_its_own ... ok
+test codex_reasoning_streams_as_thinking ... ok
+test codex_subagent_activity_keeps_one_agent_and_its_report ... ok
+test accounts_are_per_host_through_the_hub ... ok
+test codex_usage_keeps_the_full_resets_and_every_limit ... ok
+test a_thread_the_engine_lost_carries_on_in_a_new_one ... ok
+test approval_allow_runs_the_command ... ok
+test claude_models_fall_back_to_a_built_in_list_with_fable ... ok
+test foreign_origins_are_refused ... ok
+test folders_are_listed_for_the_picker ... ok
+test deleting_a_session_does_not_ask_its_terminal_pane_to_reload ... ok
+test claude_code_sessions_are_listed_and_imported_with_their_history ... ok
+test engines_installed_after_startup_load_models_on_status ... ok
+test forced_pressure_queues_until_start_now ... ok
+test claude_usage_survives_a_restart ... ok
+test a_background_subagent_keeps_its_session_marked_working ... ok
+test handoff_can_change_the_account_or_model_without_changing_engines ... ok
+test handoff_keeps_the_sidebar_group ... ok
+test notify_needs_a_title_and_only_takes_web_links ... ok
+test delete_removes_a_session_across_a_restart ... ok
+test handoff_to_the_same_target_or_mid_turn_is_refused ... ok
+test notify_reaches_every_connected_window ... ok
+test claude_models_are_what_each_account_reports ... ok
+test messages_sent_in_a_row_reach_the_agent_in_the_order_sent ... ok
+test codex_speed_is_used_for_new_turns_and_survives_restarts ... ok
+test one_writer_per_folder ... ok
+test permission_modes_reach_codex_and_switch_mid_session ... ok
+test an_answered_approval_is_logged_before_the_engine_moves_on ... ok
+test linked_sessions_reject_cycles_and_keep_the_link_after_restart ... ok
+test a_message_sent_mid_turn_is_steered_into_the_codex_turn ... ok
+test removing_a_codex_account_stops_its_app_server ... ok
+test a_message_sent_mid_turn_is_folded_into_the_claude_turn ... ok
+test a_runs_finish_time_stays_put_when_it_is_pinned_later ... ok
+test pr_get_says_when_the_folder_is_a_repository_it_cannot_read_a_pr_for ... ok
+test handover_between_hosts_keeps_a_linked_continuation ... ok
+test removing_a_dirty_worktree_is_refused ... ok
+test session_procs_for_an_unknown_session_is_an_error ... ok
+test removing_an_account_in_use_names_its_sessions ... ok
+test an_abandoned_claude_login_is_stopped ... ok
+test resizing_an_exited_terminal_is_not_an_error ... ok
+test session_settings_sent_in_a_row_apply_in_the_order_sent ... ok
+test an_account_is_added_logged_in_and_removed_without_touching_default ... ok
+test engines_log_in_from_the_app ... ok
+test run_now_starts_a_worktree_session_that_is_archived_when_it_ends ... ok
+test pr_get_names_a_local_base_for_a_review_in_a_repo_without_a_remote ... ok
+test snapshot_has_its_shape_and_the_fake_models ... ok
+test the_page_is_sent_so_a_web_view_rechecks_it ... ok
+test the_codex_sandbox_can_be_set ... ok
+test renaming_a_session_updates_other_clients_and_survives_restart ... ok
+test the_snapshot_names_this_machine_before_its_first_stats_sample ... ok
+test upload_names_are_sanitized ... ok
+test terminal_runs_commands_and_replays_its_scrollback ... ok
+test messages_after_the_last_step_go_together_as_the_next_turn ... ok
+test sessions_are_grouped_across_restarts ... ok
+test two_imports_of_one_claude_code_session_at_once_make_one_session ... ok
+test terminal_keystrokes_reach_the_shell_in_order ... ok
+test sessions_are_pinned_and_archived_across_restarts ... ok
+test messages_queued_during_an_approval_reach_the_agent_after_it ... ok
+test worktree_branches_and_a_session_from_a_base ... ok
+test sessions_survive_a_restart_and_resume_their_thread ... ok
+test stop_hands_queued_messages_back ... ok
+test a_too_large_upload_is_refused_and_the_socket_survives ... ok
+test the_scheduler_fires_a_missed_run_once_and_automations_survive_a_restart ... ok
+test the_local_host_carries_its_configured_name ... ok
+test install_sets_up_yardd_on_an_ssh_host ... ok
+test session_procs_goes_through_the_hub ... ok
+test stop_ends_a_codex_turn_that_ignores_the_interrupt ... ok
+test stop_kills_a_claude_sidecar_that_ignores_the_interrupt ... ok
+test session_procs_lists_what_a_session_is_running ... ok
+test attachments_land_on_the_remote_host_through_the_hub ... ok
+
+test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s
+
+
+running 9 tests
+test claude_sessions_are_not_offered_a_claude_design ... ok
+test frames_without_a_publish_are_captured_at_the_turns_end ... ok
+test a_design_out_of_usage_continues_on_another_account ... ok
+test design_accounts_say_which_can_design_and_remember_the_choice ... ok
+test picking_a_direction_hands_its_spec_and_frames_back_to_the_parent ... ok
+test each_round_is_a_design_artifact_and_comments_carry_over ... ok
+test a_codex_session_offers_a_claude_design_and_the_owner_decides ... ok
+test a_design_session_designs_beside_its_parent ... ok
+test frames_count_as_they_are_written ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.40s
+
+
+running 3 tests
+test a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails ... ok
+test a_hosts_connectors_are_held_on_that_host ... ok
+test a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+
+running 6 tests
+test stopping_with_children_ends_the_whole_subtree ... ok
+test stopping_a_command_in_the_sessions_terminal_ends_it ... ok
+test refuses_a_pid_that_is_not_the_sessions ... ok
+test the_agents_own_process_is_refused_and_its_commands_are_not ... ok
+test session_kill_goes_through_the_hub ... ok
+test a_process_that_ignores_sigterm_is_still_running_until_force_killed ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.80s
+
+
+running 14 tests
+test without_a_keeper_yardd_runs_its_engines_itself_as_before ... ok
+test a_keeper_whose_yardd_never_comes_back_leaves_when_idle ... ok
+test a_claude_approval_asked_before_an_update_is_answered_after_it ... ok
+test a_terminal_lives_on_across_an_update ... ok
+test an_opencode_approval_asked_before_a_crash_is_answered_after_it ... ok
+test a_terminal_lives_on_across_a_crash ... ok
+test a_codex_approval_asked_before_a_crash_is_answered_after_it ... ok
+test a_codex_approval_asked_before_an_update_is_answered_after_it ... ok
+test a_codex_turn_goes_on_across_a_crash ... ok
+test a_claude_turn_goes_on_across_an_update ... ok
+test a_codex_turn_goes_on_across_an_update ... ok
+test a_claude_turn_goes_on_across_a_crash ... ok
+test an_opencode_turn_goes_on_across_a_crash ... ok
+test an_opencode_turn_goes_on_across_an_update ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.25s
+
+
+running 1 test
+test markdown_save_is_scoped_and_checks_the_previous_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+
+running 2 tests
+test a_phone_connection_updates_other_clients_and_survives_restart ... ok
+test push_registration_is_private_revocable_and_survives_reconnects ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+
+running 1 test
+test mobile_history_keeps_absolute_offsets ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+
+running 7 tests
+test with_no_naming_model_the_title_stays ... ok
+test a_session_is_named_from_its_task_while_its_first_turn_runs ... ok
+test codex_nullable_config_does_not_break_the_restricted_thread ... ok
+test haiku_names_the_session_when_codex_fails ... ok
+test a_session_is_named_again_after_its_first_and_third_turns ... ok
+test naming_can_be_turned_off ... ok
+test a_title_typed_by_the_user_is_never_replaced ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+
+running 2 tests
+test a_remote_session_peeks_with_its_own_hosts_gh ... ok
+test a_pr_link_peeks_once_per_url_and_refuses_anything_else ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+
+running 6 tests
+test forced_pressure_opens_an_episode ... ok
+test an_open_episode_is_closed_by_a_restart_rather_than_lost ... ok
+test disk_wait_admits_sessions_and_cpu_saturation_queues_them ... ok
+test a_running_turn_quiet_under_pressure_is_listed_as_stalled_until_it_moves ... ok
+test an_episode_records_the_top_session_and_a_stray_process_closes_and_survives_a_restart ... ok
+test full_swap_on_a_calm_host_opens_no_episode_and_holds_none_open ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.77s
+
+
+running 12 tests
+test existing_agents_keep_a_missing_list_but_firefighter_gets_metabase_by_name ... ok
+test claude_sessions_carry_their_connector_scope ... ok
+test a_dead_app_server_is_replaced_and_its_sessions_resume ... ok
+test a_turn_over_before_its_start_was_answered_still_lets_the_thread_go ... ok
+test agents_and_automations_get_only_their_connectors_on_codex ... ok
+test an_idle_codex_thread_is_released_and_resumed_by_the_next_turn ... ok
+test a_claude_session_with_subagents_at_work_keeps_its_sidecar ... ok
+test a_session_waiting_on_an_approval_keeps_its_thread ... ok
+test a_model_picked_on_an_idle_claude_session_is_the_one_its_next_sidecar_runs ... ok
+test an_idle_claude_sidecar_is_stopped_and_the_next_message_resumes ... ok
+test a_claude_session_with_a_process_left_running_keeps_its_sidecar ... ok
+test a_claude_session_waiting_on_a_wakeup_or_a_cron_job_keeps_its_sidecar ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.59s
+
+
+running 2 tests
+test a_branch_without_a_pull_request_says_so ... ok
+test the_review_links_code_to_the_session_and_a_story_is_written_once_per_head ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+
+running 41 tests
+test shared_slack_identity_updates_keep_wire_order_through_disconnect ... ok
+test a_member_a_thread_mentions_is_named_and_never_shown_as_an_id ... ok
+test slack_places_are_distinct_and_history_is_framed_as_data ... ok
+test an_app_being_handed_over_is_not_deleted_in_slack_until_its_old_host_let_go ... ok
+test claude_guests_use_a_fresh_tool_less_sidecar_and_can_ask_for_access ... ok
+test a_group_dm_named_in_slack_shows_its_name ... ok
+test a_direct_message_shows_at_once_while_slack_is_slow_about_another_channel ... ok
+test an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app ... ok
+test an_agent_gets_a_slack_app_of_its_own_from_a_configuration_token ... ok
+test an_agents_own_slack_app_moves_with_it_and_answers_from_its_host_while_the_hub_sleeps ... ok
+test an_agent_called_in_another_case_still_hears_it ... ok
+test slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm ... ok
+test slack_and_reply_box_messages_stay_in_the_agent_dm_or_channel_thread ... ok
+test a_moved_agents_slack_places_and_approvals_stay_on_the_host_they_were_made_on ... ok
+test the_owner_and_agent_share_one_dm_in_slack_and_crew ... ok
+test an_agents_slack_app_follows_its_name_and_icon_and_says_when_it_cannot ... ok
+test slack_access_is_local_to_one_bot_and_one_sender_even_in_a_shared_thread ... ok
+test a_wait_in_the_owners_own_dm_with_the_mate_is_not_told_twice ... ok
+test codex_guest_requests_wait_for_the_owner_and_each_decision_is_applied_once ... ok
+test a_reply_box_thread_mention_reaches_an_agent_on_another_host ... ok
+test without_an_https_address_the_owner_pastes_his_user_token ... ok
+test the_inbox_discovers_new_group_dms_without_a_socket_event_and_searches_messages ... ok
+test the_owners_mention_from_crews_reply_box_reaches_the_agent_and_bots_still_do_not ... ok
+test the_owner_calls_an_agent_from_his_reply_box_with_a_real_mention ... ok
+test slack_read_mark_catches_up_when_crew_restarts ... ok
+test a_channel_he_joins_comes_in_by_itself_while_auto_import_is_on ... ok
+test a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac ... ok
+test a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on ... ok
+test the_owner_replies_reacts_and_reads_from_crew_as_himself ... ok
+test the_owner_calls_agents_here_and_on_a_remote_host_from_his_reply_box ... ok
+test the_owner_imports_the_channels_he_picks_and_only_those ... ok
+test with_a_public_address_an_agents_app_needs_only_the_configuration_token ... ok
+test watched_phrase_filters_automatic_slack_turns_but_keeps_mentions ... ok
+test the_owners_direct_messages_come_into_crew_new_ones_too ... ok
+test the_owner_connects_his_own_slack_and_it_comes_back_after_a_disconnect_a_drop_or_a_restart ... ok
+test a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows ... ok
+test an_agents_app_answers_in_the_dm_or_thread_where_it_was_called ... ok
+test watching_off_drops_channel_messages_but_keeps_mentions ... ok
+test slack_places_start_under_pressure_while_ordinary_and_main_agent_sessions_wait ... ok
+test a_mate_waiting_on_an_approval_in_a_channel_dms_its_owner_reminds_him_and_answers_from_slack ... ok
+test a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batch ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.24s
+
+
+running 3 tests
+test a_merged_worktree_is_removed_and_nothing_else ... ok
+test an_archived_worktree_with_nothing_of_its_own_is_removed ... ok
+test a_worktree_with_a_running_session_or_process_stays ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.59s
+
+
+running 1 test
+test claude_and_codex_publish_the_same_plan_artifact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+
+running 1 test
+test the_language_and_model_are_chosen_per_host_and_a_model_is_fetched ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+
+   Compiling yardd v0.36.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-crew-needs-per-agent-per-dbeb/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 23.88s
+     Running unittests src/main.rs (target/debug/build/yardd/a56ee7cd98118c53/out/yardd-a56ee7cd98118c53)
+     Running tests/acp.rs (target/debug/build/yardd/128a5ed737cf4761/out/acp-128a5ed737cf4761)
+     Running tests/agent_tools.rs (target/debug/build/yardd/e462dcfb82587db9/out/agent_tools-e462dcfb82587db9)
+     Running tests/agents.rs (target/debug/build/yardd/a5ab8ba5e288a4db/out/agents-a5ab8ba5e288a4db)
+     Running tests/artifacts.rs (target/debug/build/yardd/b20e4d0fc09e0a66/out/artifacts-b20e4d0fc09e0a66)
+     Running tests/claude_resume.rs (target/debug/build/yardd/e7628fef5a47a797/out/claude_resume-e7628fef5a47a797)
+     Running tests/connectors.rs (target/debug/build/yardd/2089ef0797a88e9f/out/connectors-2089ef0797a88e9f)
+     Running tests/daemon.rs (target/debug/build/yardd/add780d96b287c79/out/daemon-add780d96b287c79)
+     Running tests/design.rs (target/debug/build/yardd/c3aa87a25927ee1f/out/design-c3aa87a25927ee1f)
+     Running tests/held.rs (target/debug/build/yardd/568358bef43fa058/out/held-568358bef43fa058)
+     Running tests/kill.rs (target/debug/build/yardd/0affcc6cc235a571/out/kill-0affcc6cc235a571)
+     Running tests/live_update.rs (target/debug/build/yardd/15df3411911b5615/out/live_update-15df3411911b5615)
+     Running tests/markdown_file.rs (target/debug/build/yardd/b3f2a410af5e19fe/out/markdown_file-b3f2a410af5e19fe)
+     Running tests/mobile.rs (target/debug/build/yardd/4792f2baa2efb26f/out/mobile-4792f2baa2efb26f)
+     Running tests/mobile_history.rs (target/debug/build/yardd/2b25af5811e8b6c3/out/mobile_history-2b25af5811e8b6c3)
+     Running tests/naming.rs (target/debug/build/yardd/e17f977eb0e0ee2c/out/naming-e17f977eb0e0ee2c)
+     Running tests/pr_peek.rs (target/debug/build/yardd/ce5c50899bc2a364/out/pr_peek-ce5c50899bc2a364)
+     Running tests/pressure.rs (target/debug/build/yardd/67911495ceb3bdfc/out/pressure-67911495ceb3bdfc)
+     Running tests/release.rs (target/debug/build/yardd/b39d2ab6dfbd58a9/out/release-b39d2ab6dfbd58a9)
+     Running tests/review.rs (target/debug/build/yardd/5991769c7b7ff76c/out/review-5991769c7b7ff76c)
+     Running tests/slack.rs (target/debug/build/yardd/b600208fc542df57/out/slack-b600208fc542df57)
+     Running tests/sweep.rs (target/debug/build/yardd/479c6a396424b53e/out/sweep-479c6a396424b53e)
+     Running tests/todo.rs (target/debug/build/yardd/5d1c78720a7d3281/out/todo-5d1c78720a7d3281)
+     Running tests/voice.rs (target/debug/build/yardd/4934f5c80829b4b2/out/voice-4934f5c80829b4b2)

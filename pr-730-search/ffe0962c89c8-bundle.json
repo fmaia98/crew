@@ -1,0 +1,327 @@
+{
+  "v": 1,
+  "claim": "Each Slack bot grants teammates Plan by default and caps turns independently. Always allow no longer grants access across bots.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-crew-needs-per-agent-per-dbeb",
+  "base": "3c06a0d8112dec3369992e0e03f888c87465aa90",
+  "head": "294ead8148b94df13f1941c075b9e5f622768e96",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/places.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slack.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slack.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-21T13:43:13.906Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "d2b8be438bfc77d7341128d8d14c9fab75c5cac3",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "639479ad69021f96a9c724fe566e35ed0c3c8a871924173a4551b26144990d7c"
+        },
+        {
+          "path": "p1-before-mobile.png",
+          "sha256": "dda55b4ffefad51a5ffbec642626a4c8bb0e7b9787772ab44d0816f83fa3b498"
+        },
+        {
+          "path": "p1-before-desktop.png",
+          "sha256": "19098df354159746a2842d7739bb141704dcb96a7ea3304cad18278cabe36e3e"
+        }
+      ],
+      "addedAt": "2026-12-21T13:43:13.949Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "d2b8be438bfc77d7341128d8d14c9fab75c5cac3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "baa861e91ca160802f06a1352b9e84d210879c3b884bda5c9d9410348bf0b508"
+        }
+      ],
+      "addedAt": "2026-12-21T13:43:14.044Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack codex_guest_requests",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "9c9b79673e03ecd0947844517719ccfd196121d7",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "b30b9f32977b8dbb6fc1691f808d9599344428cb6849c8892f42e0085e5395f4"
+        },
+        {
+          "path": "p3-name-before-mobile.png",
+          "sha256": "7b1516d006ec6b23a6a252720c3611f371792a293760c49c3035d6bd6fa15191"
+        },
+        {
+          "path": "p3-name-before-desktop.png",
+          "sha256": "e055cb206121b55161fc859dece1cb480e5050cf0f1e6ce90e500083fc4de6cf"
+        }
+      ],
+      "addedAt": "2026-12-21T13:56:43.433Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "4954cb0e1497843072e4449c5cf89bd50dad65ad",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "e77a001114e7e79afc338bcc7200add0f5a327c1145e4f26959c8c931934a077"
+        }
+      ],
+      "addedAt": "2026-12-21T13:56:43.507Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack slack_reaches_an_agent_on_a_remote_host",
+      "exit": 101
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "294ead8148b94df13f1941c075b9e5f622768e96",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "879c6ccfae210b11fdec27bcd993c2fac42c8dcfd05df7f306a1ff1abf04eb8e"
+        }
+      ],
+      "addedAt": "2026-12-21T13:56:55.789Z",
+      "cmd": "verify/yv design-check --base 3c06a0d8112d",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "294ead8148b94df13f1941c075b9e5f622768e96",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "ff5f21d8ca2d6e8482e604508a122cec1d8fe1907ccf7191958f6043887d3101"
+        }
+      ],
+      "addedAt": "2026-12-21T13:57:10.614Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "294ead8148b94df13f1941c075b9e5f622768e96",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "5e119b4e5dd56c6b9a77b30e2da8498d1b9b82c2d720deaf68bd38b7e187ec18"
+        },
+        {
+          "path": "p7-empty-mobile.png",
+          "sha256": "67c0813ef5b6fd475fe581045bfb8573484f8650ec5c75b5a501f21483e5d459"
+        },
+        {
+          "path": "p7-accent-mobile.png",
+          "sha256": "3d2b034656b55dcbb3e854ab7f565cc30ae9bfbb6640f15fcc39661b95c53ea3"
+        },
+        {
+          "path": "p7-name-mobile.png",
+          "sha256": "b2d6ac417e1f46af1b0b0c669284e183504dff5827ebb476fe02e0619803bc10"
+        },
+        {
+          "path": "p7-added-mobile.png",
+          "sha256": "935ed4e810c5ec439627187e37cc30e13e289175cfcc5d935b184aedb4156ed4"
+        },
+        {
+          "path": "p7-error-mobile.png",
+          "sha256": "6ef50ecf614e273ea4c76ca722c38a2bea9a02c4d6f677e2e3caded50baeb620"
+        },
+        {
+          "path": "p7-levels-mobile.png",
+          "sha256": "c509ba1bec2e4111dc23422ebbbf3b6f87f1b68ba95e2349edac489151489449"
+        },
+        {
+          "path": "p7-removed-mobile.png",
+          "sha256": "9aef8464d19611189dfccb593c5aa390b7b06b2fd6a9313dedde709f139d18c3"
+        },
+        {
+          "path": "p7-empty-desktop.png",
+          "sha256": "d625a856988c2a2c8b78a83efa282548c3f59f3725d4e6ebd0363cfb37aacfe7"
+        },
+        {
+          "path": "p7-accent-desktop.png",
+          "sha256": "f635bc20c70bdae27110ebb91667cd7a20ab2427e5406147adc4f68de229920b"
+        },
+        {
+          "path": "p7-name-desktop.png",
+          "sha256": "59a9248d83b2460fc40348859635420247dbf03bebbb3fb39ecae738f581ecf1"
+        },
+        {
+          "path": "p7-added-desktop.png",
+          "sha256": "4c35b6a6e9321b1f53d217b572fe4ab3c3b2a35eba0f5b21cc04b998da32c40b"
+        },
+        {
+          "path": "p7-error-desktop.png",
+          "sha256": "ed73423b8c8b3fb4b59d543cd5b5151bdc2594805a15522d25d934c50fa1a9ca"
+        },
+        {
+          "path": "p7-levels-desktop.png",
+          "sha256": "2d02bc3eefaed67d0cf1459410291bbc70bc563767969f89afccd67fa532f28a"
+        },
+        {
+          "path": "p7-removed-desktop.png",
+          "sha256": "1249a966628ee5251ade5e8b100a25ccf77eb2e74dd78d726fd498c82231ddd5"
+        }
+      ],
+      "addedAt": "2026-12-21T13:59:52.695Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "294ead8148b94df13f1941c075b9e5f622768e96",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-name-map.json",
+          "sha256": "e951b0054a162195adee9db94c8d02be5c535c20a12cb282e863ccdecdcbb11e"
+        }
+      ],
+      "addedAt": "2026-12-21T13:59:52.759Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/allow-from-an-agents-app"
+      ]
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "294ead8148b94df13f1941c075b9e5f622768e96",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "eaa232b177d69785754404ee43886a406c2c56b4f4f4e0b359fdd5abc7a518a5"
+        }
+      ],
+      "addedAt": "2026-12-21T13:59:52.802Z",
+      "cmd": "(cd ui && bun test) && (cd sidecar/yard-claude && bun test) && CARGO_BUILD_JOBS=2 verify/yv selftest --smoke",
+      "exit": 0
+    }
+  ]
+}
