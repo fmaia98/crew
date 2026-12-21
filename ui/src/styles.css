@@ -151,7 +151,7 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .agent-item.has-threads { display: flex; align-items: center; padding-right: 36px; }
 .session-item.agent-item.has-threads .agent-row { flex: 1; min-width: 0; padding-right: 4px; }
 .agent-thread-toggle, .agent-thread, .agent-thread-more { border: 0; background: transparent; border-radius: 6px; color: var(--muted); text-align: left; font-size: 12px; }
-.agent-thread-toggle { display: flex; align-items: center; gap: 4px; flex: none; padding: 0 6px; height: 30px; font-variant-numeric: tabular-nums; }
+.agent-thread-toggle { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; }
 .agent-threads { display: grid; gap: 1px; margin: 0 4px 4px 18px; padding-left: 8px; border-left: 1px solid var(--line); }
 .agent-thread { min-width: 0; padding: 6px 10px; }
 .agent-thread-name, .agent-thread-channel { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -162,7 +162,8 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 :is(.agent-thread-toggle, .agent-thread, .agent-thread-more):hover { background: var(--fill); color: var(--ink); }
 .agent-thread.active { background: var(--fill-strong); }
 @media (hover: none) {
-  .agent-thread-toggle, .agent-thread-more { min-height: 40px; }
+  .agent-thread-toggle { width: 40px; height: 40px; }
+  .agent-thread-more { min-height: 40px; }
 }
 .sidebar-collapse { flex: none; }
 .sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }

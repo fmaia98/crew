@@ -84,7 +84,8 @@ rm -rf "$D"
 Viewports: both
 A mate’s app can see a thread without a connected personal inbox. Only
 the currently open session is selected, and its origin is visible. The list
-starts closed. Opening it shows up to three threads, with access to the rest.
+starts closed. Totals appear in the tooltip and accessible name only.
+Opening it shows up to three threads, with access to the rest.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
@@ -98,6 +99,7 @@ for vp in desktop mobile; do
   if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
   steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
     {expect:"css:.agent-thread",count:0},
+    {eval:"document.querySelector(\".agent-thread-toggle\").textContent.trim()",equals:""},
     {click:"css:.agent-thread-toggle"},
     {expect:"css:.agent-thread[title=\"#general · thread · TEST-from its own app\"]",count:1},
     {expect:"css:.agent-thread-name",text:"TEST-from its own app"},
@@ -122,9 +124,12 @@ for vp in desktop mobile; do
   drawer='[]'
   if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
   steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
-    {expect:"css:.agent-thread-toggle",text:"5"},
+    {expect:{role:"button",name:"5 Slack threads for TEST-Reviewer",exact:true},count:1},
+    {expect:"css:.agent-thread-toggle[title=\"Show 5 Slack threads\"]",count:1},
+    {eval:"document.querySelector(\".agent-thread-toggle\").textContent.trim()",equals:""},
     {expect:"css:.agent-thread",count:0},
     {click:"css:.agent-thread-toggle"},
+    {expect:"css:.agent-thread-toggle[title=\"Hide 5 Slack threads\"]",count:1},
     {expect:"css:.agent-thread",count:3},
     {expect:{css:".agent-thread-name",nth:0},text:"TEST-Delta"},
     {click:"role:button:Show 2 more"},
