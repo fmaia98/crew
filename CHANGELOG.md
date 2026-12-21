@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.6 (2026-12-21)
+
+- Give a teammate access to one Slack bot. Open **Connectors → Slack → Manage access** or the mate’s **In Slack** dialog, search by name or @handle, and choose **Add read-only**. You can also enter a Slack member ID.
+- New teammates start in **Plan only**. You can choose a different level for each person on each bot. The mate’s own permissions always set the upper limit.
+- **Always allow** approves the current request and gives that person Plan only access to this bot for future requests. Existing global grants keep working. You can lower or remove someone’s access on one bot without affecting the others.
+
 ## 0.36.5 (2026-12-20)
 
 - Fixed a race when disconnecting a personal Slack account just after a remote host reconnected. The host now applies account changes in order, so an earlier update cannot restore the disconnected identity.
