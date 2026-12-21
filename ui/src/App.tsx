@@ -4681,6 +4681,9 @@ export function ApprovalCard({ item, onDecide, asker }: {
             {item.approvalKind === "command" && item.title.trim() && <CopyButton text={item.title} label="Copy command" />}
           </div>
           {item.detail && <div className="muted small">{item.detail}</div>}
+          {slackAccess && item.decision === null && !item.unanswered && (
+            <div className="muted small">Always allow approves this request and grants Plan only for future requests to this mate.</div>
+          )}
           {item.decision === null && !item.unanswered ? (
             <div className="row">
               <button className="btn-primary" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow")}>

@@ -431,6 +431,8 @@ async fn send_dm(slack: &Slack, rec: &AgentApp, id: &str, person: &str, title: &
             button(&format!("Always allow {}", person.chars().take(55).collect::<String>()), "slack_access_allow_always"),
             button("Deny", "slack_access_deny"),
         ] }));
+        blocks.push(json!({ "type": "context", "elements": [{ "type": "plain_text",
+            "text": "Always allow approves this request and gives Plan only access to this mate for future requests." }] }));
     } else {
         blocks.push(json!({ "type": "section", "text": { "type": "plain_text", "text": "Decide in the place session in Crew." } }));
     }
@@ -543,8 +545,10 @@ pub(super) async fn decide(
             a.resolved_at
                 .is_none_or(|at| now_ms().saturating_sub(at) <= 24 * 60 * 60 * 1_000)
         });
-        if decision == "allow_always" && !c.allowed.iter().any(|p| p.id == pending.person.id) {
-            c.allowed.push(pending.person.clone());
+        if decision == "allow_always" {
+            if let Some(a) = c.apps.iter_mut().find(|a| a.agent == pending.agent && a.app_id == pending.app_id && a.owner == pending.owner) {
+                a.set_access(pending.person.clone(), Some("plan".into()));
+            }
         }
     });
     broadcast(app);

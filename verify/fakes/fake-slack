@@ -397,6 +397,12 @@ function api(method, p, auth, port) {
       return { ok: true, files: got.map((f) => ({ id: f.id, title: f.name })) };
     }
     case "users.list": {
+      if (kind === "bot") {
+        if (p.cursor === "next-people") return { ok: true, members: [member("UANA"), member("USTRANGER")], response_metadata: { next_cursor: "" } };
+        return { ok: true, members: [member("UOWNER"), member("USLACKBOT"), { ...member("UGONE"), deleted: true },
+          { ...member("UAPP"), is_app_user: true }, { ...member("UBOT"), is_bot: true },
+          { ...member("UOLD"), name: "reader", real_name: "TEST-Renée Reader" }], response_metadata: { next_cursor: "next-people" } };
+      }
       if (kind !== "user") return refused;
       return { ok: true, members: [...Object.keys(USERS).map(member), { ...member("UGONE"), deleted: true }, { ...member("UDATADOG"), is_bot: true }], response_metadata: { next_cursor: "" } };
     }

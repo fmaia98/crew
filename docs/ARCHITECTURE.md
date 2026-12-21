@@ -1686,11 +1686,38 @@ its engine framing and one arm in `origins::reply`.
   broadcast carry `xoxp-…WXYZ` only, and no log line or error names them (the
   Socket Mode address, which holds a ticket, is not logged either).
 - **Who may request tools.** Human DMs, mentions and follow-ups reach an
-  agent’s app. The workspace’s app installer and people on the Slack
-  allowlist are trusted. Bot messages, edits and membership events are
-  ignored for this route. The Connectors card lists trusted members and
-  can revoke their allowlist entries. The app installer can always decide
-  for their own app.
+  agent’s app. The installer always has the agent’s permissions. Under
+  Connectors → Slack → Manage access, or in the agent’s Slack dialog, add
+  someone by display name, real name, handle or member ID with Plan only,
+  then adjust their level or remove them. On the first search the dialog
+  pages through `slack.app.people { agentId, cursor }` on the bot’s host
+  using its existing `users:read` scope. Only the requesting window gets
+  the results, which it filters locally until the dialog closes. The
+  installer, apps, bots and deactivated members are excluded. Manual ID
+  entry remains available if the directory cannot load.
+  The app’s host handles `slack.app.allow { agentId, user, permission? }`
+  (defaults to `plan`) and `slack.app.disallow { agentId, user }`. Each
+  `agentApps[id].allowed` lists the resulting grants except the installer.
+  Bot messages, edits and membership events are ignored for this route.
+  - **Migration.** Existing `slack.json` top-level `allowed` entries stay
+    host-wide, including for future apps, at the agent’s own level. They
+    appear as Global with a Full access ceiling. No copy or rewrite runs.
+    Each app’s `access` overrides that fallback by member ID. A removal
+    stores a null permission, so it makes that person a guest even if
+    they are globally trusted. Re-adding sets an explicit level. Overrides
+    move with the app. Global grants stay on their host. The old
+    `slack.allow` and `slack.disallow` operations remain host-wide only.
+  - **Turn permission.** The router caps each scoped request when received
+    and carries `slackPermission` on its origin through the queue. Changes
+    affect subsequent requests. All engines use the lower of that cap and
+    the session mode, ordered `plan`, `ask`, `acceptEdits`, `full`. Watched
+    notices always run in Plan. Older hosts running a hub’s agent without
+    their own app record use guest approval for scoped requests. Scoped
+    turns cannot use Crew tools to change shared setup or memory, post in
+    other threads or delegate to another agent. The final answer still goes
+    back to Slack. Plan uses the engine’s normal read permissions, which can
+    expose sensitive files. Full access has no merge restriction. Enforce
+    repository policies separately.
 - **Place sessions.** A channel thread uses `team/channel/thread_ts`. A DM
   uses `team/channel/` for the whole conversation. Each agent has its own
   session for each key. In channels a plain follow-up reaches an agent
@@ -1742,7 +1769,8 @@ its engine framing and one arm in `origins::reply`.
   app, workspace and DM message for the pending request. Either surface
   resolves the same card and updates the bot’s DM. Approval replays the
   original message as a normal turn with the agent’s configured
-  permissions. Always allow also saves the person to the allowlist. A
+  permissions. Always allow also grants Plan only to that person on
+  that app for future requests. A
   denial is posted in the original place. HTTP-event apps get a DM that
   points to the Crew card and use the card for decisions.
 - **Answers** (`slack::answer`, the reply hook's `slack` arm), through the

@@ -502,6 +502,75 @@ async fn dm_outcome(fake: &FakeSlack, dm: &Value, outcome: &str) {
 }
 
 #[tokio::test]
+async fn slack_access_is_local_to_one_bot_and_one_sender_even_in_a_shared_thread() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-per-bot");
+    let api = fake.api();
+    let env = [("YARD_SLACK_API", api.as_str())];
+    std::fs::create_dir_all(sb.data()).unwrap();
+    std::fs::write(sb.data().join("slack.json"), r#"{"allowed":[{"id":"ULEGACY","name":"TEST-Legacy"}]}"#).unwrap();
+    let d = sb.start_with(&env);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let a = watching_reviewer(&mut c).await;
+    let from = c.mark();
+    c.send(json!({ "op": "agent.save", "agent": { "name": "Second", "engine": "codex", "model": MODEL, "effort": EFFORT } })).await;
+    let b = c.wait_after(from, "second agent", |m| m["op"] == "agent.saved").await["agent"]["id"].as_str().unwrap().to_string();
+    step(&mut c, json!({ "op": "slack.app.create", "agentId": b, "teamId": "T0TEST" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.app.botToken", "agentId": b, "token": "xoxb-agent-2-TEST" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.app.appToken", "agentId": b, "token": "xapp-1-agent-TEST" })).await.unwrap();
+    slack_state(&mut c, "second bot connected", |s| s["agentApps"][&b]["state"] == "connected").await;
+
+    for user in ["UOWNER", "bad"] {
+        assert!(step(&mut c, json!({ "op": "slack.app.allow", "agentId": a, "user": user })).await.is_err());
+    }
+    assert!(step(&mut c, json!({ "op": "slack.app.allow", "agentId": a, "user": "USTRANGER", "permission": "admin" })).await.is_err());
+    let state = step(&mut c, json!({ "op": "slack.app.allow", "agentId": a, "user": " ustranger " })).await.unwrap();
+    assert_eq!(state["agentApps"][&a]["allowed"][0]["permission"], "plan");
+    assert_eq!(state["agentApps"][&b]["allowed"], json!([{ "id": "ULEGACY", "name": "TEST-Legacy", "inherited": true, "permission": "full" }]));
+
+    let text = format!("<@UAGENT> TEST-read [[tool update_setup {}]]", json!({ "permission": "plan" }));
+    let root = fake.say(json!({ "app": "agent", "channel": "C0GENERAL", "user": "USTRANGER", "text": text }));
+    let sid = place_of(&mut c, &a, &format!("T0TEST/C0GENERAL/{root}")).await;
+    c.wait_turn_done(&sid, 0).await;
+    assert_eq!(codex_policies(&sb), ["readOnly"]);
+    assert_eq!(tool_results(&sb, "update_setup")[0]["isError"], true);
+    let reply = |user: &str| fake.say(json!({ "app": "agent", "channel": "C0GENERAL", "thread_ts": root, "user": user, "text": "<@UAGENT> TEST-follow-up" }));
+    for user in ["UOWNER", "ULEGACY"] {
+        let seq = c.next_seq(&sid);
+        reply(user);
+        c.wait_turn_done(&sid, seq).await;
+        assert_eq!(codex_policies(&sb).last().unwrap(), "dangerFullAccess");
+    }
+    step(&mut c, json!({ "op": "slack.app.allow", "agentId": a, "user": "USTRANGER", "permission": "acceptEdits" })).await.unwrap();
+    let seq = c.next_seq(&sid);
+    reply("USTRANGER");
+    c.wait_turn_done(&sid, seq).await;
+    assert_eq!(codex_policies(&sb).last().unwrap(), "workspaceWrite");
+
+    let other = fake.say(json!({ "app": "agent", "channel": "C0GENERAL", "user": "USTRANGER", "text": "<@UAGENT2> TEST-other bot" }));
+    let other_sid = place_of(&mut c, &b, &format!("T0TEST/C0GENERAL/{other}")).await;
+    assert_eq!(c.wait_event(&other_sid, "approval_request", 0).await["kind"], "slackAccess");
+
+    step(&mut c, json!({ "op": "slack.app.allow", "agentId": a, "user": "ULEGACY" })).await.unwrap();
+    let seq = c.next_seq(&sid);
+    reply("ULEGACY");
+    c.wait_turn_done(&sid, seq).await;
+    assert_eq!(codex_policies(&sb).last().unwrap(), "readOnly");
+    step(&mut c, json!({ "op": "slack.app.disallow", "agentId": a, "user": "ULEGACY" })).await.unwrap();
+    drop(c);
+    d.stop();
+    let d = sb.start_with(&env);
+    let mut c = d.client().await;
+    let state = slack_state(&mut c, "bot reconnected", |s| s["agentApps"][&a]["state"] == "connected").await;
+    assert_eq!(state["agentApps"][&a]["allowed"].as_array().unwrap().len(), 1);
+    assert_eq!(state["agentApps"][&a]["allowed"][0]["permission"], "acceptEdits");
+    assert_eq!(state["agentApps"][&b]["allowed"][0]["id"], "ULEGACY");
+    reply("ULEGACY");
+    assert_eq!(c.wait_event(&sid, "approval_request", 0).await["kind"], "slackAccess");
+}
+
+#[tokio::test]
 async fn codex_guest_requests_wait_for_the_owner_and_each_decision_is_applied_once() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-codex-approval");
@@ -569,12 +638,17 @@ async fn codex_guest_requests_wait_for_the_owner_and_each_decision_is_applied_on
     click(&fake, &dm, "UOWNER", "allow_always");
     c.wait_turn_done(&sid, seq).await;
     dm_outcome(&fake, &dm, "Always allowed").await;
-    slack_state(&mut c, "the requester trusted", |s| s["allowed"].as_array().unwrap().iter().any(|p| p["id"] == "USTRANGER")).await;
+    let state = slack_state(&mut c, "the requester trusted", |s| {
+        s["agentApps"][&id]["allowed"].as_array().is_some_and(|people| people.iter().any(|p| p["id"] == "USTRANGER"))
+    }).await;
+    assert!(!state["allowed"].as_array().unwrap().iter().any(|p| p["id"] == "USTRANGER"), "Always allow leaked to every bot");
+    assert!(state["agentApps"][&id]["allowed"].as_array().unwrap().iter().any(|p| p["id"] == "USTRANGER" && p["permission"] == "plan"));
     assert_eq!(sb.turn_inputs().len(), 2);
     let seq = c.next_seq(&sid);
     ask_guest("TEST-trusted follow-up");
     c.wait_turn_done(&sid, seq).await;
     assert_eq!(sb.turn_inputs().len(), 3);
+    assert_eq!(codex_policies(&sb).last().unwrap(), "readOnly");
     assert!(sb.turn_inputs()[2][0]["text"].as_str().unwrap().contains("TEST-trusted follow-up"));
     assert_eq!(fake.state()["ephemerals"], json!([]));
 }
@@ -908,6 +982,29 @@ async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_th
     fake.wait("the approved remote reply", |s| s["reactions"][&guest] == json!(["white_check_mark"])).await;
     assert_eq!(remote_sb.turn_inputs().len(), 3);
     assert!(sb.turn_inputs().is_empty());
+
+    // A hub without a personal Slack connection can look up teammates on
+    // the bot's host. The owner, bots and deactivated people are omitted.
+    for cursor in ["", "next-people"] {
+        let from = c.mark();
+        c.send(json!({ "op": "slack.app.people", "agentId": far, "cursor": cursor, "ref": "directory" })).await;
+        let page = c.wait_after(from, "bot directory", |m| m["ref"] == "directory").await;
+        assert_eq!(page["op"], "slack.app.people", "{page}");
+        if cursor.is_empty() {
+            assert_eq!(page["people"], json!([{ "id": "UOLD", "name": "TEST-Old", "realName": "TEST-Renée Reader", "handle": "reader" }]));
+            assert_eq!(page["nextCursor"], "next-people");
+        } else {
+            assert_eq!(page["people"][0]["id"], "UANA");
+            assert_eq!(page["people"][1]["id"], "USTRANGER");
+            assert_eq!(page["nextCursor"], "");
+        }
+    }
+    let state = step(&mut c, json!({ "op": "slack.app.allow", "agentId": far, "user": "USTRANGER" })).await.unwrap();
+    assert_eq!(state["agentApps"][&far]["allowed"][0]["permission"], "plan");
+    let seq = c.next_seq(&guest_sid);
+    fake.say(json!({ "app": "agent", "channel": "DSTRANGER", "user": "USTRANGER", "text": "TEST-read on the box" }));
+    c.wait_turn_done(&guest_sid, seq).await;
+    assert_eq!(codex_policies(&remote_sb).last().unwrap(), "readOnly");
 }
 
 #[tokio::test]

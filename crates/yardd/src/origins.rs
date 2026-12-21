@@ -85,7 +85,7 @@ pub fn is_tagged(origin: Option<&Value>) -> bool {
 /// Prompts with a Slack mirror wait for a fresh turn so that the prompt
 /// makes it to the DM before the engine can finish and post an answer.
 pub fn can_steer(origin: &Value) -> bool {
-    !read_only(origin) && origin["fromCrew"] != true
+    !read_only(origin) && slack_permission(origin).is_none() && origin["fromCrew"] != true
 }
 
 /// Origins whose sender waits for the answer. A reply is not answered back.
@@ -106,10 +106,21 @@ pub fn read_only(origin: &Value) -> bool {
     origin["watched"].as_bool() == Some(true) || origin["readOnly"].as_bool() == Some(true)
 }
 
-/// The permission mode a turn runs in: Plan when it answers a read-only
-/// message, else the session's own.
+/// Absence means owner, legacy trust or an explicitly approved guest.
+/// An unknown cap must never turn into full access.
+pub fn slack_permission(origin: &Value) -> Option<&str> {
+    origin.get("slackPermission").map(|v| v.as_str().filter(|s| crate::state::PERMISSIONS.contains(s)).unwrap_or("plan"))
+}
+
+pub fn capped<'a>(mode: &'a str, cap: &'a str) -> &'a str {
+    if crate::agents::rank(cap) < crate::agents::rank(mode) { cap } else { mode }
+}
+
 pub fn turn_permission(permission: &str, answering: &[Value]) -> String {
-    if answering.iter().any(read_only) { "plan".to_string() } else { permission.to_string() }
+    if answering.iter().any(read_only) {
+        return "plan".into();
+    }
+    answering.iter().filter_map(slack_permission).fold(permission, capped).to_string()
 }
 
 /// These fields are derived by the Slack router and carried to an agent's
@@ -248,6 +259,9 @@ fn from_hub_kind(origin: &Value, text: &dyn Fn(&str) -> String) -> Option<Value>
                 o["placeKey"] = json!(clip(key, 200));
                 o["placeLabel"] = json!(text("placeLabel"));
                 o["guest"] = json!(slack_guest(origin));
+                if let Some(level) = slack_permission(origin) {
+                    o["slackPermission"] = json!(level);
+                }
                 o["history"] = crate::slack::bounded_history(&origin["history"]);
             }
             if origin["accessId"].is_string() {
@@ -418,6 +432,20 @@ mod tests {
         let dm = json!({ "kind": "slack", "channelName": "Direct message", "user": "U1" });
         assert!(engine_text("hi", Some(&dm)).starts_with("<slack from=\"U1\" id=\"U1\" in=\"a direct message\">"));
         assert!(reply_able(&s) && wants_approval_note(&s) && !wants_approval_note(&json!({ "kind": "agent" })));
+    }
+
+    #[test]
+    fn slack_caps_survive_host_routing_and_only_lower_the_turn_mode() {
+        let levels = ["plan", "ask", "acceptEdits", "full"];
+        for (i, mode) in levels.iter().enumerate() {
+            for (j, cap) in levels.iter().enumerate() {
+                let o = from_hub(&json!({ "kind": "slack", "placeKey": "T/C/1", "guest": false, "slackPermission": cap })).unwrap();
+                assert!(!can_steer(&o) && !slack_guest(&o));
+                assert_eq!(turn_permission(mode, &[o.clone()]), levels[i.min(j)]);
+                assert_eq!(turn_permission(mode, &[o, json!({ "watched": true })]), "plan");
+            }
+        }
+        assert_eq!(turn_permission("full", &[json!({ "slackPermission": "unknown" })]), "plan");
     }
 
     #[test]

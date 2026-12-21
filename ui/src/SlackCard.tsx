@@ -8,7 +8,7 @@ import type { SlackChannel, SlackMe, SlackSync, SlackView } from "./protocol";
 import { hostName, type Actions, type SlackAppOp, type State } from "./store";
 import { Icon } from "./App";
 import { SyncBar } from "./SlackPage";
-import { SLACK_MARK, TokenField } from "./SlackSetup";
+import { SLACK_MARK, SlackSetup, TokenField } from "./SlackSetup";
 import { allowedSummary, mySteps, slackStatus } from "./slack";
 import { slackImportConversations, withoutMateDms } from "./slackInbox";
 
@@ -19,9 +19,22 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   const [confirm, setConfirm] = useState(false);
   // The channel picker, opened from the import's dialog too.
   const [choosing, setChoosing] = useState(false);
+  const [editing, setEditing] = useState("");
+  const selected = state.agents.find((a) => a.id === editing);
   if (!view) return null;
   const permissions = (
+    <>
+      {selected && <SlackSetup state={state} actions={actions} agent={selected} onClose={() => setEditing("")} />}
       <ul className="connector-list">
+        {state.agents.filter((a) => view.agentApps?.[a.id]?.step === "ready").map((a) => (
+          <li className="connector" key={a.id}>
+            <div className="connector-row">
+              <span className="connector-name">{a.name}</span>
+              <button className="btn btn-small" aria-label={`Manage access for ${a.name}`} onClick={() => setEditing(a.id)}>Manage access</button>
+            </div>
+          </li>
+        ))}
+        {!!view.allowed.length && <li className="connector small muted">Global access on this host. Each mate can override it.</li>}
         {view.allowed.map((p) => (
           <AllowedRow key={p.id} person={p} onRemove={() => actions.slack("slack.disallow", { user: p.id })} />
         ))}
@@ -37,6 +50,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           </li>
         )}
       </ul>
+    </>
   );
   if (!view.personalInbox) {
     return (
