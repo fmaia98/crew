@@ -64,15 +64,16 @@ Viewports: desktop
 yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:button[aria-label^=\"Model \"]"},{"expect":"role:button:Grok · 2 models · switching hands off"},{"expect":"role:button:Codex · 2 models · switching hands off"}]'
 ```
 
-### queued-message-waits-for-next-turn
-Expect at both viewports: a message sent while an OpenCode turn runs is
-queued with "Queued: sent when the current turn ends", not the Claude/Codex
-"reads it after its current step" (neither engine takes input mid-turn, so
-yardd sends it as the next turn). Stop gives it back to the reply box.
+### queued-message-steers-opencode-and-returns-on-stop
+Expect at both viewports: a message sent while an OpenCode turn runs is queued
+with "Queued: the mate reads it after its current step" and a Steer button;
+clicking Steer injects the chosen message into the active turn via
+`_session/steering` while the other queued message stays queued; Stop gives
+the remaining queued message back to the reply box.
 ```sh
 for vp in mobile desktop; do
   yv api '{"op":"session.create","engine":"opencode","model":"opencode/fake-free","effort":"","cwd":"{{repo}}","worktree":true,"text":"[slow] TEST-opencode long job '$vp'"}' --wait '{"op":"created"}' --save oc_queue_sid=sessionId
-  yv drive 'session:{{oc_queue_sid}}' --viewport $vp --steps '[{"expect":"css:.thread","text":"Working","timeout":15000},{"fill":"label:Message","value":"TEST-after the opencode job"},{"press":"Enter"},{"expect":{"css":".pending","hasText":"TEST-after the opencode job"}},{"expect":"css:.pending","text":"Queued: sent when the current turn ends"},{"shot":"queued"},{"click":{"role":"button","name":"Stop","exact":true}},{"expect":{"role":"button","name":"Stop","exact":true},"visible":false,"timeout":15000},{"expect":"label:Message","value":"TEST-after the opencode job"},{"expect":"css:.pending","count":0}]'
+  yv drive 'session:{{oc_queue_sid}}' --viewport $vp --steps '[{"expect":"css:.thread","text":"Working","timeout":15000},{"fill":"label:Message","value":"TEST-keep queued"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-steer opencode"},{"press":"Enter"},{"expect":"css:.pending","text":"Queued: the mate reads it after its current step"},{"shot":"queued"},{"click":{"role":"button","name":"Steer","within":{"css":".pending-row","hasText":"TEST-steer opencode"}}},{"expect":"css:.thread","text":"TEST-steer opencode"},{"expect":"css:.pending","text":"TEST-keep queued"},{"expect":{"css":".pending-row","hasText":"TEST-steer opencode"},"count":0},{"shot":"steered"},{"click":{"role":"button","name":"Stop","exact":true}},{"expect":{"role":"button","name":"Stop","exact":true},"visible":false,"timeout":15000},{"expect":"label:Message","value":"TEST-keep queued"},{"expect":"css:.pending","count":0}]'
 done
 ```
 
@@ -131,6 +132,18 @@ without starting a model turn.
 ```sh
 yv api '{"op":"account.add","engine":"antigravity","name":"TEST-Antigravity Work"}' --wait '{"op":"accounts"}'
 yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Antigravity Work"}},{"click":"role:button:Log in TEST-Antigravity Work"},{"expect":"css:.login-command","text":"--gemini-dir"},{"expect":"role:button:Check login"},{"shot":"antigravity-login"},{"click":"role:button:Close"}]'
+```
+
+### antigravity-steers-selected-queued-message
+Expect at both viewports: Antigravity shows the Steer button on queued
+messages; clicking Steer sends only the chosen message into the active turn
+while the other queued message stays queued.
+
+```sh
+for vp in mobile desktop; do
+  yv api '{"op":"session.create","engine":"antigravity","model":"fake-small","effort":"high","cwd":"{{repo}}","worktree":true,"text":"[slow] TEST-agy steer '$vp'"}' --wait '{"op":"created"}' --save agy_steer_sid=sessionId
+  yv drive 'session:{{agy_steer_sid}}' --viewport $vp --steps '[{"expect":"css:.thread","text":"Working","timeout":15000},{"fill":"label:Message","value":"TEST-agy keep"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-agy steer now"},{"press":"Enter"},{"expect":"css:.pending","text":"Queued: the mate reads it after its current step"},{"shot":"agy-steer-ready"},{"click":{"role":"button","name":"Steer","within":{"css":".pending-row","hasText":"TEST-agy steer now"}}},{"expect":"css:.thread","text":"TEST-agy steer now"},{"expect":"css:.pending","text":"TEST-agy keep"},{"expect":{"css":".pending-row","hasText":"TEST-agy steer now"},"count":0},{"shot":"agy-steered"},{"click":{"role":"button","name":"Stop","exact":true}},{"expect":{"role":"button","name":"Stop","exact":true},"visible":false,"timeout":15000}]'
+done
 ```
 
 ## Gotchas

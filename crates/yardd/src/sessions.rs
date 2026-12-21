@@ -227,8 +227,15 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
                 return;
             }
             let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
-            // The engine cannot take input mid-turn: it waits for the next one.
             if !crate::engines::can_steer(&engine) {
+                return;
+            }
+            let manual = matches!(when, Delivery::SteerOne(_));
+            let is_acp = matches!(engine.as_str(), "opencode" | "grok" | "gemini" | "antigravity");
+            // Auto-steering at a step only runs on engines that inject mid-turn
+            // without cancelling; engines without native steering still steer
+            // when the user explicitly clicks Steer (interrupt-and-send).
+            if !manual && is_acp && !acp::can_auto_steer(app, sid) {
                 return;
             }
             let items: Vec<Value> = match when {
@@ -255,11 +262,46 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
                 app.update_meta(sid, |m| m.answering.extend(tagged.iter().cloned()));
             }
             let sent = match engine.as_str() {
-                "codex" => codex::steer(app, sid, &text, &attachments).await,
-                _ => claude::push(app, sid, &text, &attachments),
+                "codex" => codex::steer(app, sid, &text, &attachments).await.map(|()| acp::SteerOutcome::Steered(None)),
+                "opencode" | "grok" | "gemini" | "antigravity" => acp::steer(app, sid, &text, &attachments).await,
+                _ => claude::push(app, sid, &text, &attachments).map(|()| acp::SteerOutcome::Steered(None)),
             };
             match sent {
-                Ok(()) => record(app, sid, &items, true),
+                Ok(acp::SteerOutcome::Steered(deferred)) => {
+                    record(app, sid, &items, true);
+                    if let Some(finish) = deferred {
+                        finish.run(app);
+                    }
+                }
+                Ok(acp::SteerOutcome::Unsupported) => {
+                    if !tagged.is_empty() {
+                        app.update_meta(sid, |m| m.answering.retain(|o| !tagged.contains(o)));
+                    }
+                    if manual {
+                        if let Some(turn) = running_turn(app, sid) {
+                            if let Err(e) = interrupt(app, sid).await {
+                                eprintln!("yardd: could not interrupt {sid} to steer: {e:#}");
+                                app.requeue(sid, items);
+                                return;
+                            }
+                            let wait = async {
+                                while running_turn(app, sid) == Some(turn) {
+                                    tokio::time::sleep(Duration::from_millis(50)).await;
+                                }
+                            };
+                            if tokio::time::timeout(STOP_GRACE + Duration::from_secs(1), wait).await.is_err() || running_turn(app, sid).is_some() {
+                                app.requeue(sid, items);
+                                return;
+                            }
+                        }
+                        send_turn(app, sid, &items).await;
+                    } else {
+                        app.requeue(sid, items);
+                        if app.meta(sid).is_some_and(|m| m.status == "idle") {
+                            Box::pin(deliver(app, sid, Delivery::NextTurn)).await;
+                        }
+                    }
+                }
                 Err(e) => {
                     // The turn may have ended under us: back in the queue,
                     // and on to the next turn if it already completed.

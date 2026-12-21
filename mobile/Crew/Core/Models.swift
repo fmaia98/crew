@@ -20,8 +20,8 @@ enum Engine: String, CaseIterable, Identifiable, Sendable {
     /// Claude and Codex are always offered; others once their host reports models.
     static let always: [Engine] = [.claude, .codex]
 
-    /// Whether a message sent mid-turn joins the running turn (yardd's `engines::can_steer`).
-    var canSteer: Bool { self == .claude || self == .codex }
+    /// Whether a message sent mid-turn can steer the running turn (yardd's `engines::can_steer`).
+    var canSteer: Bool { true }
 }
 
 enum SessionStatus: String, Sendable {
