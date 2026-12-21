@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.8 (2026-12-21)
+
+- Live activity while a turn runs now renders on one line—the animated mate face or engine mark, shimmering current action, step count, elapsed time, and disclosure chevron—without the redundant **Working** header above it on desktop, mobile web, and iPhone.
+- The docked plan progress bar now matches the composer input box width on desktop.
+
 ## 0.36.7 (2026-12-21)
 
 - Live tool calling in both coding sessions and mate chats now shows a calm **Working** header with step count, elapsed time, and an animated shimmer line showing the current step (with your mate’s animated face or the session’s engine mark).
