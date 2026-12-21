@@ -1,0 +1,155 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "9c9b79673e03ecd0947844517719ccfd196121d7",
+    "short": "9c9b796",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T13:45:17.043Z"
+  },
+  "dir": ".verify/head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 13563,
+      "steps": 30,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/head/empty-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/head/error-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/head/added-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/head/levels-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/head/removed-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 11,
+          "eval": "document.querySelector(\".slack-modal\").scrollWidth <= document.querySelector(\".slack-modal\").clientWidth",
+          "value": true
+        },
+        {
+          "step": 13,
+          "eval": "(() => {const p = document.querySelector(\".slack-access select\"); p.value = \"acceptEdits\"; p.dispatchEvent(new Event(\"change\",{bubbles:true})); return true;})()",
+          "value": true
+        },
+        {
+          "step": 21,
+          "eval": "document.querySelector(\".slack-modal\").scrollWidth <= document.querySelector(\".slack-modal\").clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 9343,
+      "steps": 30,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/head/empty-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/head/error-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/head/added-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/head/levels-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/head/removed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 11,
+          "eval": "document.querySelector(\".slack-modal\").scrollWidth <= document.querySelector(\".slack-modal\").clientWidth",
+          "value": true
+        },
+        {
+          "step": 13,
+          "eval": "(() => {const p = document.querySelector(\".slack-access select\"); p.value = \"acceptEdits\"; p.dispatchEvent(new Event(\"change\",{bubbles:true})); return true;})()",
+          "value": true
+        },
+        {
+          "step": 21,
+          "eval": "document.querySelector(\".slack-modal\").scrollWidth <= document.querySelector(\".slack-modal\").clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
