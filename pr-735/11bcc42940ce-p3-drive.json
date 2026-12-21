@@ -1,0 +1,89 @@
+{
+  "ok": true,
+  "route": "session:s1a29a0961ef2",
+  "build": {
+    "sha": "d566c37e385d4f0d9143039094a27111334a66d5",
+    "short": "d566c37",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T19:17:15.686Z"
+  },
+  "dir": ".verify/evidence/drop-working-header-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2566,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/drop-working-header-head/head-single-line-thinking-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const el=document.querySelector(\".working.activity-live\");return {text:el?.innerText,hasWorking:/\\bWorking\\b/.test(el?.innerText||\"\"),height:Math.round(el?.getBoundingClientRect().height||0)}})()",
+          "value": {
+            "text": "Thinking…\n2s",
+            "hasWorking": false,
+            "height": 34
+          }
+        },
+        {
+          "step": 2,
+          "eval": "!/\\bWorking\\b/.test(document.querySelector(\".working.activity-live\")?.innerText||\"\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2645,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/drop-working-header-head/head-single-line-thinking-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(()=>{const el=document.querySelector(\".working.activity-live\");return {text:el?.innerText,hasWorking:/\\bWorking\\b/.test(el?.innerText||\"\"),height:Math.round(el?.getBoundingClientRect().height||0)}})()",
+          "value": {
+            "text": "Thinking…\n5s",
+            "hasWorking": false,
+            "height": 28
+          }
+        },
+        {
+          "step": 2,
+          "eval": "!/\\bWorking\\b/.test(document.querySelector(\".working.activity-live\")?.innerText||\"\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

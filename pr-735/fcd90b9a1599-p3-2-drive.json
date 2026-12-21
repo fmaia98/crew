@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "route": "session:s1a29a19c166e",
+  "build": {
+    "sha": "b2dd3d8c544f7cb4c39d263d91ad8651b40a2ced",
+    "short": "b2dd3d8",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T19:35:08.113Z"
+  },
+  "dir": ".verify/evidence/drop-working-header-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2561,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/drop-working-header-head/head-single-line-thinking-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(()=>{const el=document.querySelector(\".working.activity-live\");const tp=document.querySelector(\".todo-progress\")?.getBoundingClientRect();const comp=document.querySelector(\".dock .composer\")?.getBoundingClientRect();return {text:el?.innerText,hasWorking:/\\bWorking\\b/.test(el?.innerText||\"\"),height:Math.round(el?.getBoundingClientRect().height||0),todoWidth:Math.round(tp?.width||0),composerWidth:Math.round(comp?.width||0),leftDiff:Math.round((tp?.left||0)-(comp?.left||0)),rightDiff:Math.round((tp?.right||0)-(comp?.right||0))}})()",
+          "value": {
+            "text": "Thinking…\n3s",
+            "hasWorking": false,
+            "height": 34,
+            "todoWidth": 366,
+            "composerWidth": 366,
+            "leftDiff": 0,
+            "rightDiff": 0
+          }
+        },
+        {
+          "step": 3,
+          "eval": "!/\\bWorking\\b/.test(document.querySelector(\".working.activity-live\")?.innerText||\"\")",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "Math.round(document.querySelector(\".todo-progress\").getBoundingClientRect().width) <= Math.round(document.querySelector(\".dock .composer\").getBoundingClientRect().width)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4477,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/drop-working-header-head/head-single-line-thinking-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(()=>{const el=document.querySelector(\".working.activity-live\");const tp=document.querySelector(\".todo-progress\")?.getBoundingClientRect();const comp=document.querySelector(\".dock .composer\")?.getBoundingClientRect();return {text:el?.innerText,hasWorking:/\\bWorking\\b/.test(el?.innerText||\"\"),height:Math.round(el?.getBoundingClientRect().height||0),todoWidth:Math.round(tp?.width||0),composerWidth:Math.round(comp?.width||0),leftDiff:Math.round((tp?.left||0)-(comp?.left||0)),rightDiff:Math.round((tp?.right||0)-(comp?.right||0))}})()",
+          "value": {
+            "text": "Thinking…\n7s",
+            "hasWorking": false,
+            "height": 28,
+            "todoWidth": 680,
+            "composerWidth": 680,
+            "leftDiff": 0,
+            "rightDiff": 0
+          }
+        },
+        {
+          "step": 3,
+          "eval": "!/\\bWorking\\b/.test(document.querySelector(\".working.activity-live\")?.innerText||\"\")",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "Math.round(document.querySelector(\".todo-progress\").getBoundingClientRect().width) <= Math.round(document.querySelector(\".dock .composer\").getBoundingClientRect().width)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

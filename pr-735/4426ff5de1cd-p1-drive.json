@@ -1,0 +1,79 @@
+{
+  "ok": true,
+  "route": "session:s1a29a08f2a1e",
+  "build": {
+    "sha": "6a014314660aa798a466878222c9808e34048b95",
+    "short": "6a01431",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-21T19:16:46.663Z"
+  },
+  "dir": ".verify/evidence/drop-working-header-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3622,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/drop-working-header-base/base-redundant-working-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(()=>{const el=document.querySelector(\".working.activity-live\");return {text:el?.innerText,hasWorking:/\\bWorking\\b/.test(el?.innerText||\"\"),height:Math.round(el?.getBoundingClientRect().height||0)}})()",
+          "value": {
+            "text": "Working\n·\n3s\nThinking…",
+            "hasWorking": true,
+            "height": 62
+          }
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3361,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/drop-working-header-base/base-redundant-working-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(()=>{const el=document.querySelector(\".working.activity-live\");return {text:el?.innerText,hasWorking:/\\bWorking\\b/.test(el?.innerText||\"\"),height:Math.round(el?.getBoundingClientRect().height||0)}})()",
+          "value": {
+            "text": "Working\n·\n6s\nThinking…",
+            "hasWorking": true,
+            "height": 56
+          }
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

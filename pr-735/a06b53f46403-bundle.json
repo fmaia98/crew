@@ -1,0 +1,150 @@
+{
+  "v": 1,
+  "claim": "Live activity shows a redundant Working header line above the Cloudflare-style shimmering status ticker",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-don-t-think-we-ef86",
+  "base": "1f53b1df0ae219161a911791c94ca88e34d9bdf7",
+  "head": "b2dd3d8c544f7cb4c39d263d91ad8651b40a2ced",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ToolActivityView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ToolActivity.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ToolActivity.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-21T19:16:38.466Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6a014314660aa798a466878222c9808e34048b95",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "4426ff5de1cdd6258aca794bcb0288af727d4efaa2a4d46ccba638bcb35053a5"
+        },
+        {
+          "path": "p1-base-redundant-working-mobile.png",
+          "sha256": "4a5fef835e5f9810acf87662d1aa2b9324d31e97d5223041e303e3e3ea8bb54e"
+        },
+        {
+          "path": "p1-base-redundant-working-desktop.png",
+          "sha256": "8c77e5d65250e3af545f896caa3f2a3cf2352d1553c874c51cc8afe2e4165d0a"
+        }
+      ],
+      "addedAt": "2026-12-21T19:16:55.138Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "6a014314660aa798a466878222c9808e34048b95",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "549977c6ed0cd2132c061f26c1d5932ebc4e4a3b0d6b016d9c47e3206aa656a3"
+        }
+      ],
+      "addedAt": "2026-12-21T19:16:55.211Z",
+      "cmd": "cd ui && bun test src/ToolActivity.test.tsx",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "b2dd3d8c544f7cb4c39d263d91ad8651b40a2ced",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "fcd90b9a15992748a27f6aee2f4511cf302e227386b32e362ab83642114cbacb"
+        },
+        {
+          "path": "p3-2-head-single-line-thinking-mobile.png",
+          "sha256": "66e5e8999bac7ea461e1bd6879df3bd32cbb6f50e670121b3b6070cd8d0d3ce2"
+        },
+        {
+          "path": "p3-2-head-single-line-thinking-desktop.png",
+          "sha256": "33e33ae84fb5672356bd822e54c462e9663cb79116f4951ab0a97f4830633451"
+        }
+      ],
+      "addedAt": "2026-12-21T19:35:17.308Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "b2dd3d8c544f7cb4c39d263d91ad8651b40a2ced",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "b74d11f14f732fdc5808c36b8625c12521d11bcb94dd63a9c594f16f81fbb9b0"
+        }
+      ],
+      "addedAt": "2026-12-21T19:35:17.355Z",
+      "cmd": "cd ui && bun test && bunx vite build && cd ../sidecar/yard-claude && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "b2dd3d8c544f7cb4c39d263d91ad8651b40a2ced",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "fcde338ea2106423dc600adc8e7886ea267b2605dc6bac64d5dd0166152402fc"
+        }
+      ],
+      "addedAt": "2026-12-21T19:35:19.840Z",
+      "cmd": "verify/yv design-check --base 1f53b1df0ae2",
+      "exit": 0
+    }
+  ]
+}
