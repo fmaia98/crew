@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.4 (2026-12-20)
+
+- iPhone alerts now tell you which mate or session needs attention and whether to answer a question, approve a request, review an error or read a result. They omit reply previews and approval details. With background alerts on, Apple receives the name or session title, which can include the first line of a prompt. Turn off **Show mate or session name** in Settings to hide it for that host.
+- Tap an alert to open its chat, even from a mate’s Slack tab. If a remote session is still loading, Crew shows a progress indicator and lets you cancel. Update both the host and the TestFlight app for named background alerts.
+- The collapsed sidebar centres the icons under the Mac window controls. In the expanded sidebar, a chevron beside a mate shows or hides Slack threads.
+
 ## 0.36.3 (2026-12-20)
 
 - Voice mode and dictation in remote chats now send recordings to the host where Whisper is ready. This fixes silent turns when only the remote host has Whisper installed.
