@@ -526,19 +526,15 @@ struct WorkingIndicator: View {
     var body: some View {
         let actor: ActivityActor = .engine(engine)
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("Working")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                    if let since {
-                        Text("·").foregroundStyle(.tertiary)
-                        Text(duration(context.date.timeIntervalSince(since) * 1000))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.tertiary)
-                    }
+            HStack(spacing: 8) {
+                LiveActivityTicker(actor: actor, label: "Thinking…", thinking: true, fillsWidth: false)
+                if let since {
+                    Text(duration(context.date.timeIntervalSince(since) * 1000))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                        .fixedSize()
                 }
-                LiveActivityTicker(actor: actor, label: "Thinking…", thinking: true)
+                Spacer(minLength: 0)
             }
         }
         .accessibilityElement(children: .combine)
@@ -615,9 +611,10 @@ struct MateApprovalCard: View {
 }
 
 /// A single Cloudflare-style inline activity disclosure per turn, shared across
-/// both named mates and coding sessions. While live it shows "Working · N steps"
-/// with an animated actor mark and shimmering ticker; once settled it folds into
-/// a quiet disclosure row that expands smoothly inline into `StepTimelineView`.
+/// both named mates and coding sessions. While live it shows the animated actor
+/// mark and shimmering ticker inline with the step count and elapsed time; once
+/// settled it folds into a quiet disclosure row that expands smoothly inline into
+/// `StepTimelineView`.
 struct ActivityCard: View {
     @Environment(AppModel.self) private var app
     let mate: AgentInfo?
@@ -629,10 +626,7 @@ struct ActivityCard: View {
 
     private var failed: Bool { entries.contains(where: \.failed) }
     private var actor: ActivityActor { mate.map(ActivityActor.mate) ?? .engine(engine) }
-    private var title: String {
-        if live { return "Working" }
-        return mate == nil ? "Activity" : "What I did"
-    }
+    private var settledTitle: String { mate == nil ? "Activity" : "What I did" }
     private var stepText: String { entries.count == 1 ? "1 step" : "\(entries.count) steps" }
     private var liveTicker: (label: String, detail: String?, thinking: Bool) {
         let active = entries.last { entry in
@@ -670,14 +664,40 @@ struct ActivityCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ActivityDisclosure(
-                open: $open,
-                expandable: !entries.isEmpty,
-                accessibilityLabel: failed ? "\(title), a step failed" : title,
-                accessibilityValue: stepText
-            ) {
-                Text(title)
+        let ticker = live ? liveTicker : nil
+        let accessTitle = ticker?.label ?? settledTitle
+        ActivityDisclosure(
+            open: $open,
+            expandable: !entries.isEmpty,
+            accessibilityLabel: failed ? "\(accessTitle), a step failed" : accessTitle,
+            accessibilityValue: stepText
+        ) {
+            if let ticker {
+                LiveActivityTicker(actor: actor, label: ticker.label, detail: ticker.detail, thinking: ticker.thinking, fillsWidth: false)
+                Text(stepText)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.secondary.opacity(0.10), in: Capsule())
+                    .fixedSize()
+                    .contentTransition(.numericText())
+                if let since {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(duration(context.date.timeIntervalSince(since) * 1000))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.tertiary)
+                            .fixedSize()
+                    }
+                }
+                if failed {
+                    Text("· a step failed")
+                        .font(.footnote)
+                        .foregroundStyle(Color.yardBad)
+                        .fixedSize()
+                }
+            } else {
+                Text(settledTitle)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                 Text("·").foregroundStyle(.tertiary)
@@ -685,29 +705,14 @@ struct ActivityCard: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .contentTransition(.numericText())
-                if live, let since {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        HStack(spacing: 6) {
-                            Text("·").foregroundStyle(.tertiary)
-                            Text(duration(context.date.timeIntervalSince(since) * 1000))
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                }
                 if failed {
                     Text("· a step failed")
                         .font(.footnote)
                         .foregroundStyle(Color.yardBad)
                 }
-            } content: {
-                StepTimelineView(entries: entries, accent: actor.accent)
             }
-
-            if live && !open {
-                let ticker = liveTicker
-                LiveActivityTicker(actor: actor, label: ticker.label, detail: ticker.detail, thinking: ticker.thinking)
-            }
+        } content: {
+            StepTimelineView(entries: entries, accent: actor.accent)
         }
         .onChange(of: app.notificationOpen) { open = false }
     }
@@ -718,14 +723,9 @@ struct MateWorkingLine: View {
     let line: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Working")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-            LiveActivityTicker(actor: .mate(mate), label: line, thinking: line.hasPrefix("Thinking"))
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(mate.name): \(line)")
+        LiveActivityTicker(actor: .mate(mate), label: line, thinking: line.hasPrefix("Thinking"))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(mate.name): \(line)")
     }
 }
 

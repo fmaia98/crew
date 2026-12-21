@@ -4105,8 +4105,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
                 entries={[]}
                 since={null}
                 actor={actor}
-                label={meta.background.length === 1 ? "1 subagent still working" : `${meta.background.length} subagents still working`}
-                sublabel="Running in the background…"
+                sublabel={meta.background.length === 1 ? "1 subagent still working…" : `${meta.background.length} subagents still working…`}
               />
             )}
           </div>

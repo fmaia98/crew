@@ -1009,7 +1009,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .fold-body { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
 .fold-body > .note, .fold-body > .approval, .fold-body > .card { margin-left: 2px; }
 
-/* Live Cloudflare-style activity header + shimmering ticker */
+/* Live Cloudflare-style activity line + shimmering ticker */
 .working.activity-live {
   display: flex;
   flex-direction: column;
@@ -1020,14 +1020,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   color: var(--muted);
 }
 .working::before { display: none; }
-.activity-ticker-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-height: 24px;
-  padding: 1px 0;
-}
+.activity-head { gap: 8px; }
 .activity-actor {
   flex: none;
   display: inline-flex;
@@ -1051,6 +1044,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 .activity-actor-dot.is-waiting { animation: none; background: var(--warn); }
 .activity-ticker {
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
@@ -1069,7 +1063,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   text-overflow: ellipsis;
 }
 .activity-ticker-detail {
-  flex: 0 1 auto;
+  flex: 0 100 auto;
   min-width: 0;
   font-size: 12px;
   color: var(--muted);
@@ -2898,7 +2892,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .todo-meter > .todo-meter-done { background: var(--ok); }
 .todo-meter > .todo-meter-in_progress { background: var(--info); }
 .todo-meter > .todo-meter-blocked { background: var(--warn); }
-.todo-progress { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; text-align: left; }
+.todo-progress { width: 100%; max-width: 680px; display: flex; align-items: center; gap: 8px; margin: 0 auto 8px; text-align: left; }
 .todo-progress-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .todo-view { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }

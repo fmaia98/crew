@@ -285,8 +285,8 @@ export interface LiveStatus {
   waiting: boolean;
 }
 
-/** Single-line live activity description shown under "Working · N steps",
- *  like Cloudflare chat's animated status ticker. */
+/** Single-line live activity description shown on the Cloudflare-style
+ *  animated status ticker while a turn runs. */
 export function liveStatus(entries: ActivityItem[]): LiveStatus {
   const work = entries.filter((e): e is WorkItem => e.kind === "tool" || e.kind === "reasoning");
   if (!work.length) {
