@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.9 (2026-12-21)
+
+- Steer every engine mid-turn, not just Claude and Codex. OpenCode, Antigravity and Grok take a queued message while they work; Gemini and other engines without native steering stop and start your chosen message when you click **Steer**.
+- A mate's Slack threads now fold with a small arrow before its face. It has no box and only darkens under the pointer. The whole row lights on hover, with **⋯** at its end.
+- The collapsed sidebar is a slim column of plain icons. Only the open page and the icon under the pointer are highlighted, so the Mac's glass sidebar no longer shows a stack of grey boxes. On the Mac, page headers move clear of the window buttons while it's collapsed.
+- On iPhone, **+** on the home screen makes what the tab shows: a mate on Mates, a session on Sessions, an automation on Automations.
+
 ## 0.36.8 (2026-12-21)
 
 - Live activity while a turn runs now renders on one line—the animated mate face or engine mark, shimmering current action, step count, elapsed time, and disclosure chevron—without the redundant **Working** header above it on desktop, mobile web, and iPhone.
