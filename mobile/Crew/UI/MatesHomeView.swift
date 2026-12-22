@@ -63,19 +63,15 @@ struct MatesHomeView: View {
 
             HStack(spacing: 0) {
                 Button {
-                    if tab == .automations {
-                        app.automationForm = FormRoute(host: "local", id: "new")
-                    } else {
-                        app.agentForm = FormRoute(host: "local", id: "new")
-                    }
+                    app.newFromHome()
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 18, weight: .semibold))
                         .frame(width: 48, height: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel(tab == .automations ? "New automation" : "New mate")
-                .accessibilityIdentifier(tab == .automations ? "new-automation" : "new-agent")
+                .accessibilityLabel(tab.newLabel)
+                .accessibilityIdentifier(tab.newIdentifier)
                 Menu {
                     more
                 } label: {

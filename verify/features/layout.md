@@ -45,6 +45,28 @@ page's colour there, exactly as before.
 yv drive 'session:{{sid_echo}}' --steps '[{"eval":"document.documentElement.classList.contains(\"glass\")","equals":false},{"eval":"getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor.startsWith(\"rgb(\")","equals":true},{"eval":"(document.documentElement.classList.add(\"glass\"), true)","equals":true},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor; const m = getComputedStyle(document.querySelector(\".main\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\"/\") && s !== m && b === \"rgba(0, 0, 0, 0)\"; })()","equals":true},{"shot":"glass"},{"eval":"(document.documentElement.classList.remove(\"glass\"), getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor.startsWith(\"rgb(\"))","equals":true}]'
 ```
 
+### collapsed-rail-on-glass-is-bare-icons
+Viewports: desktop
+On the Mac's material the collapsed rail is a column of bare icons and faces,
+not a stack of grey tiles: only the open page and the item under the pointer
+get a fill, and that fill tints the material instead of covering it. Sections
+part with a short hairline.
+
+```sh
+BARE='(() => { const items = [...document.querySelectorAll(".sidebar-rail .rail-item")]; const idle = items.filter((b) => !b.classList.contains("active") && !b.matches(":hover")); const active = document.querySelector(".sidebar-rail .rail-item.active"); const bg = getComputedStyle(active).backgroundColor; return items.length >= 8 && idle.length >= 7 && idle.every((b) => getComputedStyle(b).backgroundColor === "rgba(0, 0, 0, 0)") && bg !== "rgba(0, 0, 0, 0)" && /\/|rgba/.test(bg) && !bg.endsWith(", 1)"); })()'
+HAIR='(() => { const places = getComputedStyle(document.querySelector(".sidebar-rail .rail-places")); return places.borderBottomWidth === "0px" && parseFloat(getComputedStyle(document.querySelector(".sidebar-rail .rail-places"), "::after").width) <= 24; })()'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps "$(jq -nc --arg bare "$BARE" --arg hair "$HAIR" '[
+  {click:"role:button:Collapse sessions sidebar"},
+  {eval:"(() => { const h = document.documentElement; h.classList.add(\"glass\", \"mac-overlay\"); h.style.background = \"linear-gradient(170deg, #e7b27a, #7d8fa6 62%, #3d4651)\"; return true; })()",equals:true},
+  {expect:{css:".sidebar-rail .rail-item.active[aria-label^=\"TEST-say hello\"]"},visible:true},
+  {eval:$bare,equals:true},
+  {eval:$hair,equals:true},
+  {shot:"rail-glass"},
+  {hover:{css:".sidebar-rail .rail-item[aria-label^=\"Automations\"]"}},
+  {eval:"(() => { const bg = getComputedStyle(document.querySelector(\".sidebar-rail .rail-item:hover\")).backgroundColor; return bg !== \"rgba(0, 0, 0, 0)\" && !bg.endsWith(\", 1)\") && !bg.startsWith(\"rgb(\"); })()",equals:true},
+  {shot:"rail-glass-hover"}]')"
+```
+
 ### narrow-hides-pane
 Viewports: mobile
 Below 1100 px the workspace pane is hidden and the composer stays on screen.
@@ -58,7 +80,8 @@ Viewports: desktop
 The Mac shell's overlay leaves room for the native window controls over the
 sidebar and keeps the conversation header at the top. The sidebar and its
 collapsed rail both provide a blank drag surface above their buttons, with
-space above and below the native controls. This
+space above and below the native controls. The rail is narrower than the
+controls, so with it folded the header's content starts clear of them (x 80). This
 recipe exercises the web layout with the class the overlay shell enables.
 
 ```sh
@@ -71,7 +94,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"expect":"css:.command-button","visible":false},
   {"click":"role:button:Collapse sessions sidebar"},
   {"expect":"css:.sidebar-rail .titlebar-drag[data-tauri-drag-region]","inViewport":true},
-  {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()","equals":true},
+  {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); const content = [...document.querySelector(\".main .bar\").children].find((e) => e.getBoundingClientRect().width > 0).getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right && content.left >= 80; })()","equals":true},
   {"resize":{"width":1440,"height":900}},
   {"eval":"(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const buttons = [...document.querySelectorAll(\".sidebar-rail button\")]; return buttons.length > 5 && buttons.every(button => { const r = button.getBoundingClientRect(); return Math.abs((r.left - rail.left) - (rail.right - r.right)) <= 1; }); })()","equals":true},
   {"shot":"mac-overlay-collapsed"},

@@ -159,10 +159,25 @@ final class HomeFeedUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
 
+        XCTAssertTrue(app.buttons["New mate"].exists)
+
         sessions.tap()
         XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["session-row-d1"].firstMatch.waitForExistence(timeout: 15))
         XCTAssertFalse(mate.exists)
+        // The + makes what the tab lists: on Sessions, a session, not a mate.
+        let plus = app.buttons["New session"]
+        XCTAssertTrue(plus.exists)
+        XCTAssertFalse(app.buttons["New mate"].exists)
+        plus.tap()
+        XCTAssertTrue(app.navigationBars["New session"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars["New mate"].exists)
+        let newSession = XCTAttachment(screenshot: app.screenshot())
+        newSession.name = "Sessions tab + opens New session"
+        newSession.lifetime = .keepAlways
+        add(newSession)
+        app.navigationBars["New session"].buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
 
         automations.tap()
         XCTAssertTrue(app.staticTexts["Automations"].waitForExistence(timeout: 5))

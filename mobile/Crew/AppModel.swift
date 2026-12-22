@@ -190,6 +190,15 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
 
+    /// The home's +: a new thing of the kind the selected tab lists.
+    func newFromHome() {
+        switch homeTab {
+        case .mates: agentForm = FormRoute(host: "local", id: "new")
+        case .sessions: showNew = true
+        case .automations: automationForm = FormRoute(host: "local", id: "new")
+        }
+    }
+
     func startDemo() {
         voice.turnOff()
         cancelPendingNotification()
