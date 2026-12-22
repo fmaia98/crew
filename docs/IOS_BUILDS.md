@@ -262,18 +262,27 @@ Before inviting testers, complete the physical-device checks in
 [mobile/README.md](../mobile/README.md), especially voice permissions,
 dictation/readback, attachments, foreground recovery, and push notifications.
 
-## Enabling APNs push delivery
+## Enabling E2E-encrypted APNs push delivery (zero-config for every host)
 
-1. **Apple Developer Portal (one-time):** Enable the **Push Notifications**
-   capability on bundle ID `sh.giovani.switchyard.mobile` (`SGJL9X97W4`),
-   regenerate the **Switchyard TestFlight** App Store provisioning profile so
-   it includes `aps-environment: production`, and update the
-   `IOS_PROVISION_PROFILE` GitHub secret.
-2. **APNs Auth Key (`.p8`, one-time):** Create an APNs key in Apple Developer
-   Portal (Keys → Apple Push Notifications service), note the 10-char Key ID,
-   and place it on the `yardd` host your iPhone connects to (e.g. `~/.yard/`):
-   - `~/.yard/apns.p8` (`chmod 600`)
-   - `~/.yard/apns.json`:
-     `{"keyId":"<KEY_ID>","teamId":"827UMZ89C2","bundleId":"sh.giovani.switchyard.mobile","keyPath":"apns.p8"}`
-   (Or set `YARD_APNS_KEY_ID`, `YARD_APNS_TEAM_ID`, and `YARD_APNS_KEY_PATH` in
-   `yardd`'s environment.) Restart `yardd` and check Settings → Notifications.
+Switchyard encrypts every push end-to-end (`X25519 + HKDF-SHA256 + AES-256-GCM`)
+to a per-device Keychain keypair shared between the main app and the
+`SwitchyardPushService` Notification Service Extension (`sh.giovani.switchyard.mobile.push-service`).
+Neither the push relay nor Apple APNs ever sees session titles, commands, answers,
+errors, or action tokens.
+
+1. **Apple Developer Portal (one-time):**
+   - Enable **Push Notifications** on bundle ID `sh.giovani.switchyard.mobile` (`SGJL9X97W4`),
+     regenerate its App Store provisioning profile, and update GitHub secret `IOS_PROVISION_PROFILE`.
+   - Register extension bundle ID `sh.giovani.switchyard.mobile.push-service`, create an App Store
+     provisioning profile using the same distribution certificate, and store it in GitHub secret
+     `IOS_PUSH_EXT_PROVISION_PROFILE`. (Keychain sharing uses `$(AppIdentifierPrefix)sh.giovani.switchyard.mobile`,
+     requiring no extra App Group portal setup.)
+2. **Deploy the stateless E2E push relay (one-time, works for all hosts & TestFlight users):**
+   See [relay/README.md](../relay/README.md) — deploy the Cloudflare Worker once with
+   `APNS_KEY_ID`, `APNS_TEAM_ID`, and `APNS_PRIVATE_KEY`, then set `YARD_APNS_RELAY_URL`
+   (or set `DEFAULT_RELAY_URL` in `crates/yardd/src/apns.rs` for zero-config defaults).
+3. **Optional direct APNs override (no relay):**
+   Self-builders with their own `.p8` key can place `~/.yard/apns.p8` (`chmod 600`) +
+   `~/.yard/apns.json` (`{"keyId":"...","teamId":"827UMZ89C2","bundleId":"sh.giovani.switchyard.mobile","keyPath":"apns.p8"}`)
+   or set `YARD_APNS_KEY_ID` / `YARD_APNS_TEAM_ID` / `YARD_APNS_KEY_PATH`. Direct APNs also
+   uses E2E encryption whenever the iPhone registers a `publicKey`.

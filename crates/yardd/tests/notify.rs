@@ -554,3 +554,125 @@ async fn focused_viewer_suppresses_notifications_everywhere() {
     assert!(notes.is_empty(), "focused session must suppress desktop notify: {notes:?}");
     assert_eq!(apns_calls.lock().unwrap().len(), 0, "focused session must suppress APNs");
 }
+
+#[tokio::test]
+async fn relay_mode_sends_only_e2e_ciphertext_and_never_leaks_plaintext() {
+    let relay_calls: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let state = relay_calls.clone();
+    let relay_app = Router::new()
+        .route(
+            "/v1/push",
+            post(|State(log): State<Arc<Mutex<Vec<Value>>>>, body: String| async move {
+                let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+                log.lock().unwrap().push(parsed);
+                StatusCode::OK
+            }),
+        )
+        .with_state(state);
+    let relay_port = free_port();
+    let listener = tokio::net::TcpListener::bind(format!("127.0.0.1:{relay_port}"))
+        .await
+        .unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, relay_app).await;
+    });
+    let relay_url = format!("http://127.0.0.1:{relay_port}");
+
+    let sb = Sandbox::new("notify-relay-e2e");
+    // Notice: NO .p8 key or team/key IDs on yardd — relay mode only!
+    let d = sb.start_with(&[("YARD_APNS_RELAY_URL", &relay_url)]);
+    let mut c = d.client().await;
+
+    // 1. Register a device WITHOUT a publicKey -> relay must NOT push plaintext to it.
+    c.send(json!({
+        "op": "mobile.push.register",
+        "deviceId": "iphone-old",
+        "deviceName": "Old iPhone",
+        "token": "ee".repeat(32),
+        "env": "production",
+        "ref": "reg-old",
+    }))
+    .await;
+    c.wait_for("old registered", |m| m["op"] == "mobile.push.registered" && m["ref"] == "reg-old")
+        .await;
+
+    // 2. Register a device WITH an X25519 publicKey (RFC 7748 peer_pub).
+    let peer_pub_hex = "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f";
+    let mut peer_pub = [0u8; 32];
+    for i in 0..32 {
+        peer_pub[i] = u8::from_str_radix(&peer_pub_hex[i * 2..i * 2 + 2], 16).unwrap();
+    }
+    let peer_pub_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(peer_pub);
+    let e2e_token = "ff".repeat(32);
+    c.send(json!({
+        "op": "mobile.push.register",
+        "deviceId": "iphone-e2e",
+        "deviceName": "Giovani's iPhone",
+        "token": e2e_token,
+        "env": "production",
+        "publicKey": peer_pub_b64,
+        "ref": "reg-e2e",
+    }))
+    .await;
+    c.wait_for("e2e registered", |m| m["op"] == "mobile.push.registered" && m["ref"] == "reg-e2e")
+        .await;
+
+    // Start session from active desktop -> approval arrives on desktop first, not relay.
+    c.send(json!({ "op": "client.presence", "kind": "desktop", "focused": false, "sessionId": null, "idle": false }))
+        .await;
+    tokio::time::sleep(Duration::from_millis(60)).await;
+
+    let from = c.mark();
+    c.send(json!({
+        "op": "session.create",
+        "engine": "codex",
+        "model": MODEL,
+        "effort": EFFORT,
+        "cwd": sb.folder("e2e"),
+        "permission": "ask",
+        "text": "[cmd] TEST-secret-e2e-task",
+    }))
+    .await;
+    let sid = c
+        .wait_after(from, "created", |m| m["op"] == "created")
+        .await["sessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    c.wait_after(from, "approval on desktop", |m| {
+        m["op"] == "notify" && m["kind"] == "approval" && m["sessionId"] == sid.as_str()
+    })
+    .await;
+    assert_eq!(relay_calls.lock().unwrap().len(), 0, "active desktop must not hit relay");
+
+    // User leaves desktop idle -> pending approval hands off via E2E relay!
+    c.send(json!({ "op": "client.presence", "kind": "desktop", "focused": false, "sessionId": null, "idle": true, "idleSecs": 300 }))
+        .await;
+
+    // Wait for the relay call.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let pushed = loop {
+        if let Some(first) = relay_calls.lock().unwrap().first().cloned() {
+            break first;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for relay push");
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    };
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    // Only the E2E-capable device got pushed (old device without publicKey was skipped).
+    assert_eq!(relay_calls.lock().unwrap().len(), 1);
+    assert_eq!(pushed["token"], e2e_token);
+    assert_eq!(pushed["pushType"], "alert");
+    assert!(pushed["collapseId"].as_str().unwrap().starts_with("e2e-"), "{pushed}");
+    assert_eq!(pushed["payload"]["aps"]["mutable-content"], 1);
+    assert_eq!(pushed["payload"]["aps"]["alert"]["title"], "Switchyard");
+    assert_eq!(pushed["payload"]["aps"]["alert"]["body"], "New update");
+    assert!(pushed["payload"]["yard"].is_null(), "plaintext yard must never be sent to relay");
+    assert!(pushed["payload"]["e2e"].as_str().is_some_and(|s| s.len() > 80));
+
+    // Verify zero plaintext leakage anywhere in the relay body.
+    let raw = pushed.to_string();
+    assert!(!raw.contains("TEST-secret-e2e-task"), "session title leaked to relay: {raw}");
+    assert!(!raw.contains("echo approved"), "command leaked to relay: {raw}");
+    assert!(!raw.contains(&sid), "sessionId leaked to relay: {raw}");
+}

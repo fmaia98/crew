@@ -370,15 +370,19 @@ final class Yard {
         send(.object(msg))
     }
 
-    func registerPushToken(_ token: String, env: String) {
+    func registerPushToken(_ token: String, env: String, publicKey: String? = PushCrypto.publicKeyBase64Url()) {
         guard case .online = link, !demo else { return }
-        send([
+        var msg: [String: JSON] = [
             "op": "mobile.push.register",
             "deviceId": .string(deviceId),
             "deviceName": .string(deviceName),
             "token": .string(token),
             "env": .string(env),
-        ])
+        ]
+        if let publicKey, !publicKey.isEmpty {
+            msg["publicKey"] = .string(publicKey)
+        }
+        send(.object(msg))
     }
 
     func unregisterPush() {

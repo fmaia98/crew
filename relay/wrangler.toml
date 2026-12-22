@@ -1,0 +1,10 @@
+name = "switchyard-push-relay"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+APNS_BUNDLE_ID = "sh.giovani.switchyard.mobile"
+# Set secrets via `wrangler secret put`:
+#   APNS_KEY_ID      - 10-char Apple APNs Auth Key ID
+#   APNS_TEAM_ID     - 10-char Apple Developer Team ID (827UMZ89C2)
+#   APNS_PRIVATE_KEY - Contents of AuthKey_<KEY_ID>.p8

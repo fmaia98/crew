@@ -32,6 +32,8 @@ struct NotifySettings: Equatable, Sendable {
 
 struct NotifyApnsStatus: Equatable, Sendable {
     var configured: Bool = false
+    var mode: String = "none"
+    var e2e: Bool = false
     var bundleId: String = "sh.giovani.switchyard.mobile"
     var deviceCount: Int = 0
     var lastError: String?
@@ -40,6 +42,8 @@ struct NotifyApnsStatus: Equatable, Sendable {
 
     init(_ j: JSON) {
         configured = j["configured"].bool ?? false
+        mode = j["mode"].string ?? "none"
+        e2e = j["e2e"].bool ?? false
         bundleId = j["bundleId"].string ?? "sh.giovani.switchyard.mobile"
         deviceCount = j["deviceCount"].int ?? 0
         lastError = j["lastError"].string
@@ -202,8 +206,16 @@ enum NotificationPayload {
         )
     }
 
-    /// Silent background APNs dismissal payload (`yard.op == "dismiss"`).
+    /// Silent background APNs dismissal payload (either E2E-encrypted in `e2e`
+    /// or plaintext in `yard` for direct-APNs devices without a public key).
     static func dismissIds(_ info: [AnyHashable: Any]) -> [String] {
+        if let sealed = info["e2e"] as? String,
+           let plaintext = try? PushCrypto.open(sealed),
+           let obj = (try? JSONSerialization.jsonObject(with: plaintext)) as? [String: Any],
+           obj["op"] as? String == "dismiss",
+           let list = obj["collapseIds"] as? [String] {
+            return list.filter { !$0.isEmpty }
+        }
         guard let yard = info["yard"] as? [AnyHashable: Any],
               yard["op"] as? String == "dismiss",
               let list = yard["collapseIds"] as? [String] else {

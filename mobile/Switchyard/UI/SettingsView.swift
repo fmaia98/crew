@@ -54,11 +54,12 @@ struct SettingsView: View {
                     if let notify = yard.notify {
                         LabeledContent("Push delivery") {
                             if notify.apns.configured && app.pushToken != nil {
-                                Text("APNs ready").foregroundStyle(Color.yardOk)
+                                let label = notify.apns.mode == "relay" ? "Relay · E2E encrypted" : (notify.apns.e2e ? "Direct · E2E encrypted" : "APNs ready")
+                                Text(label).foregroundStyle(Color.yardOk)
                             } else if notify.apns.configured {
                                 Text(app.pushError == nil ? "Registering…" : "Device not registered").foregroundStyle(.secondary)
                             } else {
-                                Text("Server APNs not set up").foregroundStyle(.secondary)
+                                Text("Push relay / APNs not set up").foregroundStyle(.secondary)
                             }
                         }
                         Picker("Switch to iPhone after desktop idle", selection: Binding(

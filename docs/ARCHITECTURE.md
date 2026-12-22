@@ -82,9 +82,19 @@ with ES256 JWTs (`ring` + `reqwest`), so yardd never needs public exposure.
   on any device broadcasts `notify.dismiss` over WebSockets and sends a silent
   background APNs clear (`content-available: 1`) so stale banners disappear
   from Notification Center across Mac and iPhone.
-- **Direct APNs config:** Set `YARD_APNS_KEY_ID`, `YARD_APNS_TEAM_ID`, and
-  `YARD_APNS_KEY_PATH` (default `<data_dir>/apns.p8`), or place `apns.json` +
-  `apns.p8` (mode 600) in `<data_dir>`. Settings sync via `notify.json`.
+- **E2E-encrypted APNs & stateless push relay:** Each iPhone generates a
+  persistent X25519 keypair in its shared Keychain (`PushCrypto.swift`) and
+  registers the public key with `yardd`. `crates/yardd/src/apns.rs` seals every
+  alert and silent dismissal using `X25519 + HKDF-SHA256 + AES-256-GCM` into an
+  opaque `e2e` blob (`mutable-content: 1`, generic `"New update"` outer alert,
+  hashed `e2e-...` collapse id), decrypted on-device by the
+  `SwitchyardPushService` Notification Service Extension. `yardd` delivers
+  either directly to Apple APNs (when `apns.p8` + `YARD_APNS_KEY_ID` /
+  `YARD_APNS_TEAM_ID` are set) or via the stateless E2E-only Cloudflare Worker
+  relay (`relay/`, `YARD_APNS_RELAY_URL` / `DEFAULT_RELAY_URL`) so every host
+  and TestFlight user gets zero-config background push without ever sharing the
+  `.p8` key or exposing plaintext to the relay or Apple. Settings sync via
+  `notify.json`.
 
 ## Events
 

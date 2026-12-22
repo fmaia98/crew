@@ -315,13 +315,13 @@ export function SettingsPage({
             <div className="settings-divider" />
             <div className="settings-row settings-wrap">
               <span className="settings-text">
-                <span className="settings-label">iPhone push (APNs)</span>
+                <span className="settings-label">iPhone push (APNs · E2E encrypted)</span>
                 <span className="muted small">
                   {configuredApns.length > 0
                     ? pushDevices.length > 0
-                      ? `Ready · ${pushDevices.map((d) => d.deviceName).join(", ")}`
+                      ? `Ready (${configuredApns[0].apns.mode === "relay" ? "Relay · E2E" : configuredApns[0].apns.e2e ? "Direct · E2E" : "Direct"}) · ${pushDevices.map((d) => d.deviceName).join(", ")}`
                       : `Configured on ${configuredApns.map((h) => h.name).join(", ")} · open the iOS app to register your iPhone.`
-                    : "Not configured on this host. Place apns.p8 and apns.json in ~/.yard on the server your iPhone connects to."}
+                    : "Not configured on this host. Set YARD_APNS_RELAY_URL (E2E relay) or place apns.p8 and apns.json in ~/.yard on the host your iPhone connects to."}
                 </span>
               </span>
               <div className="row">

@@ -26,6 +26,7 @@ export interface NotifyApnsDevice {
   deviceId: string;
   deviceName: string;
   env: "production" | "sandbox" | string;
+  e2e?: boolean;
   updatedAt: number;
 }
 
@@ -34,6 +35,9 @@ export interface NotifyStatus {
   settings: NotifySettings;
   apns: {
     configured: boolean;
+    mode?: "direct" | "relay" | "none" | string;
+    e2e?: boolean;
+    relayUrl?: string | null;
     bundleId: string;
     deviceCount: number;
     devices: NotifyApnsDevice[];

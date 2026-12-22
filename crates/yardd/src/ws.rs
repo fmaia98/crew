@@ -864,6 +864,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 token: str_field(msg, "token")?.to_string(),
                 env: msg["env"].as_str().unwrap_or("production").to_string(),
                 bundle_id: msg["bundleId"].as_str().map(str::to_string),
+                public_key: msg["publicKey"].as_str().map(str::to_string),
                 updated_at: crate::state::now_ms(),
             };
             app.notify.apns.register(device)?;
