@@ -19,6 +19,21 @@ enum HomeTab: String, CaseIterable, Identifiable {
         case .automations: "clock.arrow.2.circlepath"
         }
     }
+    /// What the home's + makes on this tab: the kind of thing the tab lists.
+    var newLabel: String {
+        switch self {
+        case .mates: "New mate"
+        case .sessions: "New session"
+        case .automations: "New automation"
+        }
+    }
+    var newIdentifier: String {
+        switch self {
+        case .mates: "new-agent"
+        case .sessions: "home-new-session"
+        case .automations: "new-automation"
+        }
+    }
 }
 
 /// What a mate's face is doing: the six states of faces-board.html.

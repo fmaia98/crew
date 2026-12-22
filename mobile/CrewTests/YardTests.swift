@@ -235,6 +235,28 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(t.sent.last?["token"], JSON.null)
     }
 
+    func testHomePlusMakesTheSelectedTabsKind() {
+        let app = AppModel(arguments: ["-demo"])
+        app.homeTab = .sessions
+        app.newFromHome()
+        XCTAssertTrue(app.showNew, "Sessions: + starts a new session")
+        XCTAssertNil(app.agentForm)
+        XCTAssertNil(app.automationForm)
+
+        app.showNew = false
+        app.homeTab = .mates
+        app.newFromHome()
+        XCTAssertEqual(app.agentForm, FormRoute(host: "local", id: "new"))
+        XCTAssertFalse(app.showNew)
+
+        app.agentForm = nil
+        app.homeTab = .automations
+        app.newFromHome()
+        XCTAssertEqual(app.automationForm, FormRoute(host: "local", id: "new"))
+        XCTAssertNil(app.agentForm)
+        XCTAssertFalse(app.showNew)
+    }
+
     func testNotificationTapStaysOnItsHostAndOpensTheRightChat() async throws {
         let app = AppModel(arguments: ["-demo"])
         let yard = try XCTUnwrap(app.yard)

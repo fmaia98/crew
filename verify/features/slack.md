@@ -146,6 +146,48 @@ for vp in desktop mobile; do
 done
 ```
 
+### mate-thread-twisty-before-the-face
+Viewports: both
+A mate with Slack threads folds them with a file-tree twisty in a gutter
+before its face, inside the row: no box behind it, at rest or under the
+pointer, only a darker chevron. Every mate's face stays on one line, with or
+without threads, and the row is one full-width hover with ⋯ at its end.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Quiet","engine":"codex","model":"fake-fast","effort":"low","color":"green"}}' --wait '{"op":"agent.saved"}' --save quiet_mate=agent.id
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-twisty"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
+# Twisty before the face and inside the row; the row spans the item; faces share one left edge; no box behind the twisty.
+GEOM='(() => { const item = document.querySelector(".agent-item.has-threads"); const box = item.getBoundingClientRect(); const row = item.querySelector(".agent-row").getBoundingClientRect(); const twisty = item.querySelector(".agent-thread-toggle"); const t = twisty.getBoundingClientRect(); const face = item.querySelector(".row-agent-face").getBoundingClientRect(); const faces = [...document.querySelectorAll(".sidebar .row-agent-face")].map((f) => Math.round(f.getBoundingClientRect().left)); return row.width >= box.width - 1 && t.left >= row.left && t.right <= face.left && t.top >= row.top && t.bottom <= row.bottom && faces.length >= 2 && new Set(faces).size === 1 && getComputedStyle(twisty).backgroundColor === "rgba(0, 0, 0, 0)"; })()'
+yv drive new --viewport desktop --steps "$(jq -nc --arg geom "$GEOM" '[
+  {expect:"css:.agent-item.has-threads .agent-thread-toggle"},
+  {eval:$geom,equals:true},
+  {eval:"(window.__rest = getComputedStyle(document.querySelector(\".agent-thread-toggle\")).color, true)",equals:true},
+  {shot:"rest"},
+  {hover:"css:.agent-thread-toggle"},
+  {eval:$geom,equals:true},
+  {eval:"getComputedStyle(document.querySelector(\".agent-thread-toggle\")).color !== window.__rest",equals:true},
+  {shot:"twisty-hover"},
+  {hover:{css:".agent-row",hasText:"TEST-Reviewer"}},
+  {expect:"css:.agent-item.has-threads .row-more",visible:true},
+  {eval:"(() => { const box = document.querySelector(\".agent-item.has-threads\").getBoundingClientRect(); const more = document.querySelector(\".agent-item.has-threads .row-more\").getBoundingClientRect(); return box.right - more.right <= 8; })()",equals:true},
+  {click:"css:.agent-thread-toggle"},
+  {expect:"css:.agent-thread",text:"TEST-twisty"},
+  {shot:"open"}]')"
+yv drive new --viewport mobile --steps "$(jq -nc --arg geom "$GEOM" '[
+  {click:"role:button:Open sessions"},
+  {expect:"css:.agent-item.has-threads .agent-thread-toggle"},
+  {eval:$geom,equals:true},
+  {click:"css:.agent-thread-toggle"},
+  {expect:"css:.agent-thread",text:"TEST-twisty"},
+  {shot:"open-touch"}]')"
+yv api '{"op":"agent.delete","id":"{{quiet_mate}}"}'
+```
+
 ### personal-threads-stay-out-of-the-app
 Viewports: both
 With personal Slack connected and its inbox populated, the sidebar shows

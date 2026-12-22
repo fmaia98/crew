@@ -396,7 +396,13 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
   left: New session, Approvals with its count, Automations and Connectors with
   their dots, Import and Settings where there is no native menu, then each
   mate's face and each top-level session's engine with the row's own mark.
-  Names are in the hover title and the accessible name (2026-12-19).
+  Names are in the hover title and the accessible name (2026-12-19). The
+  icons are bare, as the sidebar's rows are: only the open page and the one
+  under the pointer get a fill, a tint of the Mac's material on glass, never
+  an opaque tile per icon. It is 48 px wide, narrower than the Mac window
+  buttons; in the Mac overlay the page header pads its content clear of them
+  while the rail is folded (2026-12-21). A mate's Slack threads fold with a
+  file-tree twisty in a gutter before its face (`AgentRow`).
 - **Go to** (`ui/src/NavigationPalette.tsx`, search in `navigation.ts`): Cmd-K
   opens a session and page palette from anywhere, including the composer and
   terminal (Ctrl-K on non-Mac platforms). A wide sidebar shows no search row —
