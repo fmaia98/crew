@@ -1019,6 +1019,7 @@ async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
 /// config besides.
 fn mcp_servers(app: &App, sid: &str) -> Value {
     let mut servers: Vec<Value> = crate::agent_tools::launch(app, sid).map(|l| l.acp()).into_iter().collect();
+    servers.extend(crate::browser::launch(app, sid).map(|l| l.acp_named(crate::browser::SERVER)));
     servers.extend(crate::held::launches(app, sid));
     json!(servers)
 }

@@ -1,5 +1,5 @@
 # Crew web: yardd, the UI, the compiled Claude sidecar and pinned
-# `codex`, `claude` and `gh` CLIs in one image. There is no sign-in: anyone who
+# `codex`, `claude` and `gh` CLIs, and a browser for the agents, in one image. There is no sign-in: anyone who
 # can reach the port can run commands in the container. Serve it only on a
 # private network. See "Web version" in README.md.
 #
@@ -45,12 +45,14 @@ FROM node:24-${DEBIAN}-slim
 # is experimental, so move these on purpose, not by floating.
 ARG CODEX_VERSION=0.164.0
 ARG CLAUDE_VERSION=2.1.325
+ARG PLAYWRIGHT_MCP_VERSION=0.0.88
 
 # gh comes from GitHub's apt repository. The last line makes git over HTTPS to
 # GitHub use gh's login or GH_TOKEN.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        bash ca-certificates curl git gnupg openssh-client procps tini \
+       chromium fonts-liberation fonts-noto-color-emoji \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
        -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -63,7 +65,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
 
-RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_VERSION}" \
+RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_VERSION}" "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
     && npm cache clean --force
 
 # The node image's uid 1000 user, renamed. Its home is meant to be a volume:
@@ -82,6 +84,7 @@ COPY --from=web /out/yard-claude /opt/crew/yard-claude
 # YARD_CODEX_SANDBOX: Codex's own sandbox (bubblewrap) cannot create
 # namespaces in an unprivileged container, so every command would fail. The
 # container is the boundary instead. Approvals are still on-request.
+# YARD_BROWSER_ARGS: the same for Chromium's sandbox, and /dev/shm is 64 MB here.
 # YARD_WORKSPACE: where new sessions start and the folder picker opens.
 # YARD_KEEPER=off: a container is updated by replacing it, which ends every
 # process in it, so a keeper that outlives yardd (see keeper.rs) would buy
@@ -90,6 +93,7 @@ ENV YARD_BIND=0.0.0.0 \
     YARD_KEEPER=off \
     YARD_WORKSPACE=/workspace \
     YARD_CODEX_SANDBOX=danger-full-access \
+    YARD_BROWSER_ARGS="--no-sandbox --disable-dev-shm-usage" \
     YARD_PORT=47717 \
     YARD_ROOT=/opt/crew \
     YARD_SIDECAR=/opt/crew/yard-claude \

@@ -40,7 +40,7 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, State(app): State
 /// the Tauri window and the origins listed in YARD_ALLOW_ORIGIN. Non-browser
 /// local clients send none. Matching Origin against the Host header is
 /// deliberately not done: a rebound DNS name would pass it.
-fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
+pub(crate) fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
     let Some(origin) = headers.get("origin").and_then(|v| v.to_str().ok()) else {
         return true;
     };

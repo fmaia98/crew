@@ -11,12 +11,14 @@ mod artifacts;
 mod acp;
 mod attachments;
 mod automations;
+mod browser;
 mod claude;
 mod design;
 mod codex;
 mod engines;
 mod files;
 mod git;
+mod github;
 mod google;
 mod grok;
 mod handoff;
@@ -137,6 +139,7 @@ async fn main() -> anyhow::Result<()> {
         _ => None,
     });
     app.tools.set_url(loopback.map(|ip| format!("http://{}/agent-tools", std::net::SocketAddr::new(ip, port))));
+    app.browser.set_url(loopback.map(|ip| format!("ws://{}/browser/cdp", std::net::SocketAddr::new(ip, port))));
     app.held.set_base(loopback.map(|ip| format!("http://{}", std::net::SocketAddr::new(ip, port))));
     // Engines and terminals an earlier yardd left running in the keeper go on:
     // their turns are not closed out, and they are picked up where they were.
@@ -232,6 +235,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/live", get(live_update))
         .route("/agent-tools", post(agent_tools::http))
         .route("/connector-proxy", post(held::proxy))
+        .route("/browser/cdp", get(browser::cdp))
         .route("/connector/callback", get(held::callback))
         .route("/slack/oauth", get(slack::oauth))
         .route("/slack/events", get(slack::events_probe).post(slack::events))

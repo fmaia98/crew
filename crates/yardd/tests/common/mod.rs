@@ -194,6 +194,10 @@ impl Daemon {
             .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("CODEX_HOME")
             .env_remove("GROK_HOME")
+            // The developer's own GitHub login.
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN")
+            .env_remove("GH_CONFIG_DIR")
             // No background Claude usage reads, except where a test asks for them.
             .env("YARD_CLAUDE_USAGE_EVERY_MS", "0")
             // Nor model list reads: Claude keeps its built-in list.

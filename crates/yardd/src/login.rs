@@ -43,6 +43,7 @@ pub struct Logins {
     codex: Mutex<HashMap<String, String>>,
     pub opencode: crate::opencode::Logins,
     pub grok: crate::grok::Logins,
+    pub github: crate::github::Logins,
     pub next: std::sync::atomic::AtomicU64,
 }
 
@@ -59,13 +60,14 @@ pub fn report(app: &App, engine: &str, account: &str, state: &str, extra: Value)
 pub async fn status(app: &Arc<App>) -> Value {
     let added = app.accounts.all();
     let one = |engine: String, account: String| async move { (engine.clone(), account.clone(), engine_status(app, &engine, &account).await) };
-    let (defaults, rest) = tokio::join!(
+    let (defaults, rest, github) = tokio::join!(
         futures_util::future::join_all(crate::engines::ALL.iter().map(|e| one(e.to_string(), DEFAULT.into()))),
         futures_util::future::join_all(added.iter().map(|a| one(a.engine.clone(), a.id.clone()))),
+        crate::github::status(),
     );
     let engines: serde_json::Map<String, Value> = defaults.into_iter().map(|(engine, _, state)| (engine, state)).collect();
     let accounts: serde_json::Map<String, Value> = rest.into_iter().map(|(_, account, state)| (account, state)).collect();
-    json!({ "op": "engines", "engines": engines, "accounts": accounts })
+    json!({ "op": "engines", "engines": engines, "accounts": accounts, "github": github, "browser": crate::browser::status() })
 }
 
 async fn engine_status(app: &Arc<App>, engine: &str, account: &str) -> Value {
@@ -135,6 +137,9 @@ async fn codex_status(app: &Arc<App>, account: &str) -> Value {
 }
 
 pub async fn start(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
+    if engine == crate::github::NAME {
+        return crate::github::start(app);
+    }
     app.accounts.check(engine, account)?;
     match engine {
         "codex" => start_codex(app, account).await,
@@ -323,6 +328,7 @@ pub async fn cancel(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
         "claude" => cancel_claude(app, account),
         "opencode" => crate::opencode::cancel(app, account),
         "grok" => crate::grok::cancel(app, account),
+        crate::github::NAME => crate::github::cancel(app),
         "gemini" | "antigravity" => {} // The CLI login runs in the user's terminal.
         "codex" => {
             let old = app.logins.codex.lock().unwrap().remove(account);

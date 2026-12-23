@@ -896,7 +896,7 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .engine-notice { display: flex; align-items: center; gap: 10px; max-width: 680px; margin: 0 auto 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--fill); font-size: 13px; }
 .new-inner .engine-notice { margin: 14px 0 0; max-width: none; }
 /* The message wraps, not the button: .btn-primary has a fixed height. */
-.engine-notice .btn-primary { flex: none; white-space: nowrap; }
+.engine-notice .btn-primary, .engine-notice .btn-text { flex: none; white-space: nowrap; }
 /* An account name has no spaces when it is a slug or an email: break it anywhere, or it pushes Log in off a phone screen. */
 .engine-notice-text { min-width: 0; overflow-wrap: anywhere; }
 .engine-notice code { padding: 1px 5px; border-radius: 5px; background: var(--fill-strong); font-family: var(--mono); font-size: 11.5px; user-select: all; }
@@ -3186,3 +3186,21 @@ button.rv-st:hover { background: var(--side); }
 }
 @media (hover: none) { .rv-actions { opacity: 1; } .ln-actions { display: inline-flex; opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .rv-ch, .rv-hunk, .rv-tl-row-wrap { transition: none; } }
+
+/* The browser agents share (BrowserPage.tsx) */
+.browser-page { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.browser-about { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.browser-note { margin: 0; padding: 6px 12px; }
+.browser-problem { margin: auto; padding: 24px; text-align: center; }
+.browser-tabs { display: flex; align-items: center; gap: 4px; padding: 6px 12px 0; overflow-x: auto; }
+.browser-tab { display: flex; align-items: center; flex: 0 1 200px; min-width: 90px; border-radius: 8px; }
+.browser-tab.active { background: var(--fill-strong); }
+.browser-tab-name { flex: 1; min-width: 0; padding: 6px 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.browser-bar { display: flex; align-items: center; gap: 4px; padding: 6px 12px; }
+.browser-bar input { flex: 1; min-width: 0; padding: 7px 12px; border: 0; border-radius: 8px; background: var(--fill); color: inherit; font: inherit; font-size: 13px; }
+.browser-screen { position: relative; display: flex; align-items: flex-start; justify-content: center; flex: 1; min-height: 0; padding: 0 12px 12px; }
+.browser-screen img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 0 0 1px var(--fill-strong); touch-action: none; user-select: none; }
+.browser-screen:focus-within img { box-shadow: 0 0 0 2px var(--accent); }
+/* On screen, or a phone would not open its keyboard for it; 16px keeps iOS from zooming. */
+.browser-typing { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; }
+@media (max-width: 760px) { .browser-about { display: none; } }

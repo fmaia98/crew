@@ -12,7 +12,18 @@ The same Crew as a web page, in one container: yardd, the UI, the compiled Claud
 4. Set `PROJECTS` to the folder on the server that holds your projects, such as `/home/me/code`. It is mounted at the same path in the container, and the folder picker opens on it. Files there must be writable by uid 1000, the container's user.
 5. Optional: `YARD_HOST_NAME` (the name the UI shows for the machine, default `crew`), `GH_TOKEN` (for the PR pane and `git` over HTTPS) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, instead of logging in from the app).
 6. Deploy and open the URL. The new-session page says when an engine isn't logged in; click **Log in** (or type `/login` in a session). Codex shows a link and a code to enter there; Claude Code shows a sign-in link whose page gives back a code to paste. The logins are saved in the home volume. The Hosts page shows each engine's state too.
-7. For the PR pane and pushing: `gh auth login` in a session's terminal, unless `GH_TOKEN` is set, and `git config --global user.name ...` and `user.email ...` for commits.
+7. Click **Connect GitHub** on the new-session page (or Hosts > Engines), enter the code it shows on github.com, and cloning, pushing and pull requests work. Commits use your GitHub name and no-reply address unless git already has others. With `GH_TOKEN` set, that token is used instead.
+8. To let agents use a site you are signed in to, open **Browser** and sign in there. See [The browser](#the-browser).
+
+## The browser
+
+The image has Chromium. **Browser** in the sidebar shows it live; what you sign in to there stays signed in (its profile is in `/home/yard/.yard/browser`), and sessions use it through Playwright's MCP server, `crew-browser`. Your password is never given to an agent, but **an agent can do anything on a site you are signed in to there**, and a page it reads can try to talk it into something. Sign in only to what agents need, and keep those sessions on **Ask first**.
+
+- Your own sessions get the browser. A mate or an automation gets it when **Browser** is ticked in its connectors.
+- Everyone shares the same tabs, so two agents browsing at once get in each other's way.
+- It is the browser of the machine that serves the page. Another host's sessions use that host's own.
+- Chromium starts when first used and closes 10 minutes after the last user leaves.
+- Outside the container it needs Chrome or Chromium, and `npm install -g @playwright/mcp`. `YARD_BROWSER` names another program, `YARD_BROWSER_ARGS` adds flags.
 
 ## With Docker Compose
 

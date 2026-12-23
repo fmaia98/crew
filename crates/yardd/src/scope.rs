@@ -14,7 +14,8 @@ use crate::state::App;
 
 /// Servers a record without its own list does not get. A Metabase account was
 /// disabled for the connections many idle threads held open.
-pub const DENIED_BY_DEFAULT: [&str; 2] = ["metabase", "claude.ai Metabase"];
+/// The browser holds the owner's signed-in sites, so a mate gets it by choice.
+pub const DENIED_BY_DEFAULT: [&str; 3] = ["metabase", "claude.ai Metabase", crate::browser::SERVER];
 
 /// Firefighter was set up to read Metabase. It gets an explicit list when
 /// agents load (`with_explicit_lists`); a record without one, pushed by a hub

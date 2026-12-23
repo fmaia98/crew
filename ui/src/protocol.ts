@@ -816,6 +816,10 @@ export interface EngineState {
 export type EngineStates = Partial<Record<Engine, EngineState>> & {
   /** Added accounts' states by account id. */
   accounts?: Record<string, EngineState>;
+  /** `gh`'s login. Absent from an older yardd. */
+  github?: EngineState;
+  /** The host's browser: whether it is there, and the MCP server agents use it through. */
+  browser?: { installed: boolean; tools: boolean };
 };
 
 /** Progress of `login.start`. Codex and Grok show a link and a code to enter

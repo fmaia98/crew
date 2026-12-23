@@ -91,6 +91,8 @@ export type Route =
   | { page: "automations" }
   /** Every engine account's MCP servers (connectors), per host. */
   | { page: "connectors" }
+  /** The browser agents share, live. */
+  | { page: "browser" }
   /** One of the owner's own Slack conversations. */
   | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
   /** Everything waiting on the owner's answer, across sessions, mates and hosts. */
@@ -133,6 +135,8 @@ export function routeHash(route: Route): string {
       return "#/automations";
     case "connectors":
       return "#/connectors";
+    case "browser":
+      return "#/browser";
     case "approvals":
       return "#/approvals";
     case "slack": {
@@ -191,6 +195,7 @@ export function parseHash(hash: string): Route {
   if (hash === "#/automations") return { page: "automations" };
   if (hash === "#/settings") return { page: "settings" };
   if (hash === "#/connectors") return { page: "connectors" };
+  if (hash === "#/browser") return { page: "browser" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
 }
 
@@ -453,7 +458,7 @@ export const branchKey = (host: string, cwd: string) => `${host}\n${cwd}`;
 /** Default's key is the same as before accounts existed. */
 export const mcpKey = (host: string, engine: ConnectorEngine, account = "default") => `${host}\n${engine}\n${account}`;
 export const mcpAuthKey = (host: string, engine: ConnectorEngine, account: string, server: string) => `${mcpKey(host, engine, account)}\n${server}`;
-export const loginKey = (host: string, engine: Engine, account = "default") =>
+export const loginKey = (host: string, engine: string, account = "default") =>
   account === "default" ? `${host}\n${engine}` : `${host}\n${engine}\n${account}`;
 export const accountsOn = (state: State, host: string): AccountEntry[] => state.accounts[host] ?? NO_ACCOUNTS;
 
@@ -740,7 +745,7 @@ function reduceServer(state: State, msg: any): State {
     case "engines":
       return {
         ...state,
-        engines: { ...state.engines, [msg.hostId ?? "local"]: { ...msg.engines, accounts: msg.accounts ?? {} } as EngineStates },
+        engines: { ...state.engines, [msg.hostId ?? "local"]: { ...msg.engines, accounts: msg.accounts ?? {}, github: msg.github, browser: msg.browser } as EngineStates },
       };
     case "login": {
       const key = loginKey(msg.hostId ?? "local", msg.engine, msg.account);
@@ -939,7 +944,7 @@ export interface Actions {
   /** A drop in the sidebar: the pin and the group in one update (`dropUpdate`). */
   place(sessionId: string, update: { pinned?: boolean; group?: string | null }): void;
   /** Log an engine in on a host; progress arrives as `login` messages. */
-  login(host: string, engine: Engine, account?: string): void;
+  login(host: string, engine: Engine | "github", account?: string): void;
   /** The code Claude's sign-in page gives back; for OpenCode, an API key or a sign-in code. */
   loginCode(host: string, engine: Engine, code: string, account?: string): void;
   /** OpenCode: the provider and way in picked from those its login offered. */
@@ -949,7 +954,7 @@ export interface Actions {
   /** Import one as a session there; `created` opens it. */
   importClaudeSession(host: string, claudeSessionId: string): void;
   clearImportError(): void;
-  loginCancel(host: string, engine: Engine, account?: string): void;
+  loginCancel(host: string, engine: Engine | "github", account?: string): void;
   /** An extra login for an engine on a host, with its own config folder there. */
   addAccount(host: string, engine: Engine, name: string): void;
   /** Deletes the account's folder and login; refused while a session uses it. */
@@ -1047,6 +1052,9 @@ export interface Actions {
   /** A call a widget makes to its own server. */
   widgetCall(sessionId: string, id: string, tool: string, args: Record<string, unknown>, allowNotionEmbed?: boolean): Promise<{ result?: unknown; error?: string }>;
 }
+
+/** The host's browser over the same origin as the app's own socket. */
+export const browserUrl = () => socketUrl().replace(/\/ws$/, "/browser/cdp");
 
 function socketUrl(): string {
   const override = (import.meta as any).env?.VITE_YARD_WS as string | undefined;

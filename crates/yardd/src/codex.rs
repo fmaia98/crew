@@ -916,6 +916,9 @@ async fn thread_config(app: &App, c: &Client, sid: &str, cwd: &str) -> Result<Op
     if let Some(Value::Object(tools)) = tools_config(app, sid) {
         config.extend(tools);
     }
+    if let Some(browser) = crate::browser::launch(app, sid) {
+        config.insert(format!("mcp_servers.{}", crate::browser::SERVER), browser.codex());
+    }
     Ok((!config.is_empty()).then_some(Value::Object(config)))
 }
 

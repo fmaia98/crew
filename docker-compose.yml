@@ -21,8 +21,8 @@ services:
       YARD_HOST_NAME: ${YARD_HOST_NAME:-}
       # Optional. The iPhone beta's real TestFlight invitation, once available.
       YARD_TESTFLIGHT_URL: ${YARD_TESTFLIGHT_URL:-}
-      # Optional. Lets `gh` (PR pane) and git over HTTPS work without
-      # `gh auth login` in the container terminal.
+      # Optional. A fixed GitHub token. Leave it empty to use Connect GitHub
+      # in the app: while it is set, it wins and the button refuses.
       GH_TOKEN: ${GH_TOKEN:-}
       # Optional. From `claude setup-token`; the alternative to logging
       # Claude Code in from the app.

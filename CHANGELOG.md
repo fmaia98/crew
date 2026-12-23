@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- Agents have a browser. Open **Browser** in the sidebar, sign in to a site, and your sessions can use it signed in without ever seeing your password. Tick **Browser** in a mate's or automation's connectors to give it to them.
+- **Connect GitHub** from the new-session page or Hosts: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
+
 ## 0.36.9 (2026-12-21)
 
 - Steer every engine mid-turn, not just Claude and Codex. OpenCode, Antigravity and Grok take a queued message while they work; Gemini and other engines without native steering stop and start your chosen message when you click **Steer**.

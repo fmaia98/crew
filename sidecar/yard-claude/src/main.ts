@@ -101,7 +101,7 @@ let firstTurn = true;
 // `user` lines are handled one after another: one may wait for a mode switch.
 let userLines: Promise<void> = Promise.resolve();
 
-async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: string; model: string; effort?: string; permission?: string; resume?: string | null; tools?: Record<string, unknown> | null; mcp?: McpScope; design?: { frames: string } | null }) {
+async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: string; model: string; effort?: string; permission?: string; resume?: string | null; tools?: Record<string, unknown> | null; browser?: Record<string, unknown> | null; mcp?: McpScope; design?: { frames: string } | null }) {
   if (start.slackGuest && !readOnly(start)) throw new Error("A Slack guest turn requires the restricted profile.");
   cwd = start.cwd;
   startMode = start.permission ?? "ask";

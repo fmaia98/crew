@@ -4,7 +4,7 @@
 // every server but Metabase. Claude and Codex have a list per account; the
 // other engines share the set Crew holds for them on the host.
 import { useEffect } from "react";
-import { connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "./connectors";
+import { BROWSER_SERVER, connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "./connectors";
 import type { ConnectorEngine, Engine } from "./protocol";
 import { hostOnline, mcpKey, type Actions, type State } from "./store";
 
@@ -31,7 +31,10 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
     if (online && !status) actions.mcpStatus(host, listEngine, listAccount);
   }, [online, host, listEngine, listAccount, !!status]);
 
-  const names = pickableConnectors(status?.servers, value);
+  // The host's browser is not a server of the account, but is given the same way.
+  const browser = state.engines[host]?.browser;
+  const listed = pickableConnectors(status?.servers, value);
+  const names = browser?.installed && browser.tools && !listed.includes(BROWSER_SERVER) ? [BROWSER_SERVER, ...listed] : listed;
   const on = names.filter((n) => connectorOn(value, n));
   const servers = status?.servers ?? [];
   return (
@@ -44,7 +47,7 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
         <div className="connector-picks" role="group" aria-label="Connectors">
           {names.map((name) => {
             const server = servers.find((s) => s.name === name);
-            const shown = server ? displayName(server) : { name, via: "no longer listed" };
+            const shown = name === BROWSER_SERVER ? { name: "Browser", via: "this host's, with the sites you signed in to" } : server ? displayName(server) : { name, via: "no longer listed" };
             return (
               <label key={name} className="check" title={name}>
                 <input type="checkbox" checked={connectorOn(value, name)} onChange={() => onChange(toggleConnector(value, names, name))} />
@@ -57,7 +60,7 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
       )}
       <span className="muted small">
         {on.length ? `${who} can use ${on.length === names.length ? "all of these" : `${on.length} of ${names.length}`}` : `${who} uses no connectors`}
-        {value === null ? " (the default: every connector but Metabase)." : "."} Crew's own tools are always there.
+        {value === null ? " (the default: every connector but Metabase and the browser)." : "."} Crew's own tools are always there.
       </span>
     </>
   );

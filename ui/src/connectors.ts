@@ -126,7 +126,8 @@ export const removable = (s: McpServer) => !s.app && (s.source === "user" || s.s
 
 /** What an agent or automation without a list of its own leaves out (yardd's
  *  scope.rs `DENIED_BY_DEFAULT`), matched ignoring case. */
-export const DENIED_BY_DEFAULT = ["metabase", "claude.ai Metabase"];
+export const BROWSER_SERVER = "crew-browser";
+export const DENIED_BY_DEFAULT = ["metabase", "claude.ai Metabase", BROWSER_SERVER];
 
 /** The servers an agent or automation can be given: the account's MCP
  *  servers (not ChatGPT apps, which are not scoped), plus any it already has

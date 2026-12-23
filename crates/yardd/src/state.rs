@@ -285,6 +285,7 @@ pub struct App {
     pub slack: crate::slack::Slack,
     /// Agents' own tools: per-conversation keys and rate limits (see agent_tools).
     pub tools: crate::agent_tools::Tools,
+    pub browser: crate::browser::Browser,
     /// The keeper every engine process and terminal runs in (see `kept`).
     pub keeper: crate::kept::Slot,
     /// Sessions with queued messages to deliver; drained by a task in main
@@ -362,6 +363,7 @@ impl App {
             mobile: crate::mobile::Mobile::load(data.to_owned()),
             slack: crate::slack::Slack::load(data.to_owned()),
             tools: crate::agent_tools::Tools::default(),
+            browser: crate::browser::Browser::new(data),
             keeper: crate::kept::Slot::default(),
             next_turns,
             next_turns_rx: Mutex::new(Some(next_turns_rx)),

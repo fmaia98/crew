@@ -461,6 +461,16 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - All go through the CLIs' own flows and files; yardd never sees a token, and an OpenCode API key only passes through. See Policy and cost for the Claude side.
 - Every login op takes an optional `account` (Default when left out), and `login` progress messages name it. A Claude login runs `claude auth login` with that account's `CLAUDE_CONFIG_DIR`; a Codex login runs on that account's app-server. Logins of different accounts can run at once. After a Claude login, only idle sessions of that account get a fresh sidecar.
 
+- GitHub is not an engine but signs in through the same ops (`engine: "github"`, `crates/yardd/src/github.rs`): `gh auth login --web` off a terminal prints a link and a code, shown like Codex's. After it, `gh auth setup-git` runs and git gets a name and the no-reply address, each only where the owner has none. A `GH_TOKEN` in the environment wins over any login, so the login is refused and says so. `engines.status` carries `github`.
+
+## Browser
+
+- One Chromium per host, headless, with its own profile (`<data dir>/browser`), shared by the owner and the agents. `crates/yardd/src/browser.rs`, UI `ui/src/BrowserPage.tsx`, for users in [web.md](web.md#the-browser).
+- `GET /browser/cdp` passes CDP messages between a caller and Chromium, and starts it. Callers: our page (the `Origin` check of `/ws`, whose socket can already run commands), or a loopback process with the key (`browser.key`, 0600, kept across restarts because engines in the keeper are).
+- A session's engine is given `playwright-mcp` as the MCP server `crew-browser`, pointed at that address. It is not one of Crew's own tools because those run unasked. `scope::DENIED_BY_DEFAULT` names it, so mates and automations get it only by their list.
+- An orphaned Chromium is used again, by its `DevToolsActivePort`. With nobody connected for 10 minutes it is asked to close, which saves its cookies.
+- Not built: a tab or profile per agent, viewing a remote host's browser from the hub, file pickers and native select menus in the live view, the iPhone app.
+
 ## Accounts
 
 More than one login per engine on a host, for example a personal and a company Claude Code subscription.
