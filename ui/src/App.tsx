@@ -6327,6 +6327,7 @@ function SubscriptionsPage({ state, actions }: { state: State; actions: Actions 
               engines: state.engines[host],
             }))}
             onManage={(host) => actions.go({ page: "hosts", ...(host ? { host } : {}), tab: "engines" })}
+            onRemove={(host, account) => actions.removeAccount(host, account)}
           />
         </div>
       </div>
