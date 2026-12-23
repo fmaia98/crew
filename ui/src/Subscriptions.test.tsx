@@ -24,4 +24,16 @@ describe("Subscriptions page", () => {
     expect(html).toContain("Sign in to see usage");
     expect(html).toContain('aria-label="Sign in — Claude · Default"');
   });
+
+  test("an added account offers Remove; the default login does not", () => {
+    const added: SubscriptionSource = {
+      host: "local",
+      usage: {},
+      accounts: [{ id: "acc-work", engine: "claude", name: "Work" } as SubscriptionSource["accounts"][number]],
+      engines: { claude: { installed: true, loggedIn: true }, accounts: { "acc-work": { installed: true, loggedIn: true } } },
+    };
+    const html = renderToStaticMarkup(<Subscriptions sources={[added]} onManage={() => {}} onRemove={() => {}} />);
+    expect(html).toContain('aria-label="Remove Claude · Work"');
+    expect(html).not.toContain('aria-label="Remove Claude · Default"');
+  });
 });

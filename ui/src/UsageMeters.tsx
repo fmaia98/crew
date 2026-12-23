@@ -317,7 +317,31 @@ function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage
   );
 }
 
-export function Subscriptions({ sources, onManage }: { sources: SubscriptionSource[]; onManage(host?: string): void }) {
+/** Remove asks for a second click, like the Hosts page's account rows. */
+function RemoveAccount({ label, onRemove }: { label: string; onRemove(): void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(timer);
+  }, [armed]);
+  return (
+    <button
+      className="btn-text account-remove"
+      aria-label={`Remove ${label}`}
+      title="Deletes the account's login on this host"
+      onClick={(e) => {
+        if (armed && e.detail >= 2) return;
+        setArmed(!armed);
+        if (armed) onRemove();
+      }}
+    >
+      {armed ? "Click again to remove" : "Remove"}
+    </button>
+  );
+}
+
+export function Subscriptions({ sources, onManage, onRemove }: { sources: SubscriptionSource[]; onManage(host?: string): void; onRemove?(host: string, account: string): void }) {
   const now = useNow();
   const rows = subscriptionRows(sources, now);
   return (
@@ -338,6 +362,17 @@ export function Subscriptions({ sources, onManage }: { sources: SubscriptionSour
                 </span>
               ))}
             </div>
+            {/* The default login is the engine's own; only an added account can be removed. */}
+            {onRemove && r.account !== null && (
+              <div className="subscription-remove">
+                {r.hosts.map((s) => {
+                  const added = s.accounts.find((a) => a.engine === r.engine && a.name.toLowerCase() === r.account!.toLowerCase());
+                  if (!added) return null;
+                  const label = r.hosts.length > 1 ? `${r.name} on ${s.name ?? s.host}` : r.name;
+                  return <RemoveAccount key={s.host} label={label} onRemove={() => onRemove(s.host, added.id)} />;
+                })}
+              </div>
+            )}
           </div>
           {/* The last report outlives a lost sign-in; the popover hides it too. */}
           {r.loggedIn === false ? (
