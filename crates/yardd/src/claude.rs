@@ -344,7 +344,8 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
     let restricted = crate::private::restricted(app, sid);
     // A session gets Crew's tools as an MCP server: session tools and, for mates, agent tools.
     let tools = crate::agent_tools::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
-    let browser = crate::browser::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
+    // The computer's servers, by name; unlike Crew's tools they run as the permission mode says.
+    let computer: std::collections::HashMap<_, _> = if restricted { Default::default() } else { crate::computer::launches(app, sid).into_iter().map(|(name, l)| (name, l.claude())).collect() };
     // An agent's or automation's session gets only its connectors (see `scope`).
     let mcp = crate::scope::of_session(app, sid).filter(|_| !restricted).map(|s| s.to_json());
     let _ = tx.send(
@@ -361,7 +362,7 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
             "permission": crate::origins::turn_permission(&meta.permission, &meta.answering),
             "resume": resume,
             "tools": tools,
-            "browser": browser,
+            "computer": computer,
             "mcp": mcp,
             // A design session: artifact tools on, frames to this folder.
             "design": crate::design::start_option(&meta),

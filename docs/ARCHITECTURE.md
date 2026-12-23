@@ -463,13 +463,15 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 
 - GitHub is not an engine but signs in through the same ops (`engine: "github"`, `crates/yardd/src/github.rs`): `gh auth login --web` off a terminal prints a link and a code, shown like Codex's. After it, `gh auth setup-git` runs and git gets a name and the no-reply address, each only where the owner has none. A `GH_TOKEN` in the environment wins over any login, so the login is refused and says so. `engines.status` carries `github`.
 
-## Browser
+## Computer
 
-- One Chromium per host, headless, with its own profile (`<data dir>/browser`), shared by the owner and the agents. `crates/yardd/src/browser.rs`, UI `ui/src/BrowserPage.tsx`, for users in [web.md](web.md#the-browser).
-- `GET /browser/cdp` passes CDP messages between a caller and Chromium, and starts it. Callers: our page (the `Origin` check of `/ws`, whose socket can already run commands), or a loopback process with the key (`browser.key`, 0600, kept across restarts because engines in the keeper are).
-- A session's engine is given `playwright-mcp` as the MCP server `crew-browser`, pointed at that address. It is not one of Crew's own tools because those run unasked. `scope::DENIED_BY_DEFAULT` names it, so mates and automations get it only by their list.
-- An orphaned Chromium is used again, by its `DevToolsActivePort`. With nobody connected for 10 minutes it is asked to close, which saves its cookies.
-- Not built: a tab or profile per agent, viewing a remote host's browser from the hub, file pickers and native select menus in the live view, the iPhone app.
+- One Linux desktop per host, shared by the owner and the agents: TigerVNC's Xvnc on a Unix socket (0600, no port), openbox, tint2 and a Chromium with its own profile, all under `<data dir>/computer`. `crates/yardd/src/computer.rs`, UI `ui/src/ComputerPage.tsx` (noVNC), for users in [web.md](web.md#the-computer).
+- `GET /computer/screen` is VNC for our own page only (the `Origin` check of `/ws`, whose socket can already run commands). `?control=true` is the owner in control: while such a connection is open every agent call is refused and their CDP connections are closed.
+- An engine is given two MCP servers. `crew-computer` is the stdio bridge of Crew's own tools pointed at `POST /computer/tools`: xdotool, and a scrot picture in every answer. `crew-browser` is `playwright-mcp` on `GET /computer/cdp`, which passes CDP to that Chromium. Both take the session's tool key, from loopback, without an `Origin`.
+- They are not Crew's own tools because those run unasked. `scope::DENIED_BY_DEFAULT` names them, so mates and automations get them only by their list, where `crew-computer` stands for both. A Slack teammate's message never gets them.
+- One session at a time, checked on every call and CDP message: a holder keeps it until its turn ends or it has not used it for 5 minutes.
+- A desktop left by an earlier yardd is used again (its socket and `DevToolsActivePort`).
+- Not built: a computer per agent, viewing a remote host's from the hub, macOS, sound, the iPhone app. The rules keep sessions apart through Crew's tools; a session with a shell runs as the same user and could reach the display itself.
 
 ## Accounts
 

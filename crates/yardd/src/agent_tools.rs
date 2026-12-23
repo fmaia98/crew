@@ -138,7 +138,7 @@ impl Tools {
         key
     }
 
-    fn session(&self, key: &str) -> Option<String> {
+    pub fn session(&self, key: &str) -> Option<String> {
         self.keys.lock().unwrap().get(key).cloned()
     }
 

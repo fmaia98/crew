@@ -5,18 +5,17 @@
  * a restricted session. */
 export const SERVER = "crew";
 
-export type Start = { restricted?: boolean; tools?: Record<string, unknown> | null; browser?: Record<string, unknown> | null };
+export type Start = { restricted?: boolean; tools?: Record<string, unknown> | null; computer?: Record<string, unknown> | null };
 
-/** The host's browser (yardd's browser.rs): a server of its own, so its tools
- * go through the session's permission mode, unlike Crew's. */
-export const BROWSER = "crew-browser";
+// `computer` is the host's computer (yardd's computer.rs), servers by name.
+// They are not Crew's own: their tools go through the session's permission mode.
 
 /** SDK options that add the server and let its tools run unasked: they act
  * only on the agent's own conversation, and yardd caps them. */
 export function agentToolsProfile(start: Start): Record<string, unknown> {
   if (start.restricted) return {};
   const given = (v: unknown) => !!v && typeof v === "object";
-  const mcpServers = { ...(given(start.tools) ? { [SERVER]: start.tools } : {}), ...(given(start.browser) ? { [BROWSER]: start.browser } : {}) };
+  const mcpServers = { ...(given(start.tools) ? { [SERVER]: start.tools } : {}), ...(given(start.computer) ? start.computer : {}) };
   if (!Object.keys(mcpServers).length) return {};
   return { mcpServers, ...(given(start.tools) ? { allowedTools: [`mcp__${SERVER}`] } : {}) };
 }

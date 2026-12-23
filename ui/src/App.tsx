@@ -44,7 +44,7 @@ import { MermaidDiagram } from "./MermaidDiagram";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
-import { BrowserPage } from "./BrowserPage";
+import { ComputerPage } from "./ComputerPage";
 import { GitHubNotice, GitHubRow } from "./GitHubLogin";
 import { ConnectCard } from "./ConnectCard";
 import { MarkdownSession } from "./MarkdownEditor";
@@ -232,7 +232,7 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
 /** A plug: the Connectors page. */
-const GLOBE = "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18";
+const SCREEN = "M4 5h16v11H4zM9 20h6M12 16v4";
 const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
 
 /** Marks something on a remote host. Labelled when it is the only sign of it. */
@@ -565,7 +565,7 @@ export function App() {
           {route.page === "slack" && !personal && state.slack && <button className="btn" onClick={() => actions.go({ page: "agents" })}>Open mates</button>}
           {route.page === "slack" && personal && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
-          {route.page === "browser" && <BrowserPage state={state} />}
+          {route.page === "computer" && <ComputerPage state={state} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
             // until the host's snapshot has it, instead of opening blank and saving a copy.
@@ -1583,9 +1583,9 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
           Connectors
           {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />}
         </button>
-        <button className={`nav-row ${route.page === "browser" ? "active" : ""}`} onClick={() => actions.go({ page: "browser" })}>
-          <Icon d={GLOBE} />
-          Browser
+        <button className={`nav-row ${route.page === "computer" ? "active" : ""}`} onClick={() => actions.go({ page: "computer" })}>
+          <Icon d={SCREEN} />
+          Computer
         </button>
         {!nativeMenu && (
           <>
@@ -1712,7 +1712,7 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
           runsMark ? dot(runsMark) : undefined)}
         {place(asksConnector ? "Connectors · A session asks for a connector" : "Connectors", PLUG, { page: "connectors" }, route.page === "connectors",
           asksConnector ? dot("approval") : undefined)}
-        {place("Browser", GLOBE, { page: "browser" }, route.page === "browser")}
+        {place("Computer", SCREEN, { page: "computer" }, route.page === "computer")}
         {!nativeMenu && (
           <>
             <button className="rail-item" aria-label="Import" title="Import" onClick={onImport}><Icon d={IMPORT} size={17} /></button>

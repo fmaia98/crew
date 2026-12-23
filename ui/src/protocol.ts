@@ -818,8 +818,8 @@ export type EngineStates = Partial<Record<Engine, EngineState>> & {
   accounts?: Record<string, EngineState>;
   /** `gh`'s login. Absent from an older yardd. */
   github?: EngineState;
-  /** The host's browser: whether it is there, and the MCP server agents use it through. */
-  browser?: { installed: boolean; tools: boolean };
+  /** The host's computer: the programs it still lacks, none when it is ready. */
+  computer?: { missing: string[] };
 };
 
 /** Progress of `login.start`. Codex and Grok show a link and a code to enter

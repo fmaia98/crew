@@ -388,7 +388,7 @@ async fn claude_sessions_carry_their_connector_scope() {
     let starts = sidecar_starts(&sb);
     assert_eq!(starts.len(), 3, "{starts:?}");
     assert!(!starts[0].contains("mcp="), "a plain session is not scoped: {}", starts[0]);
-    assert!(starts[1].ends_with(" mcp=except:metabase,claude.ai Metabase,crew-browser"), "{}", starts[1]);
+    assert!(starts[1].ends_with(" mcp=except:metabase,claude.ai Metabase,crew-computer,crew-browser"), "{}", starts[1]);
     assert!(starts[2].ends_with(" mcp=only:handoff,claude.ai Linear"), "{}", starts[2]);
 }
 

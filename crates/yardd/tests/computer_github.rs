@@ -1,4 +1,4 @@
-//! The GitHub login against a scripted `gh`, and who may reach the browser.
+//! The GitHub login against a scripted `gh`, and who may reach the computer.
 
 mod common;
 
@@ -77,31 +77,28 @@ async fn an_author_already_set_stays_and_a_token_in_the_environment_is_named() {
 }
 
 #[tokio::test]
-async fn the_browser_answers_our_page_and_the_key_only() {
-    let sb = Sandbox::new("browser");
+async fn the_computer_answers_our_page_and_a_sessions_key_only() {
+    let sb = Sandbox::new("computer");
     let d = sb.start_with(&[("YARD_BROWSER", "/nonexistent/chromium")]);
-    let dial = |query: String, origin: Option<String>| {
-        let mut req = format!("ws://127.0.0.1:{}/browser/cdp{query}", d.port).into_client_request().unwrap();
+    let dial = |path: &str, origin: Option<String>| {
+        let mut req = format!("ws://127.0.0.1:{}/computer/{path}", d.port).into_client_request().unwrap();
         if let Some(o) = origin {
             req.headers_mut().insert("origin", o.parse().unwrap());
         }
         tokio_tungstenite::connect_async(req)
     };
     let refused = |r: Result<_, Error>| matches!(r, Err(Error::Http(res)) if res.status() == 403);
-    let key = fs::read_to_string(sb.data().join("browser.key")).unwrap();
-    assert_eq!(fs::metadata(sb.data().join("browser.key")).unwrap().permissions().mode() & 0o777, 0o600);
+    let ours = Some(format!("http://127.0.0.1:{}", d.port));
+    assert!(refused(dial("screen", None).await.map(|_| ())), "a local process");
+    assert!(refused(dial("screen?control=true", Some("https://evil.example".into())).await.map(|_| ())), "another page");
+    assert!(refused(dial("cdp?key=nope", None).await.map(|_| ())), "a wrong key");
+    assert!(refused(dial("cdp", ours.clone()).await.map(|_| ())), "CDP is not for pages");
 
-    assert!(refused(dial(String::new(), None).await.map(|_| ())), "no key");
-    assert!(refused(dial("?key=nope".into(), None).await.map(|_| ())), "a wrong key");
-    // A page elsewhere is refused even with the key.
-    assert!(refused(dial(format!("?key={key}"), Some("https://evil.example".into())).await.map(|_| ())), "another origin");
-    dial(format!("?key={key}"), None).await.expect("the key");
-
-    // Our own page gets in, and is told why there is no browser.
-    let (mut ws, _) = dial(String::new(), Some(format!("http://127.0.0.1:{}", d.port))).await.expect("our page");
+    // Our own page gets in, and is told what this host lacks.
+    let (mut ws, _) = dial("screen", ours).await.expect("our page");
     use futures_util::StreamExt;
     match ws.next().await {
-        Some(Ok(Message::Close(Some(frame)))) => assert!(frame.reason.contains("No browser is installed"), "{}", frame.reason),
+        Some(Ok(Message::Close(Some(frame)))) => assert!(frame.reason.contains("not installed"), "{}", frame.reason),
         other => panic!("{other:?}"),
     }
 }

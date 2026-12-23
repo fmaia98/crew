@@ -1,5 +1,5 @@
 # Crew web: yardd, the UI, the compiled Claude sidecar and pinned
-# `codex`, `claude` and `gh` CLIs, and a browser for the agents, in one image. There is no sign-in: anyone who
+# `codex`, `claude` and `gh` CLIs, and a desktop for the agents, in one image. There is no sign-in: anyone who
 # can reach the port can run commands in the container. Serve it only on a
 # private network. See "Web version" in README.md.
 #
@@ -52,7 +52,8 @@ ARG PLAYWRIGHT_MCP_VERSION=0.0.88
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        bash ca-certificates curl git gnupg openssh-client procps tini \
-       chromium fonts-liberation fonts-noto-color-emoji \
+       chromium fonts-liberation fonts-noto-color-emoji adwaita-icon-theme \
+       tigervnc-standalone-server openbox tint2 pcmanfm xterm xdotool scrot \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
        -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -64,6 +65,12 @@ RUN apt-get update \
     && apt-get purge -y gnupg && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
+
+# The agents' Chromium: no saved passwords or cards an agent could reveal, no
+# browser account, and no warning bar about the sandbox (see YARD_BROWSER_ARGS).
+RUN install -d /etc/chromium/policies/managed \
+    && echo '{"PasswordManagerEnabled":false,"AutofillCreditCardEnabled":false,"BrowserSignin":0,"CommandLineFlagSecurityWarningsEnabled":false}' \
+       > /etc/chromium/policies/managed/crew.json
 
 RUN npm install -g "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_VERSION}" "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
     && npm cache clean --force

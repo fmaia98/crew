@@ -13,17 +13,19 @@ The same Crew as a web page, in one container: yardd, the UI, the compiled Claud
 5. Optional: `YARD_HOST_NAME` (the name the UI shows for the machine, default `crew`), `GH_TOKEN` (for the PR pane and `git` over HTTPS) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, instead of logging in from the app).
 6. Deploy and open the URL. The new-session page says when an engine isn't logged in; click **Log in** (or type `/login` in a session). Codex shows a link and a code to enter there; Claude Code shows a sign-in link whose page gives back a code to paste. The logins are saved in the home volume. The Hosts page shows each engine's state too.
 7. Click **Connect GitHub** on the new-session page (or Hosts > Engines), enter the code it shows on github.com, and cloning, pushing and pull requests work. Commits use your GitHub name and no-reply address unless git already has others. With `GH_TOKEN` set, that token is used instead.
-8. To let agents use a site you are signed in to, open **Browser** and sign in there. See [The browser](#the-browser).
+8. To let agents use a site you are signed in to, open **Computer**, take control and sign in there. See [The computer](#the-computer).
 
-## The browser
+## The computer
 
-The image has Chromium. **Browser** in the sidebar shows it live; what you sign in to there stays signed in (its profile is in `/home/yard/.yard/browser`), and sessions use it through Playwright's MCP server, `crew-browser`. Your password is never given to an agent, but **an agent can do anything on a site you are signed in to there**, and a page it reads can try to talk it into something. Sign in only to what agents need, and keep those sessions on **Ask first**.
+The image has a small Linux desktop with Chromium, a file manager and a terminal. **Computer** in the sidebar shows it live. Click **Take control** to use it yourself, for example to sign in to a site: until you give it back, agents can neither see nor touch it. The browser stays signed in (its profile is in `/home/yard/.yard/computer`).
 
-- Your own sessions get the browser. A mate or an automation gets it when **Browser** is ticked in its connectors.
-- Everyone shares the same tabs, so two agents browsing at once get in each other's way.
-- It is the browser of the machine that serves the page. Another host's sessions use that host's own.
-- Chromium starts when first used and closes 10 minutes after the last user leaves.
-- Outside the container it needs Chrome or Chromium, and `npm install -g @playwright/mcp`. `YARD_BROWSER` names another program, `YARD_BROWSER_ARGS` adds flags.
+Agents get two sets of tools: the screen, mouse and keyboard (`crew-computer`), and Playwright on that same browser (`crew-browser`), which is quicker for web pages. They never get your password, but **an agent can do anything on a site you are signed in to there**, and a page it reads can try to talk it into something. Sign in only to what agents need, and keep those sessions on **Ask first**.
+
+- Your own sessions get it. A mate or an automation gets it when **Computer** is ticked in its connectors. It is never used for a Slack teammate's message.
+- There is one, and one session uses it at a time: another is told to try later, until the first one's turn ends.
+- It is the computer of the machine that serves the page. Another host's sessions use that host's own.
+- It starts when first used. Open windows do not survive a redeploy; sign-ins do.
+- Outside the container it needs Linux with Chromium, `npm install -g @playwright/mcp`, and the Debian packages `tigervnc-standalone-server openbox tint2 pcmanfm xterm xdotool scrot`. macOS has none.
 
 ## With Docker Compose
 

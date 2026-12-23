@@ -91,8 +91,8 @@ export type Route =
   | { page: "automations" }
   /** Every engine account's MCP servers (connectors), per host. */
   | { page: "connectors" }
-  /** The browser agents share, live. */
-  | { page: "browser" }
+  /** The computer agents share, live. */
+  | { page: "computer" }
   /** One of the owner's own Slack conversations. */
   | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
   /** Everything waiting on the owner's answer, across sessions, mates and hosts. */
@@ -135,8 +135,8 @@ export function routeHash(route: Route): string {
       return "#/automations";
     case "connectors":
       return "#/connectors";
-    case "browser":
-      return "#/browser";
+    case "computer":
+      return "#/computer";
     case "approvals":
       return "#/approvals";
     case "slack": {
@@ -195,7 +195,7 @@ export function parseHash(hash: string): Route {
   if (hash === "#/automations") return { page: "automations" };
   if (hash === "#/settings") return { page: "settings" };
   if (hash === "#/connectors") return { page: "connectors" };
-  if (hash === "#/browser") return { page: "browser" };
+  if (hash === "#/computer") return { page: "computer" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
 }
 
@@ -745,7 +745,7 @@ function reduceServer(state: State, msg: any): State {
     case "engines":
       return {
         ...state,
-        engines: { ...state.engines, [msg.hostId ?? "local"]: { ...msg.engines, accounts: msg.accounts ?? {}, github: msg.github, browser: msg.browser } as EngineStates },
+        engines: { ...state.engines, [msg.hostId ?? "local"]: { ...msg.engines, accounts: msg.accounts ?? {}, github: msg.github, computer: msg.computer } as EngineStates },
       };
     case "login": {
       const key = loginKey(msg.hostId ?? "local", msg.engine, msg.account);
@@ -1053,8 +1053,8 @@ export interface Actions {
   widgetCall(sessionId: string, id: string, tool: string, args: Record<string, unknown>, allowNotionEmbed?: boolean): Promise<{ result?: unknown; error?: string }>;
 }
 
-/** The host's browser over the same origin as the app's own socket. */
-export const browserUrl = () => socketUrl().replace(/\/ws$/, "/browser/cdp");
+/** The host's screen, from where the app's own socket is. */
+export const screenUrl = (control: boolean) => socketUrl().replace(/\/ws$/, `/computer/screen${control ? "?control=true" : ""}`);
 
 function socketUrl(): string {
   const override = (import.meta as any).env?.VITE_YARD_WS as string | undefined;

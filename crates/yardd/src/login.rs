@@ -67,7 +67,7 @@ pub async fn status(app: &Arc<App>) -> Value {
     );
     let engines: serde_json::Map<String, Value> = defaults.into_iter().map(|(engine, _, state)| (engine, state)).collect();
     let accounts: serde_json::Map<String, Value> = rest.into_iter().map(|(_, account, state)| (account, state)).collect();
-    json!({ "op": "engines", "engines": engines, "accounts": accounts, "github": github, "browser": crate::browser::status() })
+    json!({ "op": "engines", "engines": engines, "accounts": accounts, "github": github, "computer": crate::computer::status() })
 }
 
 async fn engine_status(app: &Arc<App>, engine: &str, account: &str) -> Value {

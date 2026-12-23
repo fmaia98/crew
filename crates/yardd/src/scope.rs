@@ -14,8 +14,8 @@ use crate::state::App;
 
 /// Servers a record without its own list does not get. A Metabase account was
 /// disabled for the connections many idle threads held open.
-/// The browser holds the owner's signed-in sites, so a mate gets it by choice.
-pub const DENIED_BY_DEFAULT: [&str; 3] = ["metabase", "claude.ai Metabase", crate::browser::SERVER];
+/// The computer holds the owner's sign-ins, so a mate gets it by choice.
+pub const DENIED_BY_DEFAULT: [&str; 4] = ["metabase", "claude.ai Metabase", crate::computer::SERVER, crate::computer::BROWSER];
 
 /// Firefighter was set up to read Metabase. It gets an explicit list when
 /// agents load (`with_explicit_lists`); a record without one, pushed by a hub
@@ -65,7 +65,14 @@ impl Scope {
 /// The scope of a record (`id` names an agent or an automation).
 pub fn of_record(id: &str, mcp: Option<&Vec<String>>) -> Option<Scope> {
     match mcp {
-        Some(list) => Some(Scope::Only(list.clone())),
+        Some(list) => {
+            let mut list = list.clone();
+            // One tick for the owner, two servers for the engine.
+            if list.iter().any(|n| n == crate::computer::SERVER) {
+                list.push(crate::computer::BROWSER.into());
+            }
+            Some(Scope::Only(list))
+        }
         None if KEEPS_EVERY_SERVER.contains(&id) => None,
         None => Some(Scope::Except(DENIED_BY_DEFAULT.iter().map(|s| s.to_string()).collect())),
     }
@@ -123,6 +130,8 @@ mod tests {
         assert!(!only.allows("Handoff"));
         assert!(!only.allows("metabase"));
         assert_eq!(of_record("g1", Some(&vec![])), Some(Scope::Only(vec![])));
+        assert!(!default.allows("crew-computer") && !default.allows("crew-browser"));
+        assert!(of_record("g1", Some(&vec!["crew-computer".into()])).unwrap().allows("crew-browser"));
     }
 
     #[test]
