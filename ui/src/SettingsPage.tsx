@@ -182,6 +182,33 @@ export function SettingsPage({
       </header>
       <div className="scroll">
         <div className="hosts-inner">
+          <section className="host-card" aria-labelledby="settings-manage">
+            <div className="settings-text">
+              <h2 id="settings-manage">Hosts, subscriptions & connectors</h2>
+              <span className="muted small">
+                Machines that run sessions, the accounts they sign in with, and the tools sessions can reach.
+              </span>
+            </div>
+            <div className="settings-list">
+              {(
+                [
+                  ["hosts", "Hosts", `${hosts.length} ${hosts.length === 1 ? "machine" : "machines"} · add, remove and sign engines in`],
+                  ["subscriptions", "Subscriptions", "Accounts and usage across hosts · add or remove accounts"],
+                  ["connectors", "Connectors", "MCP servers and connections"],
+                ] as const
+              ).map(([page, title, detail]) => (
+                <div key={page} className="settings-row settings-host">
+                  <span className="settings-text">
+                    <strong>{title}</strong>
+                    <span className="muted small">{detail}</span>
+                  </span>
+                  <button className="btn" aria-label={`Open ${title}`} onClick={() => actions.go({ page })}>
+                    Open
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
           <DefaultPreferences
             target="sessions"
             state={state}

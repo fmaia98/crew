@@ -2240,6 +2240,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .subscription-columns { padding-top: 0; }
 .subscription-identity { min-width: 0; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
 .subscription-identity strong { font-weight: 500; }
+.subscription-remove { display: flex; flex-wrap: wrap; gap: 8px; }
+.subscription-remove .account-remove { margin-left: 0; padding: 0; }
 .subscription-hosts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .account-host-badge { display: inline-block; max-width: 100%; padding: 2px 7px; border-radius: 5px; background: var(--fill); color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .subscription-meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }

@@ -28,7 +28,7 @@ const PAGES: NavigationEntry[] = [
   { id: "approvals", title: "Approvals", detail: "What sessions and mates wait on you for", search: "approve allow deny questions waiting needs approval permission", group: "Pages", route: { page: "approvals" } },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
   { id: "connectors", title: "Connectors", detail: "MCP servers and connections", group: "Pages", route: { page: "connectors" } },
-  { id: "settings", title: "Settings", detail: "Notifications and sidebar", group: "Pages", route: { page: "settings" } },
+  { id: "settings", title: "Settings", detail: "Hosts, subscriptions, connectors, notifications and sidebar", group: "Pages", route: { page: "settings" } },
   { id: "hosts", title: "Hosts", detail: "Local and remote machines", group: "Pages", route: { page: "hosts" } },
   { id: "subscriptions", title: "Subscriptions", detail: "Accounts and usage across hosts", group: "Pages", route: { page: "subscriptions" } },
   { id: "sessions", title: "Sessions", detail: "Browse your conversations", group: "Pages", route: { page: "sessions" } },
