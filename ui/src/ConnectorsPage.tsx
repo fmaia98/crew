@@ -21,6 +21,7 @@ import { AgentAvatar } from "./AgentsPage";
 import { loadHost } from "./sessionDefaults";
 import { ENGINE_NAME } from "./engines";
 import { SlackCard } from "./SlackCard";
+import { GitHubCard, githubSection } from "./GitHubLogin";
 
 const SEARCH = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-3.5-3.5";
 const CLOSE = "M18 6 6 18M6 6l12 12";
@@ -234,8 +235,12 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   });
   const needs = inSection("needs");
   const connected = inSection("connected");
-  const available = inSection("available");
+  const github = githubSection(state, host, query);
+  // The host's own login is the GitHub to connect; one an account lists but
+  // cannot be signed in to from here would only look like a second one.
+  const available = inSection("available").filter((s) => !(github && s.id === "github" && !flows[s.id] && !shown.some((a) => targetFor(s, a))));
   const page = availablePage(available);
+  const githubCard = <GitHubCard state={state} actions={actions} host={host} />;
   const opened = open ? services.find((s) => s.id === open) : undefined;
   return (
     <div className="hosts connectors">
@@ -298,14 +303,15 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                     <div className="cx-grid">{needs.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
                   </Section>
                 )}
-                {connected.length > 0 && (
-                  <Section title="Connected" count={connected.length}>
-                    <div className="cx-grid">{connected.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
+                {(connected.length > 0 || github === "connected") && (
+                  <Section title="Connected" count={connected.length + (github === "connected" ? 1 : 0)}>
+                    <div className="cx-grid">{github === "connected" && githubCard}{connected.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
                   </Section>
                 )}
-                {online && (available.length > 0 || !query.trim()) && (
+                {online && (available.length > 0 || github === "available" || !query.trim()) && (
                   <Section title="Available" note="Each signs in on the service’s own page.">
                     <div className="cx-grid">
+                      {github === "available" && githubCard}
                       {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
                       {!query.trim() && shown.some((a) => !a.signedOut) && (
                         <div className="cx-avail cx-avail-own">
@@ -322,7 +328,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                     </div>
                   </Section>
                 )}
-                {query.trim() && !found.length && (
+                {query.trim() && !found.length && !github && (
                   <div className="cx-empty muted" role="status">
                     No connectors match your search.
                     <button className="btn-text btn-small" onClick={() => setQuery("")}>Clear search</button>

@@ -44,7 +44,8 @@ import { MermaidDiagram } from "./MermaidDiagram";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
-import { ComputerPage } from "./ComputerPage";
+import { ComputerPage, ComputerView } from "./ComputerPage";
+import { COMPUTER_SERVER, connectorOn } from "./connectors";
 import { GitHubNotice, GitHubRow } from "./GitHubLogin";
 import { ConnectCard } from "./ConnectCard";
 import { MarkdownSession } from "./MarkdownEditor";
@@ -231,8 +232,9 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 /** An at sign: agents, which a message names as @Name. */
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
-/** A plug: the Connectors page. */
+/** A screen: the agents' computer. */
 const SCREEN = "M4 5h16v11H4zM9 20h6M12 16v4";
+/** A plug: the Connectors page. */
 const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
 
 /** Marks something on a remote host. Labelled when it is the only sign of it. */
@@ -3820,6 +3822,27 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   // processes to show.
   const noPane = !!agent && !agent.cwd;
   const [artifactTab, setArtifactTab] = useState<{ id: string; nonce: number } | null>(null);
+  // The agent's computer, beside its conversation: the one of the machine
+  // serving this page, where this agent may use it.
+  const computer = computerFor(meta, state, agent);
+  const [computerNonce, setComputerNonce] = useState(0);
+  const computerOpen = computer && computerNonce > 0;
+  const openComputer = () => {
+    collapseCanvas();
+    setComputerNonce((n) => n + 1);
+    if (wide) setWorkspaceCollapsed(false);
+    else openWorkspace();
+  };
+  const closeComputer = () => {
+    setComputerNonce(0);
+    if (noPane && !wide) closeWorkspace();
+  };
+  const computerButton = computer && !(computerOpen && workspaceShown) && (
+    <button className="btn-text computer-open" aria-label="Computer" title="Watch or use the agents' computer" onClick={openComputer}>
+      <Icon d={SCREEN} size={14} />
+      <span className="computer-open-label">Computer</span>
+    </button>
+  );
   const [canvas, setCanvas] = useState(false);
   const [canvasChat, setCanvasChat] = useState(false);
   const artifactOpener = useRef<HTMLButtonElement>(null);
@@ -4014,6 +4037,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
                 Stop
               </button>
             )}
+            {computerButton}
             {!noPane &&
               (wide ? (
                 <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
@@ -4043,6 +4067,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
           )}
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
+          {computerButton}
           {wide ? (
             <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />
@@ -4219,9 +4244,9 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
         </div>
         )}
       </main>
-      {(!noPane || (wide && artifact)) && <WorkPane
+      {(!noPane || (wide && artifact) || computerOpen) && <WorkPane
         key={meta.id} shown={workspaceShown || expanded} connected={online} actions={actions} meta={meta} state={state} items={items}
-        closeButton={workspaceCloseButton} onClose={closeWorkspace} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)}
+        closeButton={workspaceCloseButton} onClose={closeWorkspace} computerNonce={computerOpen ? computerNonce : 0} onCloseComputer={closeComputer} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)}
         artifact={wide ? artifact : undefined} artifactPrevious={artifactPrevious} boardActivity={boardActivity} artifactNonce={artifactTab?.nonce} artifactOnly={noPane} artifactEditPending={editPending}
         onCloseArtifact={closeArtifact} onOpenArtifact={openArtifact} expanded={expanded} chatOpen={canvasChat}
         onExpand={() => expanded ? collapseCanvas() : setCanvas(true)} onChat={() => setCanvasChat(!canvasChat)}
@@ -4786,8 +4811,14 @@ function FileDiff({ file }: { file: ChangedFile }) {
   );
 }
 
+/** Whether this conversation's agent works on the computer this page can show. */
+export function computerFor(meta: SessionMeta, state: State, agent?: Agent): boolean {
+  if (hostOf(meta) !== "local" || meta.slackAccess || state.engines.local?.computer?.missing.length !== 0) return false;
+  return !agent || connectorOn(agent.mcp ?? null, COMPUTER_SERVER);
+}
+
 function WorkPane({
-  shown, connected, actions, meta, state, items, closeButton, onClose, file, onOpenFile, onCloseFile,
+  shown, connected, actions, meta, state, items, closeButton, onClose, computerNonce, onCloseComputer, file, onOpenFile, onCloseFile,
   artifact, artifactPrevious, boardActivity, artifactNonce, artifactOnly, artifactEditPending, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
 }: {
   shown: boolean;
@@ -4798,6 +4829,9 @@ function WorkPane({
   items: Item[];
   closeButton: RefObject<HTMLButtonElement | null>;
   onClose(): void;
+  /** Counts each time the computer was asked for; 0 while it has no tab. */
+  computerNonce: number;
+  onCloseComputer(): void;
   /** A file a link opened: its tab shows while it is open. */
   file: { path: string; nonce: number } | null;
   onOpenFile(path: string): Promise<string | null>;
@@ -4817,9 +4851,10 @@ function WorkPane({
 }) {
   const [paneW, setPaneW] = useWidth("yard.paneWidth", PANE_W);
   const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", 780);
-  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "artifact">(artifact ? "artifact" : "terminal");
+  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "computer" | "artifact">(artifact ? "artifact" : "terminal");
   const maxWidth = Math.max(300, window.innerWidth - 640);
-  const width = Math.min(tab === "artifact" ? artifactW : paneW, maxWidth);
+  const roomy = tab === "artifact" || tab === "computer";
+  const width = Math.min(roomy ? artifactW : paneW, maxWidth);
   const artifactButton = useRef<HTMLButtonElement>(null);
   const artifactId = artifact?.id;
   useEffect(() => {
@@ -4827,7 +4862,7 @@ function WorkPane({
       setTab("artifact");
       requestAnimationFrame(() => artifactButton.current?.focus({ preventScroll: true }));
     } else {
-      setTab((value) => value === "artifact" ? (file ? "file" : "terminal") : value);
+      setTab((value) => value === "artifact" ? (file ? "file" : artifactOnly && computerNonce ? "computer" : "terminal") : value);
     }
   }, [artifactId, artifactNonce]);
   const chooseTab = (value: typeof tab) => {
@@ -4838,6 +4873,10 @@ function WorkPane({
     if (file) setTab("file");
     else setTab((t) => (t === "file" ? "terminal" : t));
   }, [file?.path, file?.nonce]);
+  useEffect(() => {
+    if (computerNonce) setTab("computer");
+    else setTab((t) => (t === "computer" ? (artifactId ? "artifact" : "terminal") : t));
+  }, [computerNonce]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const agents = useMemo(() => tab === "agents" ? sessionSubagents(items) : [], [tab, items]);
   useEffect(() => {
@@ -4845,7 +4884,7 @@ function WorkPane({
   }, [shown, tab, artifactOnly]);
   return (
     <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
-      <Resizer width={width} min={300} max={maxWidth} initial={tab === "artifact" ? 780 : PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={tab === "artifact" ? setArtifactW : setPaneW} />
+      <Resizer width={width} min={300} max={maxWidth} initial={roomy ? 780 : PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={roomy ? setArtifactW : setPaneW} />
       <header className="bar tabs workspace-tabs">
         <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}><Icon d={CLOSE} /></button>
         {!artifactOnly && <>
@@ -4864,6 +4903,15 @@ function WorkPane({
             </span>
           )}
         </>}
+        {computerNonce > 0 && (
+          <span className={`file-tab ${tab === "computer" ? "active" : ""}`}>
+            <button className={`tab ${tab === "computer" ? "active" : ""}`} aria-pressed={tab === "computer"} aria-label="Computer" title="Computer" onClick={() => chooseTab("computer")}>
+              <Icon d={SCREEN} size={13} />
+              <span className="file-tab-name">Computer</span>
+            </button>
+            <button type="button" className="btn-icon file-tab-close" aria-label="Close computer tab" onClick={onCloseComputer}><Icon d={CLOSE} size={12} /></button>
+          </span>
+        )}
         {artifact && (
           <span className={`file-tab ${tab === "artifact" ? "active" : ""}`}>
             <button ref={artifactButton} className={`tab ${tab === "artifact" ? "active" : ""}`} aria-pressed={tab === "artifact"} title={artifact.title} onClick={() => chooseTab("artifact")}>
@@ -4897,6 +4945,7 @@ function WorkPane({
       )}
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
       {file && tab === "file" && <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />}
+      {shown && computerNonce > 0 && tab === "computer" && <ComputerView state={state} />}
       {shown && artifact && tab === "artifact" && <ArtifactView
         key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} editPending={artifactEditPending} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
         mode={expanded ? "canvas" : "workspace"} onExpand={onExpand} onChat={onChat} chatOpen={chatOpen}

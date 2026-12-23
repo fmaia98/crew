@@ -12,12 +12,14 @@ The same Crew as a web page, in one container: yardd, the UI, the compiled Claud
 4. Set `PROJECTS` to the folder on the server that holds your projects, such as `/home/me/code`. It is mounted at the same path in the container, and the folder picker opens on it. Files there must be writable by uid 1000, the container's user.
 5. Optional: `YARD_HOST_NAME` (the name the UI shows for the machine, default `crew`), `GH_TOKEN` (for the PR pane and `git` over HTTPS) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, instead of logging in from the app).
 6. Deploy and open the URL. The new-session page says when an engine isn't logged in; click **Log in** (or type `/login` in a session). Codex shows a link and a code to enter there; Claude Code shows a sign-in link whose page gives back a code to paste. The logins are saved in the home volume. The Hosts page shows each engine's state too.
-7. Click **Connect GitHub** on the new-session page (or Hosts > Engines), enter the code it shows on github.com, and cloning, pushing and pull requests work. Commits use your GitHub name and no-reply address unless git already has others. With `GH_TOKEN` set, that token is used instead.
+7. Click **Connect GitHub** on **Connectors** (also on the new-session page and Hosts > Engines), enter the code it shows on github.com, and cloning, pushing and pull requests work. Commits use your GitHub name and no-reply address unless git already has others. With `GH_TOKEN` set, that token is used instead.
 8. To let agents use a site you are signed in to, open **Computer**, take control and sign in there. See [The computer](#the-computer).
 
 ## The computer
 
-The image has a small Linux desktop with Chromium, a file manager and a terminal. **Computer** in the sidebar shows it live. Click **Take control** to use it yourself, for example to sign in to a site: until you give it back, agents can neither see nor touch it. The browser stays signed in (its profile is in `/home/yard/.yard/computer`).
+The image has a small Linux desktop with Chromium, a file manager and a terminal. **Computer** in the sidebar shows it live, and **Computer** at the top of a conversation opens it beside the chat. Click **Take control** to use it yourself, for example to sign in to a site: until you give it back, agents can neither see nor touch it. The browser stays signed in (its profile is in `/home/yard/.yard/computer`).
+
+While you are in control, Cmd+V (Ctrl+V on Windows and Linux) types the text you copied on your own device. To paste what was copied on that computer, use Ctrl+V from a Mac, or its right-click menu.
 
 Agents get two sets of tools: the screen, mouse and keyboard (`crew-computer`), and Playwright on that same browser (`crew-browser`), which is quicker for web pages. They never get your password, but **an agent can do anything on a site you are signed in to there**, and a page it reads can try to talk it into something. Sign in only to what agents need, and keep those sessions on **Ask first**.
 

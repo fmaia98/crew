@@ -2,6 +2,7 @@
 // cloning, pushing and pull requests work without opening a terminal.
 import { useEffect, useRef, useState } from "react";
 import { Icon, useEscape } from "./App";
+import { ServiceTile } from "./ConnectorsPage";
 import { hostName, hostOnline, loginKey, type Actions, type State } from "./store";
 
 const CLOSE = "M18 6 6 18M6 6l12 12";
@@ -26,6 +27,56 @@ export function GitHubRow({ state, actions, host }: { state: State; actions: Act
       )}
       {open && <GitHubDialog state={state} actions={actions} host={host} onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+const GITHUB = { id: "github", name: "GitHub", brand: "github" };
+const ABOUT = "Clone, push and open pull requests in every session";
+
+/** Where the Connectors page lists GitHub, or null: a host without `gh`, or a
+ *  search for something else. It is the host's login, not an MCP server, so it
+ *  is not among the services an account lists. */
+export function githubSection(state: State, host: string, query: string): "connected" | "available" | null {
+  const github = state.engines[host]?.github;
+  if (!github?.installed || !hostOnline(state, host)) return null;
+  const q = query.trim().toLowerCase();
+  if (q && !`github ${ABOUT} ${github.account ?? ""}`.toLowerCase().includes(q)) return null;
+  return github.loggedIn ? "connected" : "available";
+}
+
+export function GitHubCard({ state, actions, host }: { state: State; actions: Actions; host: string }) {
+  const [open, setOpen] = useState(false);
+  const github = state.engines[host]?.github;
+  const dialog = open && <GitHubDialog state={state} actions={actions} host={host} onClose={() => setOpen(false)} />;
+  if (!github?.loggedIn) {
+    return (
+      <>
+        <div className="cx-avail" role="group" aria-label="GitHub">
+          <ServiceTile service={GITHUB} size="md" />
+          <span className="cx-avail-text"><strong>GitHub</strong><span className="muted small">{github?.error ?? ABOUT}</span></span>
+          <button className="btn btn-small" aria-haspopup="dialog" aria-label="Connect GitHub" onClick={() => setOpen(true)}>Connect</button>
+        </div>
+        {dialog}
+      </>
+    );
+  }
+  return (
+    <>
+      <article className="cx-card" aria-label="GitHub">
+        <div className="cx-top">
+          <ServiceTile service={GITHUB} />
+          <span className="cx-state cx-state-ok">Connected</span>
+        </div>
+        <h3 className="cx-name">GitHub</h3>
+        <p className="cx-desc muted">{ABOUT}</p>
+        <div className="cx-foot">
+          <span className="cx-where muted small">{github.account ?? hostName(state, host)}</span>
+          <span className="spacer" />
+          <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setOpen(true)}>Change account</button>
+        </div>
+      </article>
+      {dialog}
+    </>
   );
 }
 

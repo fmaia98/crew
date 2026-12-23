@@ -3194,6 +3194,14 @@ button.rv-st:hover { background: var(--side); }
 .computer-starting { padding: 12px; text-align: center; }
 .computer-screen { flex: 1; min-height: 0; margin: 12px; border-radius: 8px; overflow: hidden; }
 .computer-screen.in-control { box-shadow: 0 0 0 2px var(--accent); }
-.computer-type { display: flex; gap: 8px; padding: 0 12px 12px; }
+.computer-paste { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.computer-type { position: relative; display: flex; gap: 8px; padding: 0 12px 12px; }
 .computer-type input { flex: 1; min-width: 0; padding: 7px 12px; border: 0; border-radius: 8px; background: var(--fill); color: inherit; font: inherit; font-size: 16px; }
-@media (max-width: 760px) { .computer-about { display: none; } }
+@media (max-width: 760px) { .bar > .computer-about { display: none; } }
+/* In a conversation's workspace, under the tab. */
+.computer-strip { display: flex; align-items: center; gap: 12px; padding: 10px 12px 0; }
+.computer-strip .computer-about { white-space: normal; }
+.computer-strip button { flex: none; }
+.agent-slack-button { white-space: nowrap; }
+.computer-open { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+@media (max-width: 700px) { .computer-open-label { display: none; } }
