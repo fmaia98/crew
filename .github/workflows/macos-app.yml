@@ -1,28 +1,24 @@
-# Builds a Developer ID signed, notarized Crew.dmg on a macOS runner, so
-# the app runs on a Mac with no checkout, Rust or Bun. Every push to main
-# leaves one in the run's artifacts; release.yml calls this for a new version
-# and publishes it. Signing secrets: see .github/scripts/macos-sign.sh.
 name: macOS app
 
 on:
+  pull_request:
+    paths: ["apps/desktop/**", ".github/scripts/**", ".github/workflows/macos-app.yml"]
   workflow_dispatch:
   workflow_call:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "design/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md"]
 
 permissions:
   contents: read
 
 concurrency:
-  # Called from release.yml, github.workflow is "Release": the release's
-  # build must not cancel, or be cancelled by, the one started by the same push.
   group: macos-app-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   dmg:
-    runs-on: macos-15 # Apple Silicon
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -36,11 +32,8 @@ jobs:
       - name: Build Crew.app
         env:
           CARGO_BUILD_JOBS: "3"
-        run: app/build.sh
+        run: apps/desktop/build.sh
 
-      # Run by hand only, so a release never waits on a window opening: an app
-      # updated in place from Switchyard renames its folder to Crew.app and
-      # opens again from there.
       - name: Smoke test the rename from Switchyard.app
         if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 5
@@ -64,6 +57,7 @@ jobs:
           [ "$ok" = 1 ]
 
       - name: Sign, notarize, make DMG
+        if: github.event_name != 'pull_request'
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -75,6 +69,7 @@ jobs:
         run: .github/scripts/macos-sign.sh
 
       - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
         with:
           name: Crew-dmg
           path: |
@@ -83,4 +78,3 @@ jobs:
             Crew.app.tar.gz.sig
           retention-days: 14
           compression-level: 0
-

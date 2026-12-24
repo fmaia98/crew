@@ -1,0 +1,50 @@
+#!/bin/sh
+cfg="$CLAUDE_CONFIG_DIR"
+state="${cfg:-${FAKE_CODEX_DIR:-/nonexistent}}/claude-logged-in"
+email="me@example.com"
+plan="max"
+if [ -n "$cfg" ]; then email="$(basename "$cfg")@example.com"; plan="team"; fi
+if [ -n "$FAKE_CODEX_DIR" ]; then
+  echo "claude pid=$$ args=$* config=$cfg" >> "$FAKE_CODEX_DIR/claude.log"
+fi
+if [ "$1 $2" = "auth status" ]; then
+  if [ -f "$state" ]; then
+    echo "{\"loggedIn\": true, \"authMethod\": \"claude.ai\", \"email\": \"$email\", \"subscriptionType\": \"$plan\"}"
+    exit 0
+  fi
+  echo '{"loggedIn": false, "authMethod": "none"}'
+  exit 1
+fi
+if [ "$1 $2" = "auth login" ]; then
+  printf 'Opening browser to sign in\342\200\246\r\n'
+  printf "If the browser didn't open, visit: \033]8;;https://claude.com/cai/oauth/authorize?code=true&state=fake\007https://claude.com/cai/oauth/authorize?code=true&state=fake\033]8;;\007\r\n"
+  while :; do
+    printf 'Paste code here if prompted > '
+    IFS= read -r code || exit 1
+    code="$(printf %s "$code" | tr -d '\r')"
+    if [ "$code" = good-code ]; then
+      mkdir -p "$(dirname "$state")" && touch "$state"
+      printf '\r\nLogin successful.\r\n'
+      exit 0
+    fi
+    printf 'Invalid code. Please make sure the full code was copied.\r\n'
+  done
+fi
+mcpfile="${cfg:-${FAKE_CODEX_DIR:-/nonexistent}}/claude-mcp.txt"
+if [ "$1 $2" = "mcp add" ]; then
+  name="$7"; url="$8"
+  if [ "$3 $4 $5 $6" != "--transport http --scope user" ] || [ -z "$url" ]; then echo "fake claude: unexpected mcp add $*" >&2; exit 2; fi
+  if [ -f "$mcpfile" ] && grep -q "^$name " "$mcpfile"; then echo "MCP server $name already exists in user config" >&2; exit 1; fi
+  mkdir -p "$(dirname "$mcpfile")" && echo "$name $url" >> "$mcpfile"
+  echo "Added HTTP MCP server $name with URL: $url to user config"
+  exit 0
+fi
+if [ "$1 $2" = "mcp remove" ]; then
+  name="$5"
+  if [ ! -f "$mcpfile" ] || ! grep -q "^$name " "$mcpfile"; then echo "No user-scoped MCP server found with name: $name" >&2; exit 1; fi
+  grep -v "^$name " "$mcpfile" > "$mcpfile.tmp"; mv "$mcpfile.tmp" "$mcpfile"
+  echo "Removed MCP server $name from user config"
+  exit 0
+fi
+echo "fake claude: Claude turns are not allowed in tests" >&2
+exit 1

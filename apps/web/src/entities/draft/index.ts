@@ -1,0 +1,17 @@
+export {
+  draftOf,
+  fenceSegments,
+  keepDraft,
+  lineCount,
+  onAppend,
+  type Quote,
+  quoteInComposer,
+  quoteSegments,
+  returnToComposer,
+  SELECTION_CAP,
+  type Snippet,
+  snippetInComposer,
+  splitComments,
+  splitQuotes,
+  withQuotes,
+} from "./lib/compose";

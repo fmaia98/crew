@@ -1,0 +1,17 @@
+{
+  "name": "@crew/quality",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "bun test src"
+  },
+  "devDependencies": {
+    "@ast-grep/lang-bash": "0.0.9",
+    "@ast-grep/lang-rust": "0.0.8",
+    "@ast-grep/lang-swift": "0.0.9",
+    "@ast-grep/lang-toml": "0.0.10",
+    "@ast-grep/lang-yaml": "0.0.7",
+    "@ast-grep/napi": "0.51.4"
+  }
+}

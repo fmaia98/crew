@@ -1,0 +1,9 @@
+{
+  "name": "@crew/screenshots",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Regenerates docs/screenshots: see run.sh",
+  "devDependencies": {
+    "playwright": "catalog:"
+  }
+}

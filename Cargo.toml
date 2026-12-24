@@ -1,6 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/yardd", "app/src-tauri"]
+members = ["apps/daemon", "apps/desktop/src-tauri"]
+
+[workspace.lints.clippy]
+large_enum_variant = "allow"
+result_large_err = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
 
 [profile.dev]
 debug = 0

@@ -1,19 +1,4 @@
 #!/bin/bash
-# Speech to text for dictation and voice mode (yardd's voice.rs): builds
-# whisper.cpp's `whisper-cli` for this CPU and downloads a model, into
-# ~/.local/share/crew/whisper, where yardd looks. Rerun it to update.
-#
-# Needs git, a C++ compiler, make, and ffmpeg (yardd converts what the browser
-# recorded with it). cmake is used when installed, else fetched with uvx.
-#
-#   WHISPER_MODEL=small-q5_1   the default: multilingual, about 1 s for a
-#                              short sentence on 16 cores
-#   WHISPER_MODEL=base-q5_1    faster, less accurate
-#   WHISPER_MODEL=large-v3-turbo-q5_0   most accurate, slow without a GPU
-#
-# yardd tells the model which language is spoken: English unless the service
-# sets YARD_VOICE_LANGUAGE (`pt`, `es`, … or `auto`, which detects it at the
-# cost of a second pass).
 set -euo pipefail
 
 dest="${YARD_WHISPER_DIR:-$HOME/.local/share/crew/whisper}"

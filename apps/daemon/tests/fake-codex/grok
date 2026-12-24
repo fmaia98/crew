@@ -1,0 +1,37 @@
+#!/usr/bin/env bun
+
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { runAgent } from "./acp-agent.mjs";
+
+const dir = process.env.FAKE_CODEX_DIR ?? "/tmp";
+const home = process.env.GROK_HOME || `${dir}/grok-home`;
+const account = process.env.GROK_HOME ? process.env.GROK_HOME.split("/").pop() : "default";
+mkdirSync(home, { recursive: true });
+const loggedIn = () => existsSync(`${home}/logged-in`) || (!process.env.GROK_HOME && existsSync(`${dir}/grok-logged-in`));
+const args = process.argv.slice(2);
+appendFileSync(`${dir}/grok.log`, `run ${args.join(" ")} account=${account}\n`);
+
+if (args[0] === "--version") {
+  console.log("grok 0.0.0-fake");
+} else if (args[0] === "agent" && args.includes("stdio")) {
+  runAgent({ engine: "grok", state: home, account, loggedIn });
+} else if (args[0] === "models") {
+  console.log(loggedIn() ? `You are logged in as ${account}@grok.example.` : "You are not authenticated.");
+  console.log("\nDefault model: fake-small\n\nAvailable models:\n  * fake-small (default)\n  - fake-large");
+} else if (args[0] === "login") {
+  const code = process.env.FAKE_GROK_LOGIN_FAIL ? "FAIL-FAKE" : "GROK-1234";
+  process.stdout.write(
+    `\r\nTo sign in, open this URL in your browser:\r\n\r\n  https://accounts.x.ai/oauth2/device?user_code=${code}\r\n\r\n` +
+      `Confirm this code in your browser:\r\n\r\n  ${code}\r\n\r\n\x1b[90mOnly continue with a code you requested.\x1b[0m\r\n\r\nWaiting for authorization...\r\n`,
+  );
+  await Bun.sleep(2500);
+  if (process.env.FAKE_GROK_LOGIN_FAIL) {
+    process.stdout.write("Error: the code expired\r\n");
+    process.exit(1);
+  }
+  writeFileSync(`${home}/logged-in`, "yes");
+  process.stdout.write("Logged in.\r\n");
+} else {
+  console.error(`fake grok: ${args.join(" ")} is not implemented`);
+  process.exit(2);
+}

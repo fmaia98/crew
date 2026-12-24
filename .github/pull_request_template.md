@@ -8,8 +8,17 @@
 
 ## Before and after
 
-<!-- Zoom crops first (verify/yv annotate), then full before/after pairs per viewport (mobile 390, desktop 1440).
-     Images are verify-assets URLs from `verify/yv assets push`; never commit screenshots to this branch. -->
+<!-- Required on every PR; `tools/verify/yv pr visuals <pr>` checks it. No screen to show? `tools/verify/yv term --cmd "…"` draws a
+     command and its output: the check failing before and passing after, the new CLI output, the tests.
+     apps/web/ changes: before and after at mobile and desktop, labelled so in the alt text or the table.
+     Zoom crops first (tools/verify/yv annotate), then full before/after pairs per viewport (mobile 390, desktop 1440).
+     Images are verify-assets URLs from `tools/verify/yv assets push`; never commit screenshots to this branch.
+     From a fork: drag the files into this description instead. -->
+
+| | Before | After |
+|---|---|---|
+| Mobile | | |
+| Desktop | | |
 
 ## Test plan
 
@@ -17,5 +26,6 @@
 
 ## Verification
 
-<!-- Paste the `markdown` from `verify/yv evidence publish <dir>`: the claim, the rules, the proofs and the bundle URL.
-     The independent verifier fetches the bundle from that URL. -->
+<!-- Paste the `markdown` from `tools/verify/yv evidence publish <dir>`: the claim, the rules, the proofs and the bundle URL.
+     The independent verifier fetches the bundle from that URL.
+     Outside contributors: skip this section; the test plan is enough. -->

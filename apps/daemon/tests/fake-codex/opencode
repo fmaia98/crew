@@ -1,0 +1,121 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { runAgent } from "./acp-agent.mjs";
+
+const dir = process.env.FAKE_CODEX_DIR ?? "/tmp";
+const state = process.env.XDG_DATA_HOME ? `${process.env.XDG_DATA_HOME}/opencode` : `${dir}/opencode-default`;
+const account = process.env.XDG_DATA_HOME ? process.env.XDG_DATA_HOME.split("/").pop() : "default";
+mkdirSync(state, { recursive: true });
+const connectedFile = `${state}/connected.json`;
+const connected = () => (existsSync(connectedFile) ? JSON.parse(readFileSync(connectedFile, "utf8")) : []);
+const connect = (id) => writeFileSync(connectedFile, JSON.stringify([...new Set([...connected(), id])]));
+const log = (line) => appendFileSync(`${dir}/opencode.log`, `${line}\n`);
+
+const catalog = () => {
+  const models = [["opencode/fake-free", { name: "Fake Free", variants: {} }]];
+  if (process.env.YARD_TEST_CODEX_LONG_CATALOG === "1") {
+    models.push(
+      ["opencode/gpt-5.5", { name: "opencode/gpt-5.5", variants: {} }],
+      ["opencode/gpt-5.5-pro", { name: "GPT 5.5 Pro", variants: {} }],
+      ["opencode/gpt-5.6-terra", { name: "GPT 5.6 Terra", variants: { low: {}, high: {}, max: {} } }],
+      ["opencode/gpt-6-luna", { name: "GPT 6 Luna", variants: {} }],
+      ["opencode/gpt-6.2-astra", { name: "GPT 6.2 Astra", variants: {} }],
+      ["opencode/grok-4.7", { name: "Grok 4.7", variants: {} }],
+      ["opencode/grok-build-0.1", { name: "Grok Build 0.1", variants: {} }],
+      ["openai/gpt-5.5", { name: "GPT 5.5", variants: {} }],
+      ["openai/gpt-5.6-sol", { name: "GPT 5.6 Sol", variants: {} }],
+      ["openai/gpt-6.2-sol", { name: "GPT 6.2 Sol", variants: {} }],
+      ["anthropic/claude-sonnet-5.5", { name: "Claude Sonnet 5.5", variants: {} }],
+      ["opencode-go/kimi-k3.1-pro", { name: "Kimi K3.1 Pro", variants: { high: {} } }],
+    );
+  }
+  if (connected().includes("fakeprov")) models.push(["fakeprov/fake-pro", { name: "Fake Pro", variants: { low: {}, high: {} } }]);
+  if (v2) models.push(["opencode-go/fake-go", { name: "Fake Go", variants: { high: {} } }]);
+  return models;
+};
+
+const args = process.argv.slice(2);
+const v2 = process.env.YARD_TEST_OPENCODE_V2 === "1";
+log(`run ${args.join(" ")} account=${account}`);
+
+if (args[0] === "--version") {
+  console.log(v2 ? "opencode v2.4.2" : "0.0.0-fake");
+} else if (args[0] === "acp") {
+  runAgent({ engine: "opencode", state, account, loggedIn: () => true });
+} else if (args[0] === "models") {
+  if (args.includes("--verbose") && (v2 || process.env.YARD_TEST_CODEX_LONG_CATALOG === "1")) process.exit(2);
+  for (const [id, m] of catalog()) {
+    console.log(id);
+    if (args.includes("--verbose")) console.log(JSON.stringify(m, null, 2));
+  }
+} else if (v2 && args[0] === "api" && args[1] === "get" && args[2] === "/api/experimental/usage/limits" && args.includes("--standalone")) {
+  const now = Date.now();
+  console.log(JSON.stringify({ data: { workspace: { name: "TEST-Console" }, go: {
+    rolling: { percent: 42, resetsAt: now + 3600_000 },
+    weekly: { percent: 17, resetsAt: now + 86400_000 },
+    monthly: { percent: 9, resetsAt: null },
+  } } }));
+} else if (args[0] === "serve") {
+  const port = Number(args[args.indexOf("--port") + 1]);
+  const expected = "Basic " + Buffer.from(`${process.env.OPENCODE_SERVER_USERNAME ?? "opencode"}:${process.env.OPENCODE_SERVER_PASSWORD ?? ""}`).toString("base64");
+  const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+  let pluginChecks = 0;
+  Bun.serve({
+    hostname: "127.0.0.1",
+    port,
+    async fetch(req) {
+      if (process.env.OPENCODE_SERVER_PASSWORD && req.headers.get("authorization") !== expected) return new Response("no", { status: 401 });
+      const url = new URL(req.url);
+      const path = url.pathname;
+      log(`http ${req.method} ${path}`);
+      if (path === "/api/plugin") {
+        pluginChecks++;
+        return json({ data: pluginChecks > 1 ? [{ id: "TEST-provider" }] : [] });
+      }
+      if (path === "/api/model") {
+        const available = v2 && pluginChecks < 2 ? catalog().filter(([id]) => id.startsWith("opencode/")) : catalog();
+        return json({ data: available.map(([id, m]) => {
+          const [providerID, ...parts] = id.split("/");
+          const alias = parts.join("/");
+          return { id: alias, modelID: alias === "fake-go" ? "upstream-go" : alias, providerID, enabled: true, name: m.name, variants: Object.keys(m.variants).map((id) => ({ id })) };
+        }) });
+      }
+      if (path === "/provider") {
+        return json({
+          all: [
+            { id: "opencode", name: "OpenCode Zen" },
+            { id: "fakeprov", name: "Fake Provider" },
+            { id: "fakeauth", name: "Fake Sign-in" },
+          ],
+          connected: ["opencode", ...connected()],
+          default: {},
+        });
+      }
+      if (path === "/provider/auth") {
+        return json({ fakeauth: [{ type: "oauth", label: "Sign in with a code" }, { type: "oauth", label: "Device code" }] });
+      }
+      const body = req.method === "GET" ? {} : await req.json();
+      let m;
+      if (req.method === "PUT" && (m = path.match(/^\/auth\/([^/]+)$/))) {
+        if (body.type !== "api" || !body.key) return json({ message: "missing key" }, 400);
+        connect(m[1]);
+        return json(true);
+      }
+      if ((m = path.match(/^\/provider\/([^/]+)\/oauth\/authorize$/))) {
+        if (body.method === 0) return json({ url: "https://fake.example/oauth?state=x", method: "code", instructions: "Paste the code the page shows" });
+        return json({ url: "https://fake.example/device", method: "auto", instructions: "Enter code: FAKE-4321" });
+      }
+      if ((m = path.match(/^\/provider\/([^/]+)\/oauth\/callback$/))) {
+        if (body.method === 0 && body.code !== "good-code") return json({ message: "That code was not accepted" }, 400);
+        if (body.method === 1) await Bun.sleep(2500);
+        connect(m[1]);
+        return json(true);
+      }
+      return json({ message: "not found" }, 404);
+    },
+  });
+} else {
+  console.error(`fake opencode: ${args.join(" ")} is not implemented`);
+  process.exit(2);
+}

@@ -1,45 +1,19 @@
-# Crew web. Works as a Coolify "Docker Compose" resource and with plain
-# `docker compose up`. See "Web version" in README.md.
-#
-# NO SIGN-IN: anyone who can reach this service can run any command in the
-# container, with your engine logins and GitHub token. Serve it only on a
-# private network (a tailnet, a VPN, a LAN you trust).
 services:
   crew:
     image: ghcr.io/giovaniif/crew:latest
-    # Used when the image cannot be pulled, or with `docker compose build`.
     build: .
     restart: unless-stopped
-    # The default name the UI shows for this machine (else a container id).
     hostname: crew
     environment:
-      # Required. The exact URL you open Crew on, such as
-      # https://yard.example.com (no trailing path). The WebSocket refuses
-      # every other browser origin. Several URLs: comma separated.
       YARD_ALLOW_ORIGIN: ${YARD_ALLOW_ORIGIN:?}
-      # The name the UI shows for this machine. Default: the hostname above.
       YARD_HOST_NAME: ${YARD_HOST_NAME:-}
-      # Optional. The iPhone beta's real TestFlight invitation, once available.
       YARD_TESTFLIGHT_URL: ${YARD_TESTFLIGHT_URL:-}
-      # Optional. Lets `gh` (PR pane) and git over HTTPS work without
-      # `gh auth login` in the container terminal.
       GH_TOKEN: ${GH_TOKEN:-}
-      # Optional. From `claude setup-token`; the alternative to logging
-      # Claude Code in from the app.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
-      # Where new sessions start and the folder picker opens (see PROJECTS).
       YARD_WORKSPACE: ${PROJECTS:-/workspace}
     volumes:
-      # Engine logins, git config, yardd's database and worktrees.
       - crew-home:/home/yard
-      # Your projects. Set PROJECTS to a folder on the server, such as
-      # /home/me/code (owned by uid 1000), and it is mounted at the same path,
-      # so sessions see the server's own paths. Unset: a volume at /workspace.
       - ${PROJECTS:-crew-workspace}:${PROJECTS:-/workspace}
-    # Coolify's proxy routes the domain to container port 47717. Publishing it
-    # on the server's loopback too lets the desktop app add this server as an
-    # SSH host and reach this same yardd, so the app and the web page show the
-    # same sessions. Loopback only: nothing new is reachable from the network.
     ports:
       - 127.0.0.1:47717:47717
 

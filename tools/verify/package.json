@@ -1,0 +1,14 @@
+{
+  "name": "@crew/verify",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "The verification CLI (tools/verify/yv): see .agents/skills/verify/SKILL.md",
+  "type": "module",
+  "scripts": {
+    "test": "bun test src"
+  },
+  "devDependencies": {
+    "@crew/web": "workspace:*",
+    "playwright": "catalog:"
+  }
+}

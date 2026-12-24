@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.10 (2026-12-24)
+
+- Mates and automations now get the claude.ai connectors and plugin connectors you pick for them on Claude, such as **claude.ai Datadog**, Linear, Notion, Sentry and **plugin:datadog:mcp**. Claude Code had been silently ignoring any connector name containing a space or colon, so those sessions ran without them. Crew now allows these connectors by their address instead.
+- **claude.ai Metabase** is now actually kept away from mates and automations that have no connector list of their own, as intended.
+
 ## 0.36.9 (2026-12-21)
 
 - Steer every engine mid-turn, not just Claude and Codex. OpenCode, Antigravity and Grok take a queued message while they work; Gemini and other engines without native steering stop and start your chosen message when you click **Steer**.

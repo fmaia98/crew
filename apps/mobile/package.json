@@ -1,0 +1,14 @@
+{
+  "name": "@crew/mobile",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "mermaid": "bun mermaid/bundle.ts",
+    "prepare:xcode": "bash scripts/prepare.sh"
+  },
+  "dependencies": {
+    "@crew/web": "workspace:*",
+    "pele": "catalog:"
+  }
+}

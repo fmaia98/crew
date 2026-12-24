@@ -1,0 +1,13 @@
+{
+  "name": "@crew/desktop",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "bundle": "./build.sh",
+    "icon": "bun src-tauri/icons/make-icon.ts src-tauri/icons/source.png && tauri icon src-tauri/icons/source.png",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

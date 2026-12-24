@@ -1,0 +1,680 @@
+#!/usr/bin/env bun
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { CHART_URI, chartCall, rpc } from "./chart.mjs";
+import { afterCalls, callTools, toolMarkers } from "./agent-tools.mjs";
+
+const dir = process.env.FAKE_CODEX_DIR;
+const log = (line) => {
+  if (dir) appendFileSync(`${dir}/codex.log`, `${line}\n`);
+};
+
+const home = process.env.CODEX_HOME || "";
+const state = home || dir;
+const resetsUsed = () => (state && existsSync(`${state}/codex-resets-used`) ? Number(readFileSync(`${state}/codex-resets-used`, "utf8")) || 0 : 0);
+log(`start pid=${process.pid} args=${process.argv.slice(2).join(" ")} home=${home}`);
+const mcpFile = `${state || "/nonexistent"}/codex-mcp.txt`;
+const addedServers = () =>
+  (existsSync(mcpFile) ? readFileSync(mcpFile, "utf8") : "")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => ({ name: l.split(" ")[0], url: l.split(" ")[1] }));
+const saveServers = (list) => {
+  if (home) mkdirSync(home, { recursive: true });
+  writeFileSync(mcpFile, list.map((a) => `${a.name} ${a.url}\n`).join(""));
+};
+if (process.argv[2] !== "app-server") {
+  console.error("fake codex: only `app-server` is implemented");
+  process.exit(2);
+}
+
+const threadsFile = state ? `${state}/threads.json` : null;
+const threads = new Map(
+  threadsFile && existsSync(threadsFile) ? JSON.parse(readFileSync(threadsFile, "utf8")) : [],
+);
+const saveThreads = () => {
+  if (home) mkdirSync(home, { recursive: true });
+  if (threadsFile) writeFileSync(threadsFile, JSON.stringify([...threads]));
+};
+
+const loaded = new Map();
+const load = (tid, config) => {
+  loaded.set(tid, config?.thread_unload_delay_secs);
+  log(`loaded=${loaded.size}`);
+};
+
+let counter = 0;
+const newId = (prefix) => `${prefix}-${process.pid}-${++counter}`;
+
+const write = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
+const notify = (method, params) => write({ method, params });
+
+let nextServerId = 1000;
+const waiting = new Map();
+const ask = (method, params) =>
+  new Promise((resolve) => {
+    const id = nextServerId++;
+    waiting.set(id, resolve);
+    write({ id, method, params });
+  });
+
+const running = new Map();
+
+const MODELS = [
+  {
+    id: "fake-fast",
+    model: "fake-fast",
+    displayName: "Fake Fast",
+    description: "Scripted test model",
+    hidden: false,
+    isDefault: true,
+    defaultReasoningEffort: "low",
+    serviceTiers: [
+      { id: "priority", name: "Fast", description: "Higher speed, increased usage" },
+      { id: "ultrafast", name: "Ultrafast", description: "Fastest available responses" },
+    ],
+    supportedReasoningEfforts: [
+      { reasoningEffort: "low", description: "Quick" },
+      { reasoningEffort: "high", description: "Careful" },
+    ],
+  },
+  {
+    id: "fake-deep",
+    model: "fake-deep",
+    displayName: "Fake Deep",
+    description: "Second scripted test model",
+    hidden: false,
+    isDefault: false,
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: [
+      { reasoningEffort: "medium", description: "Balanced" },
+      { reasoningEffort: "xhigh", description: "Thorough" },
+    ],
+  },
+];
+
+if (process.env.YARD_TEST_CODEX_LONG_CATALOG === "1") {
+  const template = MODELS[1];
+  for (let i = 1; i <= 8; i++) {
+    const id = `fake-option-${i}`;
+    MODELS.push({ ...template, id, model: id, displayName: `Fake Option ${i}` });
+  }
+}
+
+const threadInfo = (id, cwd) => ({
+  id,
+  cwd,
+  preview: "",
+  ephemeral: false,
+  modelProvider: "fake",
+  createdAt: 0,
+  updatedAt: 0,
+  status: { type: "idle" },
+  turns: [],
+});
+
+const threadResponse = (id, p) => ({
+  thread: threadInfo(id, p.cwd ?? threads.get(id)?.cwd ?? ""),
+  model: p.model ?? "fake-fast",
+  modelProvider: "fake",
+  cwd: p.cwd ?? threads.get(id)?.cwd ?? "",
+  approvalPolicy: p.approvalPolicy ?? "on-request",
+  approvalsReviewer: "user",
+  sandbox: { type: "workspaceWrite" },
+});
+
+async function handle(msg) {
+  const { id, method, params: p = {} } = msg;
+  const reply = (result) => write({ id, result });
+  const fail = (message) => write({ id, error: { code: -32600, message } });
+  const policy = p.approvalPolicy && method === "turn/start" ? ` approval=${p.approvalPolicy} sandboxPolicy=${p.sandboxPolicy?.type}` : "";
+  log(`req ${method}${p.threadId ? ` ${p.threadId}` : ""}${p.sandbox ? ` sandbox=${p.sandbox}` : ""}${policy}`);
+
+  switch (method) {
+    case "initialize":
+      return reply({ userAgent: "fake-codex/0", codexHome: "/nonexistent", platformFamily: "unix", platformOs: "macos" });
+    case "model/list":
+      return reply({ data: MODELS, nextCursor: null });
+    case "account/rateLimits/read": {
+      const now = Math.floor(Date.now() / 1000);
+      const used = resetsUsed();
+      const main = {
+        limitId: "codex",
+        primary: { usedPercent: used ? 0 : home ? 77 : 12, windowDurationMins: 300, resetsAt: now + 2 * 3600 + 10 * 60 + 30 },
+        secondary: { usedPercent: used ? 0 : 34, windowDurationMins: 10080, resetsAt: now + 3 * 86400 + 4 * 3600 + 30 },
+      };
+      const credits = [
+        { id: "RateLimitResetCredit_fake1", resetType: "codexRateLimits", status: "available", grantedAt: now - 86400, expiresAt: now + 9 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
+        { id: "RateLimitResetCredit_fake2", resetType: "codexRateLimits", status: "available", grantedAt: now - 3600, expiresAt: now + 29 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
+      ].slice(used);
+      return reply({
+        rateLimits: main,
+        rateLimitsByLimitId: {
+          codex: main,
+          codex_spark: { limitId: "codex_spark", limitName: "TEST-Spark", primary: { usedPercent: 5, windowDurationMins: 10080, resetsAt: now + 5 * 86400 + 30 }, secondary: null },
+        },
+        rateLimitResetCredits: { availableCount: credits.length, credits },
+      });
+    }
+    case "account/rateLimitResetCredit/consume": {
+      if (typeof p.idempotencyKey !== "string" || !p.idempotencyKey) return fail("fake codex: idempotencyKey is required");
+      const used = resetsUsed();
+      log(`reset ${p.creditId ?? "next"}`);
+      if (used >= 2) return reply({ outcome: "noCredit" });
+      if (state) writeFileSync(`${state}/codex-resets-used`, String(used + 1));
+      return reply({ outcome: "reset" });
+    }
+    case "account/read": {
+      const loggedIn = state && existsSync(`${state}/codex-logged-in`);
+      const email = home ? `${home.split("/").filter(Boolean).pop()}@example.com` : "me@example.com";
+      return reply({ account: loggedIn ? { type: "chatgpt", email, planType: "pro" } : null, requiresOpenaiAuth: true });
+    }
+    case "account/login/start": {
+      if (p.type !== "chatgptDeviceCode") return fail(`fake codex: login type ${p.type}`);
+      const loginId = newId("login");
+      reply({ type: "chatgptDeviceCode", loginId, userCode: "FAKE-1234", verificationUrl: "https://auth.openai.com/codex/device" });
+      setTimeout(() => {
+        if (state) {
+          if (home) mkdirSync(home, { recursive: true });
+          writeFileSync(`${state}/codex-logged-in`, "");
+        }
+        notify("account/login/completed", { loginId, success: true, error: null });
+      }, 300);
+      return;
+    }
+    case "thread/start": {
+      if (dir) appendFileSync(`${dir}/thread-starts.jsonl`, `${JSON.stringify(p)}\n`);
+      for (const [name, server] of Object.entries(p.config?.mcp_servers ?? {})) {
+        if (server.tool_timeout_sec === null) return fail(`invalid type: string "", expected f64 in mcp_servers.${name}.tool_timeout_sec`);
+      }
+      const tid = newId("thread");
+      threads.set(tid, { cwd: p.cwd ?? "", tools: p.config?.["mcp_servers.crew"] ?? null });
+      saveThreads();
+      load(tid, p.config);
+      return reply(threadResponse(tid, p));
+    }
+    case "thread/resume": {
+      if (!threads.has(p.threadId)) return fail(`no such thread: ${p.threadId}`);
+      if (dir) appendFileSync(`${dir}/thread-resumes.jsonl`, `${JSON.stringify(p)}\n`);
+      load(p.threadId, p.config);
+      threads.get(p.threadId).tools = p.config?.["mcp_servers.crew"] ?? null;
+      saveThreads();
+      return reply(threadResponse(p.threadId, p));
+    }
+    case "thread/unsubscribe": {
+      if (!loaded.has(p.threadId)) return reply({ status: "notLoaded" });
+      const unloadNow = loaded.get(p.threadId) === 0;
+      if (unloadNow) loaded.delete(p.threadId);
+      log(`loaded=${loaded.size}`);
+      reply({ status: "unsubscribed" });
+      if (unloadNow) notify("thread/closed", { threadId: p.threadId });
+      return;
+    }
+    case "thread/loaded/list":
+      log(`loaded=${loaded.size}`);
+      return reply({ data: [...loaded.keys()], nextCursor: null });
+    case "turn/start": {
+      const thread = threads.get(p.threadId);
+      if (!thread) return fail(`no such thread: ${p.threadId}`);
+      if (!loaded.has(p.threadId)) return fail(`thread not loaded: ${p.threadId}`);
+      if (dir) appendFileSync(`${dir}/turn-inputs.jsonl`, `${JSON.stringify({ threadId: p.threadId, input: p.input, home, serviceTierForTurn: p.serviceTierForTurn })}\n`);
+      const text = (p.input ?? []).filter((i) => i.type === "text").map((i) => i.text).join("\n");
+      const turn = { id: newId("turn"), items: [], status: "inProgress", error: null };
+      running.set(turn.id, { interrupted: false, wake: () => {} });
+      if (typed(text).includes("[instant]")) {
+        runTurn(p.threadId, thread.cwd, turn, text);
+        return reply({ turn });
+      }
+      reply({ turn });
+      setTimeout(() => runTurn(p.threadId, thread.cwd, turn, text), 0);
+      return;
+    }
+    case "turn/steer": {
+      const ctl = running.get(p.expectedTurnId);
+      if (!ctl) return fail(`no running turn ${p.expectedTurnId} to steer`);
+      const steered = (p.input ?? []).filter((i) => i.type === "text").map((i) => i.text).join("\n");
+      if (dir) appendFileSync(`${dir}/steer-inputs.jsonl`, `${JSON.stringify({ threadId: p.threadId, turnId: p.expectedTurnId, input: p.input })}\n`);
+      (ctl.steered ??= []).push(steered);
+      return reply({ turnId: p.expectedTurnId });
+    }
+    case "turn/interrupt": {
+      const ctl = running.get(p.turnId);
+      if (!ctl) return fail(`no running turn ${p.turnId}`);
+      reply({});
+      ctl.interrupted = true;
+      ctl.wake();
+      return;
+    }
+    case "mcpServerStatus/list": {
+      if (p.serverName === "codex_apps") {
+        const tools = Object.fromEntries([
+          ["notion.notion-report-page-load", true], ["notion.notion-prepare-embed-session", false],
+          ["notion.notion-authorize-embed-session", false], ["notion.notion-update-page", false], ["other.read", true],
+        ].map(([name, readOnlyHint]) => [name, { name, annotations: { readOnlyHint }, _meta: { ui: { visibility: ["app"] } } }]));
+        return reply({ data: [{ name: "codex_apps", tools }], nextCursor: null });
+      }
+      const { tools } = await rpc("tools/list");
+      const oauthOk = state && existsSync(`${state}/mcp-oauth-ok`);
+      const okFor = (name) => state && existsSync(`${state}/mcp-oauth-ok-${name}`);
+      const data = [
+        { name: "chart", runtimeStatus: null, pluginId: null, httpOrigin: null, tools: Object.fromEntries(tools.map((t) => [t.name, t])), toolsError: null, authStatus: "unsupported" },
+        {
+          name: "fake-oauth",
+          runtimeStatus: null,
+          pluginId: null,
+          httpOrigin: "https://mcp.fake-oauth.example",
+          tools: oauthOk ? { lookup: { name: "lookup", inputSchema: { type: "object" } } } : {},
+          toolsError: oauthOk ? null : "Auth required",
+          authStatus: oauthOk ? "oAuth" : "notLoggedIn",
+        },
+        ...addedServers().map((a) => ({
+          name: a.name,
+          runtimeStatus: null,
+          pluginId: null,
+          httpOrigin: new URL(a.url).origin,
+          tools: okFor(a.name) ? { search: { name: "search", inputSchema: { type: "object" } } } : {},
+          toolsError: okFor(a.name) ? null : "Auth required",
+          authStatus: okFor(a.name) ? "oAuth" : "notLoggedIn",
+        })),
+      ].filter((s) => !p.serverName || s.name === p.serverName);
+      return reply({ data, nextCursor: null });
+    }
+    case "app/installed":
+      return reply({ apps: [{ id: "github", runtimeName: "GitHub", enabled: true, callable: false }] });
+    case "app/read":
+      return reply({
+        apps: (p.appIds ?? []).map((id) => ({ id, name: "GitHub", installUrl: "https://chatgpt.com/apps/github" })),
+        missingAppIds: [],
+      });
+    case "app/list":
+      return reply({
+        data: [{ id: "00Todo", name: "00Todo", description: null, isAccessible: false, isEnabled: true, installUrl: "https://chatgpt.com/apps/00todo" }],
+        nextCursor: "more",
+      });
+    case "mcpServer/oauth/login": {
+      if (p.name !== "fake-oauth" && !addedServers().some((a) => a.name === p.name)) return fail(`${p.name} does not use OAuth`);
+      const loginId = newId("mcp-login");
+      const server = Bun.serve({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch(req) {
+          const url = new URL(req.url);
+          if (url.pathname !== "/callback" || !url.searchParams.get("code")) return new Response("bad", { status: 400 });
+          log(`mcp oauth callback code=${url.searchParams.get("code")}`);
+          if (state) writeFileSync(p.name === "fake-oauth" ? `${state}/mcp-oauth-ok` : `${state}/mcp-oauth-ok-${p.name}`, "");
+          setTimeout(() => {
+            server.stop();
+            notify("mcpServer/oauthLogin/completed", { name: p.name, threadId: null, loginId, success: true });
+          }, 50);
+          return new Response("Signed in. You can close this tab.");
+        },
+      });
+      const redirect = `http://127.0.0.1:${server.port}/callback`;
+      return reply({ authorizationUrl: `https://auth.fake-oauth.example/authorize?state=s1&redirect_uri=${encodeURIComponent(redirect)}`, loginId });
+    }
+    case "config/mcpServer/reload":
+      return reply({});
+    case "config/read":
+      if (dir && existsSync(`${dir}/config-read.json`)) return reply({ config: JSON.parse(readFileSync(`${dir}/config-read.json`, "utf8")), origins: {}, layers: null });
+      return reply({ config: { mcp_servers: Object.fromEntries(addedServers().map((a) => [a.name, { url: a.url }])) }, origins: {}, layers: null });
+    case "config/value/write": {
+      const m = /^mcp_servers\.([A-Za-z0-9_-]+)$/.exec(p.keyPath ?? "");
+      if (!m) return fail(`fake codex: cannot write ${p.keyPath}`);
+      const rest = addedServers().filter((a) => a.name !== m[1]);
+      saveServers(p.value === null ? rest : [...rest, { name: m[1], url: p.value.url }]);
+      log(`config write ${p.keyPath} ${JSON.stringify(p.value)}`);
+      return reply({ status: "ok", version: "fake", filePath: mcpFile, overriddenMetadata: null });
+    }
+    case "mcpServer/resource/read": {
+      if (p.server === "codex_apps" && p.uri === "ui://notion/test-panel") {
+        return reply({ contents: [{
+          uri: p.uri, mimeType: "text/html", _meta: { ui: { csp: { frameDomains: ["https://app.notion.com"] } } },
+          text: `<p>Connecting Notion preview…</p><script>
+            const replies = new Set();
+            addEventListener("message", ({source, data}) => {
+              if (source !== parent || !data?.result?.structuredContent?.tool) return;
+              replies.add(data.id);
+              if (replies.size === 2) {
+                document.querySelector("p").textContent = "Notion preview connected (test)";
+                parent.postMessage({jsonrpc: "2.0", method: "ui/notifications/size-changed", params: {height: 96}}, "*");
+              }
+            });
+            for (const [id, name] of [[1, "notion-report-page-load"], [2, "notion-prepare-embed-session"]]) {
+              parent.postMessage({jsonrpc: "2.0", id, method: "tools/call", params: {name, arguments: {}}}, "*");
+            }
+          </script>`,
+        }] });
+      }
+      if (p.server !== "chart") return fail(`no server ${p.server}`);
+      const read = await rpc("resources/read", { uri: p.uri });
+      return reply({ contents: read.contents, originCallId: p.originCallId ?? null });
+    }
+    case "mcpServer/tool/call": {
+      if (p.server === "codex_apps") {
+        log(`hosted widget tool ${p.tool} ${p.arguments?.page_id ?? ""}`);
+        return reply({ content: [], structuredContent: { tool: p.tool, page_id: p.arguments?.page_id } });
+      }
+      if (p.server !== "chart") return fail(`no server ${p.server}`);
+      if (dir) appendFileSync(`${dir}/mcp-calls.jsonl`, `${JSON.stringify({ threadId: p.threadId, tool: p.tool, arguments: p.arguments })}\n`);
+      return reply(await rpc("tools/call", { name: p.tool, arguments: p.arguments ?? {} }));
+    }
+    default:
+      return fail(`fake codex does not implement ${method}`);
+  }
+}
+
+const AGENT_MARK = "\nThe user's message:\n";
+const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text);
+
+async function runTurn(threadId, cwd, turn, text) {
+  const behaviorText = typed(text);
+  const turnId = turn.id;
+  const item = (method, it) => notify(method, { threadId, turnId, item: it, startedAtMs: 0, completedAtMs: 0 });
+  const finish = (status, error = null) => {
+    running.delete(turnId);
+    notify("turn/completed", { threadId, turn: { ...turn, status, error } });
+  };
+  const say = (answer, chunks) => {
+    const itemId = newId("msg");
+    for (const chunk of chunks) notify("item/agentMessage/delta", { threadId, turnId, itemId, delta: chunk });
+    item("item/completed", { type: "agentMessage", id: itemId, text: answer });
+  };
+
+  notify("turn/started", { threadId, turn });
+
+  if (text.startsWith("Name this coding session")) {
+    if (text.includes("[name-fail]")) return finish("failed", { message: "scripted naming failure" });
+    const title = text.includes("[name]") ? '"Fake named session."' : "";
+    say(title, [title]);
+    return finish("completed");
+  }
+
+  if (text.startsWith("You turn a pull request into a short story")) {
+    if (text.includes("[story-fail]")) return finish("failed", { message: "scripted story failure" });
+    const hunks = [...text.matchAll(/^(h\d+) /gm)].map((m) => m[1]);
+    const you = /^m(\d+) you:/m.exec(text);
+    const story = JSON.stringify({
+      summary: "Adds a second greeting function",
+      chapters: [
+        { title: "Add the greeting function", why: "The greeting needed a second step", kind: "main", hunks: hunks.slice(0, 1), cites: you ? [Number(you[1])] : [] },
+        ...(hunks.length > 1 ? [{ title: "Greeting tests", why: "", kind: "tests", hunks: hunks.slice(1), cites: [] }] : []),
+      ],
+    });
+    say(story, [story]);
+    return finish("completed");
+  }
+
+  const drawBoard = behaviorText.includes("[draw-crew-board]");
+  const updateBoard = /\[update-crew-board (board-[a-f0-9]+)\]/.exec(behaviorText);
+  const calls = toolMarkers(behaviorText);
+  if (drawBoard) {
+    const fixture = new URL("../../../../packages/fixtures/crew-board.json", import.meta.url);
+    calls.push({ tool: "board_create", args: { ...JSON.parse(readFileSync(fixture, "utf8")), title: "Crew architecture" } });
+  }
+  if (updateBoard) {
+    calls.push({ tool: "board_update", args: { id: updateBoard[1], patch: {
+      nodes: [{ id: "cache", label: "Build cache", kind: "store" }],
+    } } });
+  }
+  if (calls.length) {
+    const items = calls.map((c) => ({ type: "mcpToolCall", id: newId("mcp"), server: "crew", tool: c.tool, arguments: c.args, appContext: null, mcpAppUi: null, pluginId: null }));
+    for (const it of items) item("item/started", { ...it, status: "inProgress", result: null, error: null });
+    const results = await callTools(threads.get(threadId)?.tools, calls);
+    results.forEach((r, i) =>
+      item("item/completed", { ...items[i], status: "completed", result: { content: [{ type: "text", text: r.text }], structuredContent: null, _meta: null, isError: r.isError }, error: null, durationMs: 5 }),
+    );
+    const answer = results.some(r => r.isError) ? afterCalls(results)
+      : drawBoard ? "Here is the architecture board."
+      : updateBoard ? "I added the build cache."
+      : afterCalls(results);
+    say(answer, [answer]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[subagent]")) {
+    const child = newId("agent");
+    const activity = { type: "subAgentActivity", agentThreadId: child, agentPath: "reviewer", model: "fake-fast" };
+    const spawn = {
+      type: "collabAgentToolCall", id: newId("call"), tool: "spawnAgent", status: "completed",
+      prompt: "TEST-check the migration", receiverThreadIds: [child], agentsStates: { [child]: { status: "running" } },
+    };
+    item("item/completed", spawn);
+    item("item/completed", { ...activity, id: newId("activity"), kind: "started" });
+    item("item/completed", { ...activity, id: newId("activity"), kind: "completed" });
+    item("item/completed", {
+      ...spawn, id: newId("call"), tool: "wait", prompt: null,
+      agentsStates: { [child]: { status: "completed", message: "TEST-Codex subagent report" } },
+    });
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[stuck]")) {
+    notify("item/agentMessage/delta", { threadId, turnId, itemId: newId("msg"), delta: "Stuck" });
+    return;
+  }
+
+  if (behaviorText.includes("[todo]")) {
+    notify("turn/plan/updated", {
+      threadId, turnId, explanation: null,
+      plan: [
+        { step: "Read the invoices schema", status: "completed" },
+        { step: "Write the migration", status: "inProgress" },
+        { step: "Backfill tax IDs", status: "blocked", reason: "Waiting for the staging database" },
+        { step: "Update the PDF", status: "pending" },
+      ],
+    });
+    if (behaviorText.includes("[hold]")) {
+      const ctl = running.get(turnId);
+      if (!ctl.interrupted) await new Promise((resolve) => (ctl.wake = resolve));
+      return finish("interrupted");
+    }
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[slow]")) {
+    const itemId = newId("msg");
+    const ctl = running.get(turnId);
+    notify("item/agentMessage/delta", { threadId, turnId, itemId, delta: "Working" });
+    if (!ctl.interrupted) await new Promise((resolve) => (ctl.wake = resolve));
+    return finish("interrupted");
+  }
+
+  if (behaviorText.includes("[tail]")) {
+    const ctl = running.get(turnId);
+    const itemId = newId("cmd");
+    const base = { type: "commandExecution", id: itemId, command: "/bin/bash -lc 'echo tail'", cwd, commandActions: [] };
+    item("item/started", { ...base, status: "inProgress" });
+    item("item/completed", { ...base, status: "completed", exitCode: 0, aggregatedOutput: "tail\n" });
+    await new Promise((r) => setTimeout(r, 1000));
+    if (ctl.interrupted) return finish("interrupted");
+    const answer = `Echo: ${text}`;
+    say(answer, [answer]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[create-pr]")) {
+    const base = {
+      type: "commandExecution", id: newId("cmd"), command: "gh pr create --title TEST-fix", cwd, commandActions: [],
+    };
+    item("item/started", { ...base, status: "inProgress" });
+    item("item/completed", { ...base, status: "completed", exitCode: 0, aggregatedOutput: "https://github.com/test-owner/test-demo-app/pull/4242\n" });
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[steps]")) {
+    const ctl = running.get(turnId);
+    for (let i = 1; i <= 3; i++) {
+      const itemId = newId("cmd");
+      const command = `/bin/bash -lc 'echo step ${i}'`;
+      const base = { type: "commandExecution", id: itemId, command, cwd, commandActions: [] };
+      item("item/started", { ...base, status: "inProgress" });
+      await new Promise((r) => setTimeout(r, 400));
+      item("item/completed", { ...base, status: "completed", exitCode: 0, aggregatedOutput: `step ${i}\n` });
+      if (ctl.interrupted) return finish("interrupted");
+    }
+    const steered = ctl.steered?.length ? ` | steered: ${ctl.steered.join(" / ")}` : "";
+    const answer = `Echo: ${text}${steered}`;
+    say(answer, [answer]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[notion-panel]")) {
+    const base = {
+      type: "mcpToolCall", id: newId("mcp"), server: "codex_apps", tool: "notion.notion-page-panel",
+      arguments: { page_id: "TEST-page" }, mcpAppUi: { resourceUri: "ui://notion/test-panel" },
+    };
+    item("item/started", { ...base, status: "inProgress" });
+    item("item/completed", { ...base, status: "completed", error: null, result: { content: [], structuredContent: { page_id: "TEST-page" } } });
+    say("Here is the Notion panel.", ["Here is the Notion panel."]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[chart]")) {
+    const itemId = newId("mcp");
+    const args = { metric: "p95 latency", points: 8 };
+    const base = { type: "mcpToolCall", id: itemId, server: "chart", tool: "show_chart", arguments: args, appContext: null, mcpAppUi: { resourceUri: CHART_URI, preferredModelDisplayMode: "inline" }, pluginId: null, readOnlyHint: true };
+    item("item/started", { ...base, status: "inProgress", result: null, error: null });
+    const { result } = await chartCall(args);
+    item("item/completed", { ...base, status: "completed", result: { content: result.content, structuredContent: result.structuredContent, _meta: null }, error: null, durationMs: 5 });
+    say("Here is the chart.", ["Here is the chart."]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[context]")) {
+    return finish("failed", { message: "Codex ran out of room in the model's context window. Start a new thread.", codexErrorInfo: "contextWindowExceeded", additionalDetails: null });
+  }
+
+  if (behaviorText.includes("[crash]")) {
+    notify("item/agentMessage/delta", { threadId, turnId, itemId: newId("msg"), delta: "Crashing" });
+    log(`crash pid=${process.pid}`);
+    setTimeout(() => process.exit(3), 50);
+    return;
+  }
+
+  if (behaviorText.includes("[fail]")) {
+    return finish("failed", { message: "fake failure: the model is unavailable", codexErrorInfo: null, additionalDetails: null });
+  }
+
+  if (behaviorText.includes("[think]")) {
+    const itemId = newId("reasoning");
+    item("item/started", { type: "reasoning", id: itemId, summary: [], content: [] });
+    notify("item/reasoning/summaryPartAdded", { threadId, turnId, itemId, summaryIndex: 0 });
+    notify("item/reasoning/summaryTextDelta", { threadId, turnId, itemId, summaryIndex: 0, delta: "Reading " });
+    notify("item/reasoning/summaryTextDelta", { threadId, turnId, itemId, summaryIndex: 0, delta: "the tests" });
+    notify("item/reasoning/summaryPartAdded", { threadId, turnId, itemId, summaryIndex: 1 });
+    notify("item/reasoning/summaryTextDelta", { threadId, turnId, itemId, summaryIndex: 1, delta: "Then the fix" });
+    item("item/completed", { type: "reasoning", id: itemId, summary: ["Reading the tests", "Then the fix"], content: [] });
+    say("Thought it through.", ["Thought it through."]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[question]")) {
+    const answer = await ask("item/tool/requestUserInput", {
+      threadId,
+      turnId,
+      itemId: newId("call"),
+      isBlocking: false,
+      autoResolutionMs: null,
+      questions: [
+        {
+          id: "color",
+          header: "Color",
+          question: "Which color should TEST-app use?",
+          isOther: true,
+          isSecret: false,
+          options: [
+            { label: "Red", description: "Warm." },
+            { label: "Blue", description: "Calm." },
+          ],
+        },
+        { id: "token", header: "Token", question: "Paste the TEST-app deploy token.", isOther: false, isSecret: true, options: null },
+      ],
+    });
+    const got = Object.entries(answer?.result?.answers ?? {}).map(([id, a]) => `${id}=${a.answers.join(", ")}`);
+    const text = got.length ? `Answered: ${got.join(" | ")}` : "No answers.";
+    say(text, [text]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[cmd]")) {
+    const itemId = newId("cmd");
+    const command = "/bin/bash -lc 'echo approved'";
+    const base = { type: "commandExecution", id: itemId, command, cwd, commandActions: [] };
+    item("item/started", { ...base, status: "inProgress" });
+    const answer = await ask("item/commandExecution/requestApproval", {
+      threadId,
+      turnId,
+      itemId,
+      startedAtMs: 0,
+      command,
+      cwd,
+      reason: "needs to run a command",
+    });
+    const decision = answer?.result?.decision;
+    if (decision === "accept" || decision === "acceptForSession") {
+      item("item/completed", { ...base, status: "completed", exitCode: 0, aggregatedOutput: "approved\n" });
+      await new Promise((r) => setTimeout(r, 400));
+      const steered = running.get(turnId)?.steered;
+      const answer = steered?.length ? `Ran it. | steered: ${steered.join(" / ")}` : "Ran it.";
+      say(answer, answer === "Ran it." ? ["Ran ", "it."] : [answer]);
+    } else {
+      item("item/completed", { ...base, status: "declined", exitCode: null, aggregatedOutput: null });
+      say("Skipped it.", ["Skipped it."]);
+    }
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[edit]")) {
+    const itemId = newId("edit");
+    const changes = [
+      {
+        path: `${cwd.replace(/\/$/, "")}/src/lib.rs`,
+        kind: { type: "update", move_path: null },
+        diff: "@@ -1 +1,2 @@\n fn kept() {}\n+fn added() {}\n",
+      },
+    ];
+    item("item/started", { type: "fileChange", id: itemId, changes, status: "inProgress" });
+    if (process.env.FAKE_CODEX_WRITE) {
+      mkdirSync(`${cwd.replace(/\/$/, "")}/src`, { recursive: true });
+      writeFileSync(changes[0].path, "fn kept() {}\nfn added() {}\n");
+    }
+    item("item/completed", { type: "fileChange", id: itemId, changes, status: "completed" });
+    say("Edited src/lib.rs.", ["Edited ", "src/lib.rs."]);
+    return finish("completed");
+  }
+
+  let answer;
+  if (dir) {
+    try {
+      answer = JSON.parse(readFileSync(`${dir}/prompt-replies.json`, "utf8"))[typed(text)];
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
+  }
+  answer ??= `Echo: ${typed(text)}`;
+  const third = Math.ceil(answer.length / 3);
+  say(answer, [answer.slice(0, third), answer.slice(third, 2 * third), answer.slice(2 * third)]);
+  finish("completed");
+}
+
+function onLine(line) {
+  if (!line.trim()) return;
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (msg.method === undefined && msg.id !== undefined) {
+    const resolve = waiting.get(msg.id);
+    waiting.delete(msg.id);
+    resolve?.(msg);
+    return;
+  }
+  if (msg.id === undefined) return;
+  handle(msg).catch((e) => write({ id: msg.id, error: { code: -32603, message: String(e) } }));
+}
+
+for await (const line of console) onLine(line);
+log(`exit pid=${process.pid}`);
+process.exit(0);

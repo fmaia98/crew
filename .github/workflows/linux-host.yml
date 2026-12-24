@@ -1,22 +1,18 @@
-# Builds the Linux package the app installs on remote hosts over SSH
-# (scripts/remote-install.sh): yardd, the compiled Claude sidecar and the UI.
-# Every push to main leaves the tarballs in the run's artifacts; release.yml
-# calls this for a new version and publishes them next to the macOS DMG.
 name: Linux host
 
 on:
+  pull_request:
+    paths: ["scripts/install-host.sh", "scripts/remote-install.sh", ".github/workflows/linux-host.yml", "apps/daemon/**", "apps/web/**", "packages/**", "Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "bunfig.toml"]
   workflow_dispatch:
   workflow_call:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "design/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md"]
 
 permissions:
   contents: read
 
 concurrency:
-  # Called from release.yml, github.workflow is "Release": the release's
-  # build must not cancel, or be cancelled by, the one started by the same push.
   group: linux-host-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -25,7 +21,6 @@ jobs:
     strategy:
       matrix:
         include:
-          # 22.04 keeps the glibc requirement low enough for older servers.
           - runner: ubuntu-22.04
             arch: x64
           - runner: ubuntu-22.04-arm
@@ -48,9 +43,9 @@ jobs:
           CARGO_BUILD_JOBS: "4"
         run: |
           export YARD_BUILD_ID="$(git rev-parse --short HEAD)"
-          (cd ui && bun install --frozen-lockfile && bunx vite build)
-          (cd sidecar/yard-claude && bun install --frozen-lockfile \
-            && bun build --compile src/main.ts --outfile "$GITHUB_WORKSPACE/target/sidecar/yard-claude")
+          bun install --frozen-lockfile --filter @crew/web --filter @crew/claude-sidecar
+          (cd apps/web && bunx vite build)
+          (cd packages/claude-sidecar && bun build --compile src/main.ts --outfile "$GITHUB_WORKSPACE/target/sidecar/yard-claude")
           cargo build --release -p yardd
 
       - name: Package
@@ -58,11 +53,10 @@ jobs:
           pkg="$RUNNER_TEMP/pkg/crew"
           mkdir -p "$pkg/bin" "$pkg/ui"
           cp target/release/yardd target/sidecar/yard-claude "$pkg/bin/"
-          cp -R ui/dist "$pkg/ui/dist"
-          version="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/yardd/Cargo.toml | head -1)"
+          cp -R apps/web/dist "$pkg/ui/dist"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/daemon/Cargo.toml | head -1)"
           echo "$version ($(git rev-parse --short HEAD))" > "$pkg/VERSION"
           tar -czf "crew-linux-${{ matrix.arch }}.tar.gz" -C "$RUNNER_TEMP/pkg" crew
-          # Smoke test: the packaged yardd starts and answers.
           YARD_PORT=47801 YARD_DATA_DIR="$RUNNER_TEMP/data" YARD_ROOT="$pkg" "$pkg/bin/yardd" &
           for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:47801/health && break; sleep 0.5; done
           curl -fsS http://127.0.0.1:47801/health | grep -q "^yardd "
@@ -73,4 +67,3 @@ jobs:
           name: crew-linux-${{ matrix.arch }}
           path: crew-linux-${{ matrix.arch }}.tar.gz
           retention-days: 14
-
