@@ -1,4 +1,4 @@
-import { closeSync, openSync, readSync } from "node:fs";
+import { closeSync, lstatSync, openSync, readSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 export const ROOT = resolve(import.meta.dir, "../../..");
@@ -64,4 +64,7 @@ function gitLines(args: string[]): string[] {
 }
 
 export const trackedFiles = () =>
-  gitLines(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).filter((path) => Bun.file(join(ROOT, path)).size > 0);
+  gitLines(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).filter((path) => {
+    const entry = lstatSync(join(ROOT, path), { throwIfNoEntry: false });
+    return entry?.isFile() && entry.size > 0;
+  });

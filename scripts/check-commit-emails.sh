@@ -44,6 +44,6 @@ case "${1:-}" in
 esac
 
 if [ "$bad" = 1 ]; then
-  echo "Use the configured git identity: no -c user.email, --author or GIT_AUTHOR_EMAIL. A real contributor's address goes in allowed() in scripts/check-commit-emails.sh." >&2
+  echo "Use the configured git identity: no -c user.email, --author or GIT_AUTHOR_EMAIL. Contributors: commit with your GitHub noreply address, <id>+<login>@users.noreply.github.com, from https://github.com/settings/emails; CONTRIBUTING.md shows how to fix commits already made." >&2
   exit 1
 fi

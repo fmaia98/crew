@@ -15,17 +15,17 @@ done
 
 echo "==> building"
 export YARD_BUILD_ID="$(git rev-parse --short HEAD)"
-(cd ui && bun install --frozen-lockfile && bunx vite build)
+bun install --frozen-lockfile --filter @crew/web --filter @crew/claude-sidecar
+(cd apps/web && bunx vite build)
 mkdir -p target/sidecar
-(cd sidecar/yard-claude && bun install --frozen-lockfile \
-  && bun build --compile src/main.ts --outfile "$root/target/sidecar/yard-claude")
+(cd packages/claude-sidecar && bun build --compile src/main.ts --outfile "$root/target/sidecar/yard-claude")
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo build --release -p yardd
 
 echo "==> installing to $dest"
 mkdir -p "$dest/bin" "$dest/ui"
 install -m 755 target/release/yardd "$dest/bin/yardd.new" && mv "$dest/bin/yardd.new" "$dest/bin/yardd"
 install -m 755 target/sidecar/yard-claude "$dest/bin/yard-claude.new" && mv "$dest/bin/yard-claude.new" "$dest/bin/yard-claude"
-rm -rf "$dest/ui/dist" && cp -R ui/dist "$dest/ui/dist"
+rm -rf "$dest/ui/dist" && cp -R apps/web/dist "$dest/ui/dist"
 
 login_path="$(bash -lc 'printf %s "$PATH"')"
 for engine in claude codex; do

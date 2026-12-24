@@ -1,9 +1,9 @@
 {
-  "name": "crew-quality",
+  "name": "@crew/quality",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "check": "bun src/cli.ts all",
     "test": "bun test src"
   },
   "devDependencies": {
@@ -12,7 +12,6 @@
     "@ast-grep/lang-swift": "0.0.9",
     "@ast-grep/lang-toml": "0.0.10",
     "@ast-grep/lang-yaml": "0.0.7",
-    "@ast-grep/napi": "0.51.4",
-    "@biomejs/biome": "2.6.12"
+    "@ast-grep/napi": "0.51.4"
   }
 }

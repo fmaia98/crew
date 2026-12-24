@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - crates/yardd/Cargo.toml
-      - app/src-tauri/Cargo.toml
-      - app/src-tauri/tauri.conf.json
+      - apps/daemon/Cargo.toml
+      - apps/desktop/src-tauri/Cargo.toml
+      - apps/desktop/src-tauri/tauri.conf.json
   workflow_dispatch:
 
 permissions:
@@ -34,9 +34,9 @@ jobs:
             echo "::error::Releases are published from main, not $GITHUB_REF"
             exit 1
           fi
-          app="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' app/src-tauri/tauri.conf.json)"
-          app_crate="$(sed -n 's/^version = "\(.*\)"/\1/p' app/src-tauri/Cargo.toml | head -1)"
-          yardd="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/yardd/Cargo.toml | head -1)"
+          app="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' apps/desktop/src-tauri/tauri.conf.json)"
+          app_crate="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/src-tauri/Cargo.toml | head -1)"
+          yardd="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/daemon/Cargo.toml | head -1)"
           lock() { awk -v n="$1" '$0 == "name = \"" n "\"" { getline; sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' Cargo.lock; }
           echo "app $app, app crate $app_crate, yardd $yardd, Cargo.lock $(lock crew)/$(lock yardd)"
           if [ "$app" != "$yardd" ] || [ "$app_crate" != "$yardd" ] \

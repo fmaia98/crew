@@ -1,0 +1,9 @@
+{
+  "name": "@crew/fixtures",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Data that more than one app's tests must agree on",
+  "exports": {
+    "./*.json": "./*.json"
+  }
+}

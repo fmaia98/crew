@@ -15,6 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: The rule checker's own tests
+        run: bun run --filter @crew/quality test
+      - name: Comments, package boundaries, backend modules, UI layers
+        if: ${{ !cancelled() }}
+        run: bun run check:rules
+      - name: Lint and format
+        if: ${{ !cancelled() }}
+        run: bun run check:js
+      - name: Commit emails
+        if: ${{ !cancelled() }}
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || 'HEAD' }}
+        run: scripts/check-commit-emails.sh --range "$RANGE"
+
   yardd:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -25,39 +48,34 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Format
-        run: cargo fmt --all --check
-      - name: Clippy
+      - run: bun install --frozen-lockfile --filter @crew/daemon
+      - name: Format and Clippy
         env:
           CARGO_BUILD_JOBS: "4"
-        run: cargo clippy -p yardd --all-targets --locked -- -D warnings
+        run: bun run check:rust
       - name: cargo test -p yardd
         env:
           CARGO_BUILD_JOBS: "4"
         run: cargo test -p yardd
 
   ui:
+    needs: rules
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Commit emails
+      - name: The rules job passed
         env:
-          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || 'HEAD' }}
-        run: scripts/check-commit-emails.sh --range "$RANGE"
+          RULES: ${{ needs.rules.result }}
+        run: |
+          [ "$RULES" = success ] || { echo "::error::The rules job did not pass; open it for the reason"; exit 1; }
+      - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
-      - name: Comments, architecture and lint
-        run: |
-          (cd tools/quality && bun install --frozen-lockfile && bun test src)
-          bun tools/quality/src/cli.ts all
-          tools/quality/node_modules/.bin/biome ci --error-on-warnings .
-      - working-directory: ui
-        run: |
-          bun install --frozen-lockfile
-          bun test
-          bunx vite build
+      - run: bun install --frozen-lockfile --filter @crew/web --filter @crew/mobile
+      - run: bun run --filter @crew/web test
+      - run: bun run --filter @crew/web build
+      - name: The iOS app's Mermaid bundle
+        run: bun run --filter @crew/mobile mermaid
 
   sidecar:
     runs-on: ubuntu-24.04
@@ -65,10 +83,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
-      - working-directory: sidecar/yard-claude
-        run: |
-          bun install --frozen-lockfile
-          bun test
+      - run: bun install --frozen-lockfile --filter @crew/claude-sidecar
+      - run: bun run --filter @crew/claude-sidecar test
 
   verify:
     runs-on: ubuntu-24.04
@@ -80,20 +96,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Install
         run: |
-          (cd verify && bun install --frozen-lockfile && bunx playwright install --with-deps chromium)
-          (cd ui && bun install --frozen-lockfile)
-          (cd sidecar/yard-claude && bun install --frozen-lockfile)
+          bun install --frozen-lockfile
+          (cd tools/verify && bunx playwright install --with-deps chromium)
       - name: yv selftest --smoke
         env:
           CARGO_BUILD_JOBS: "4"
         run: |
           git config --global user.name ci && git config --global user.email ci@example.com
-          verify/yv selftest --smoke > selftest.json || { cat selftest.json; exit 1; }
+          tools/verify/yv selftest --smoke > selftest.json || { cat selftest.json; exit 1; }
           cat selftest.json
       - name: Feature map (security, approvals)
         run: |
-          verify/yv map run security > map.json || { cat map.json; exit 1; }
-          verify/yv map run approvals > map2.json || { cat map2.json; exit 1; }
+          tools/verify/yv map run security > map.json || { cat map.json; exit 1; }
+          tools/verify/yv map run approvals > map2.json || { cat map2.json; exit 1; }
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

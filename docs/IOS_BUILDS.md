@@ -4,9 +4,9 @@ Read this before declaring that Apple signing credentials are missing. This
 server has shipped iOS builds through **Expo/EAS**, even though Crew's
 native app uses SwiftUI and GitHub's macOS runners rather than Expo.
 
-The app architecture and device checks are in [mobile/README.md](../mobile/README.md).
+The app architecture and device checks are in [apps/mobile/README.md](../apps/mobile/README.md).
 The build definition is [.github/workflows/ios-app.yml](../.github/workflows/ios-app.yml),
-and the archive/upload script is [mobile/scripts/testflight.sh](../mobile/scripts/testflight.sh).
+and the archive/upload script is [apps/mobile/scripts/testflight.sh](../apps/mobile/scripts/testflight.sh).
 
 ## Credential locations
 
@@ -233,7 +233,7 @@ requesting device verification. Internal testing does not provide a public
 ## Show the installation link in Crew
 
 yardd offers the public beta, **https://testflight.apple.com/join/BygX29JY**,
-with no configuration (`TESTFLIGHT` in `crates/yardd/src/notifications/*/mobile.rs`). It
+with no configuration (`TESTFLIGHT` in `apps/daemon/src/notifications/*/mobile.rs`). It
 belongs to the external group **Public beta** (`2de7743d-f3bb-4ad2-9edd-96cc2d086b65`,
 created 2026-11-26, public link on, no tester limit). The link accepts testers
 only once Apple's Beta App Review has approved a build in that group: each new
@@ -259,7 +259,7 @@ daemon publicly, change its loopback defaults, weaken Origin checks or enable
 Tailscale Serve on this server (Traefik already owns port 443).
 
 Before inviting testers, complete the physical-device checks in
-[mobile/README.md](../mobile/README.md), especially voice permissions,
+[apps/mobile/README.md](../apps/mobile/README.md), especially voice permissions,
 dictation/readback, attachments, foreground recovery and background alerts.
 
 ## Optional Apple push alerts

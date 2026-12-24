@@ -1,0 +1,31 @@
+{
+  "name": "crew",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*",
+      "tools/*"
+    ],
+    "catalog": {
+      "pele": "1.13.0",
+      "playwright": "1.56.1"
+    }
+  },
+  "scripts": {
+    "setup": "bun install && scripts/install-hooks.sh",
+    "dev": "bun run --filter @crew/web dev",
+    "build": "bun run --sequential --filter @crew/web --filter @crew/claude-sidecar --filter @crew/daemon build",
+    "test": "bun run --sequential --workspaces --if-present test",
+    "check": "bun run check:rules && bun run check:js && bun run check:rust",
+    "check:rules": "bun tools/quality/src/cli.ts",
+    "check:js": "biome ci --error-on-warnings .",
+    "check:rust": "cargo fmt --all --check && cargo clippy -p yardd --all-targets --locked -- -D warnings",
+    "fix": "bun tools/quality/src/cli.ts comments --fix && biome check --write . && cargo fmt --all"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

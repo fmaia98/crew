@@ -1,0 +1,38 @@
+{
+  "$comment": "Land gate settings for tools/verify/yv land. Live since 2026-11-15 on the owner's word: a PR the gate finds landable (verifier PASS or PASS+NOTES at head, green checks, no threads, no irreversible or self-or-CI change) merges without them. Changing this file is a self-or-CI change: a human merges it.",
+  "mode": "live",
+  "owner": "giovaniif",
+  "requiredChecks": [
+    "yardd",
+    "ui",
+    "sidecar",
+    "verify"
+  ],
+  "approval": {
+    "$comment": "Solo repository: GitHub does not let the author approve, and agents post as the owner. A PASS verdict from the independent verifier at the current head counts as the approval.",
+    "verdictCounts": true
+  },
+  "review": {
+    "$comment": "Reviewer bots to re-request after every push. Empty: none is installed yet.",
+    "bots": [],
+    "how": "request",
+    "comment": "@codex review"
+  },
+  "guards": {
+    "deployWorkflows": [
+      "Release",
+      "Docker image"
+    ],
+    "watchWorkflows": [
+      "CI",
+      "Linux host",
+      "macOS app",
+      "Docker image"
+    ],
+    "$comment": "No landing hours and no spacing between merges: the owner asked for merges without them. A deploy in flight or a failed last deploy still makes a merge wait."
+  },
+  "liveCategories": [
+    "*"
+  ],
+  "smallLines": 200
+}

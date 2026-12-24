@@ -24,7 +24,7 @@ gh release view "v$version" -R "$repo" >/dev/null 2>&1 && fail "Crew $version is
 branch="release/$version"
 git ls-remote --exit-code --heads origin "$branch" >/dev/null && fail "$branch already exists on origin; its PR may be open already"
 
-current="$(git show origin/main:crates/yardd/Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)"
+current="$(git show origin/main:apps/daemon/Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)"
 [ "$current" != "$version" ] || fail "main is already at $version; release.yml publishes it (rerun it from Actions if it failed)"
 [ "$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)" = "$version" ] || fail "$version is older than main's $current"
 
@@ -48,23 +48,23 @@ printf '%s\n' "$notes" > "$work/section.md"
     awk -v p="$2" -v v="$version" '!done && index($0, p "\"") == 1 { print p "\"" v "\"" (index($0, "\",") ? "," : ""); done = 1; next } { print }' "$1" > "$1.tmp"
     mv "$1.tmp" "$1"
   }
-  set_version crates/yardd/Cargo.toml 'version = '
-  set_version app/src-tauri/Cargo.toml 'version = '
-  set_version app/src-tauri/tauri.conf.json '  "version": '
+  set_version apps/daemon/Cargo.toml 'version = '
+  set_version apps/desktop/src-tauri/Cargo.toml 'version = '
+  set_version apps/desktop/src-tauri/tauri.conf.json '  "version": '
   cargo metadata --format-version 1 >/dev/null
 
   lock() { awk -v n="$1" '$0 == "name = \"" n "\"" { getline; sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' Cargo.lock; }
   [ "$(lock yardd)" = "$version" ] && [ "$(lock crew)" = "$version" ] || fail "Cargo.lock did not pick up $version"
-  [ "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' app/src-tauri/tauri.conf.json)" = "$version" ] || fail "tauri.conf.json did not pick up $version"
+  [ "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' apps/desktop/src-tauri/tauri.conf.json)" = "$version" ] || fail "tauri.conf.json did not pick up $version"
 
   git switch --quiet -c "$branch"
-  git add CHANGELOG.md crates/yardd/Cargo.toml app/src-tauri/Cargo.toml app/src-tauri/tauri.conf.json Cargo.lock
+  git add CHANGELOG.md apps/daemon/Cargo.toml apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/tauri.conf.json Cargo.lock
   git commit --quiet -m "release: $version"
   git show --stat --format='%h %s' HEAD
 )
 
 if [ "$mode" = --dry-run ]; then
-  git -C "$work/tree" diff HEAD~1 HEAD -- CHANGELOG.md crates/yardd/Cargo.toml app/src-tauri/Cargo.toml app/src-tauri/tauri.conf.json Cargo.lock
+  git -C "$work/tree" diff HEAD~1 HEAD -- CHANGELOG.md apps/daemon/Cargo.toml apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/tauri.conf.json Cargo.lock
   git -C "$work/tree" switch --quiet --detach
   git branch -D "$branch" >/dev/null
   echo "Dry run: nothing pushed."

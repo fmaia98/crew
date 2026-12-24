@@ -1,5 +1,5 @@
 {
-  "$schema": "./tools/quality/node_modules/@biomejs/biome/configuration_schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
   "vcs": {
     "enabled": true,
@@ -8,20 +8,16 @@
   },
   "files": {
     "includes": [
-      "ui/**",
-      "sidecar/**",
-      "verify/**",
+      "apps/**",
+      "packages/**",
       "tools/**",
       "scripts/**",
-      "mobile/**",
-      "app/**",
-      "crates/**",
       "!**/*.json",
       "!**/*.html",
       "!**/*.svg",
-      "!verify/fixtures",
-      "!mobile/Crew/Generated",
-      "!crates/yardd/tests/fixtures"
+      "!tools/verify/fixtures",
+      "!apps/mobile/Crew/Generated",
+      "!apps/daemon/tests/fixtures"
     ]
   },
   "formatter": {
@@ -92,7 +88,7 @@
   },
   "overrides": [
     {
-      "includes": ["mobile/mermaid/**"],
+      "includes": ["apps/mobile/mermaid/**"],
       "javascript": {
         "globals": ["Bun", "pele"]
       }

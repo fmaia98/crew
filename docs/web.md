@@ -35,7 +35,7 @@ WebSocket Origin check. Open **Hosts → Crew for iPhone** for setup. It offers
 Install with TestFlight for the public beta; `YARD_TESTFLIGHT_URL` replaces that
 link (`none` removes it). The phone must have network access to the origin (for example,
 through Tailscale); the desktop's SSH forward cannot be used from the phone.
-See [mobile/README.md](../mobile/README.md) for the native app and signing setup.
+See [apps/mobile/README.md](../apps/mobile/README.md) for the native app and signing setup.
 
 ## Projects
 

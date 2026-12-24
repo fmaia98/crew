@@ -2,10 +2,10 @@ name: iOS app
 
 on:
   pull_request:
-    paths: ["mobile/**", ".github/workflows/ios-app.yml"]
+    paths: ["apps/mobile/**", "packages/fixtures/**", ".github/workflows/ios-app.yml"]
   push:
     branches: [main]
-    paths: ["mobile/**", ".github/workflows/ios-app.yml"]
+    paths: ["apps/mobile/**", "packages/fixtures/**", ".github/workflows/ios-app.yml"]
   workflow_dispatch:
     inputs:
       testflight:
@@ -22,29 +22,31 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
       - run: brew install xcodegen
       - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
-      - run: bash mobile/scripts/prepare.sh
+      - run: bash apps/mobile/scripts/prepare.sh
       - name: Build and test on iPhone simulator
-        working-directory: mobile
+        working-directory: apps/mobile
         run: |
-          device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); phones=[v for k,values in d["devices"].items() if "iOS" in k for v in values if v["name"].startswith("iPhone")]; pro=[v for v in phones if "Pro" in v["name"] and "Max" not in v["name"]]; print((pro or phones)[-1]["udid"])')
+          device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); phones=[v for k,values in d["devices"].items() if "iOS-26" in k for v in values if v["name"].startswith("iPhone")]; pro=[v for v in phones if "Pro" in v["name"] and "Max" not in v["name"]]; print((pro or phones)[-1]["udid"])')
           echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
           xcodebuild test -project Crew.xcodeproj -scheme Crew -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -resultBundlePath build/Tests.xcresult -jobs 2 CODE_SIGNING_ALLOWED=NO
       - name: Screenshots of the demo
-        if: ${{ !cancelled() && env.SIM_DEVICE != '' && hashFiles('mobile/build/Build/Products/Debug-iphonesimulator/Crew.app/Info.plist') != '' }}
-        working-directory: mobile
+        if: ${{ !cancelled() && env.SIM_DEVICE != '' && hashFiles('apps/mobile/build/Build/Products/Debug-iphonesimulator/Crew.app/Info.plist') != '' }}
+        working-directory: apps/mobile
         run: bash scripts/screenshots.sh "$SIM_DEVICE" build/Build/Products/Debug-iphonesimulator/Crew.app build/screenshots
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Crew-iOS-screenshots
-          path: mobile/build/screenshots
+          path: apps/mobile/build/screenshots
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@v6
@@ -52,8 +54,8 @@ jobs:
         with:
           name: Crew-iOS-simulator
           path: |
-            mobile/build/Build/Products/Debug-iphonesimulator/Crew.app
-            mobile/build/Tests.xcresult
+            apps/mobile/build/Build/Products/Debug-iphonesimulator/Crew.app
+            apps/mobile/build/Tests.xcresult
           retention-days: 14
 
   testflight:
@@ -77,4 +79,4 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-        run: bash mobile/scripts/testflight.sh
+        run: bash apps/mobile/scripts/testflight.sh

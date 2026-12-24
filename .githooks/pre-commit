@@ -7,24 +7,26 @@ files=()
 rust=()
 backend=0
 ui=0
+packages=0
 while IFS= read -r -d '' file; do
   if [ ! -f "$file" ] || [ -L "$file" ]; then continue; fi
   files+=("$file")
   case "$file" in *.rs) rust+=("$file") ;; esac
 done < <(git diff --cached --name-only --diff-filter=ACMR -z)
 while IFS= read -r -d '' file; do
+  case "$file" in apps/* | packages/* | tools/*) packages=1 ;; esac
   case "$file" in
-    crates/yardd/*) backend=1 ;;
-    ui/*) ui=1 ;;
+    apps/daemon/*) backend=1 ;;
+    apps/web/*) ui=1 ;;
   esac
 done < <(git diff --cached --name-only --no-renames -z)
-[ "${#files[@]}" -gt 0 ] || [ "$backend$ui" != 00 ] || exit 0
+[ "${#files[@]}" -gt 0 ] || [ "$backend$ui$packages" != 000 ] || exit 0
 
 if ! command -v bun >/dev/null; then
   echo "pre-commit: bun is not installed, so nothing was checked; CI will" >&2
   exit 0
 fi
-[ -d tools/quality/node_modules ] || (cd tools/quality && bun install --frozen-lockfile --silent) || exit 1
+[ -d node_modules/@biomejs ] || bun install --frozen-lockfile --silent || exit 1
 
 failed=0
 if [ "${#files[@]}" -gt 0 ]; then
@@ -32,13 +34,14 @@ if [ "${#files[@]}" -gt 0 ]; then
     echo "Comments are banned here. Remove them: bun tools/quality/src/cli.ts comments --fix <files>" >&2
     failed=1
   }
-  tools/quality/node_modules/.bin/biome check --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true "${files[@]}" || {
-    echo "Fix what can be fixed: tools/quality/node_modules/.bin/biome check --write <files>" >&2
+  node_modules/.bin/biome check --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true "${files[@]}" || {
+    echo "Fix what can be fixed: node_modules/.bin/biome check --write <files>" >&2
     failed=1
   }
 fi
 [ "$backend" = 0 ] || bun tools/quality/src/cli.ts backend || failed=1
 [ "$ui" = 0 ] || bun tools/quality/src/cli.ts ui || failed=1
+[ "$packages" = 0 ] || bun tools/quality/src/cli.ts packages || failed=1
 if [ "${#rust[@]}" -gt 0 ]; then
   if command -v cargo-fmt >/dev/null; then
     cargo fmt --all --check >/dev/null || {

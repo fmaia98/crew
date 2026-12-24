@@ -1,0 +1,15 @@
+{
+  "name": "@crew/daemon",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "yardd, the Rust daemon. Cargo builds it; this file makes it a workspace.",
+  "type": "module",
+  "scripts": {
+    "build": "cargo build -p yardd",
+    "test": "cargo test -p yardd"
+  },
+  "devDependencies": {
+    "@crew/claude-sidecar": "workspace:*",
+    "@crew/fixtures": "workspace:*"
+  }
+}

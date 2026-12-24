@@ -1,0 +1,34 @@
+{
+  "name": "@crew/web",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./agent-faces": "./src/entities/agent/lib/faces.ts",
+    "./mermaid-graph": "./src/entities/board/lib/mermaidGraph.ts",
+    "./mermaid-limits": "./src/shared/config/mermaid.ts",
+    "./protocol": "./src/shared/api/protocol.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "@tanstack/ai-react": "^1.5.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "pele": "catalog:",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "uqr": "0.1.3"
+  },
+  "devDependencies": {
+    "@crew/fixtures": "workspace:*",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

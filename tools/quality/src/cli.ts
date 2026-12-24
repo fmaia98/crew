@@ -3,6 +3,7 @@ import { findComments, lineOf, stripComments, tokensOf } from "./comments";
 import { firstLineOf, languageOf, ROOT, trackedFiles } from "./files";
 import { checkLayers } from "./layers";
 import { checkModules } from "./modules";
+import { checkPackages, type Manifest, packageOf } from "./packages";
 
 export interface Problem {
   file: string;
@@ -39,7 +40,7 @@ async function comments(paths: string[], fix: boolean): Promise<Problem[]> {
 }
 
 async function backend(): Promise<Problem[]> {
-  const crate = "crates/yardd";
+  const crate = "apps/daemon";
   const prefix = `${crate}/src/`;
   const sources: Record<string, string> = {};
   for (const path of trackedFiles().filter((path) => path.startsWith(prefix) && path.endsWith(".rs")))
@@ -60,13 +61,28 @@ async function backend(): Promise<Problem[]> {
 
 async function ui(): Promise<Problem[]> {
   const sources = new Map<string, string>();
-  for (const file of trackedFiles()) if (file.startsWith("ui/src/")) sources.set(file.slice("ui/src/".length), await Bun.file(join(ROOT, file)).text());
-  return checkLayers(sources).map((problem) => ({ ...problem, file: `ui/src/${problem.file}` }));
+  for (const file of trackedFiles())
+    if (file.startsWith("apps/web/src/")) sources.set(file.slice("apps/web/src/".length), await Bun.file(join(ROOT, file)).text());
+  return checkLayers(sources).map((problem) => ({ ...problem, file: `apps/web/src/${problem.file}` }));
+}
+
+async function packages(): Promise<Problem[]> {
+  const files = trackedFiles();
+  const manifests = new Map<string, Manifest>();
+  const sources = new Map<string, string>();
+  for (const file of files) {
+    const folder = packageOf(file);
+    if (!folder) continue;
+    const path = join(ROOT, file);
+    if (file === `${folder}/package.json`) manifests.set(folder, await Bun.file(path).json());
+    else if (["ts", "tsx"].includes(languageOf(file, firstLineOf(path)) ?? "")) sources.set(file, await Bun.file(path).text());
+  }
+  return checkPackages({ files, manifests, sources });
 }
 
 const [command = "all", ...rest] = process.argv.slice(2);
-if (!["comments", "backend", "ui", "all"].includes(command)) {
-  console.error("usage: bun tools/quality/src/cli.ts [comments [--fix] [file...] | backend | ui | all]");
+if (!["comments", "backend", "ui", "packages", "all"].includes(command)) {
+  console.error("usage: bun tools/quality/src/cli.ts [comments [--fix] [file...] | backend | ui | packages | all]");
   process.exit(2);
 }
 const fix = rest.includes("--fix");
@@ -77,6 +93,7 @@ const problems: Problem[] = [];
 if (command === "comments" || command === "all") problems.push(...(await comments(files, fix)));
 if (command === "backend" || command === "all") problems.push(...(await backend()));
 if (command === "ui" || command === "all") problems.push(...(await ui()));
+if (command === "packages" || command === "all") problems.push(...(await packages()));
 
 for (const problem of problems) console.error(`${problem.file}:${problem.line} [${problem.rule}] ${problem.message}`);
 if (problems.length > 0) {

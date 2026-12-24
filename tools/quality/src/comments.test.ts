@@ -63,8 +63,8 @@ test("a comment opening a workflow script does not change its tokens", () => {
 });
 
 test("recognises scripts without an extension", () => {
-  expect(languageOf("verify/fakes/gh", "#!/usr/bin/env bun")).toBe("tsx");
-  expect(languageOf("verify/yv", "#!/bin/bash")).toBe("bash");
+  expect(languageOf("tools/verify/fakes/gh", "#!/usr/bin/env bun")).toBe("tsx");
+  expect(languageOf("tools/verify/yv", "#!/bin/bash")).toBe("bash");
   expect(languageOf("LICENSE", "MIT")).toBeNull();
   expect(languageOf("docs/a.md", "# Title")).toBeNull();
 });

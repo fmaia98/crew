@@ -7,22 +7,24 @@ Set up 2026-11-15.
 
 | Piece | Where | State |
 |---|---|---|
-| Verification CLI | `verify/yv` (`verify/src`) | built: doctor, build, iso, api, state, shot, drive, map, evidence, design-check, annotate, assets, pr, land, notify, loop, selftest |
-| Verification skill | `.claude/skills/verify/SKILL.md` | written |
-| Feature map | `verify/features/*.md` | 17 areas, 71 recipes: 61 pass, 6 manual, 4 fail on known product bugs (mobile layout, terminal replay after reload) |
-| Evidence bundle | `verify/yv evidence` | the proof bar from the playbook, enforced by `evidence verify` |
-| Visual evidence | `verify/yv pr visuals`, `verify/yv term`, `.github/workflows/visual-evidence.yml` | every PR shows an image or video; `ui/` changes show before and after at both viewports |
-| Land gate | `verify/yv land`, `verify/land.json` | **live** for every category: merges PRs it finds landable (PASS or PASS+NOTES) |
-| Verifier | `.claude/skills/verifier/SKILL.md`, `loop run verify --pr N` | a fresh session that knows only the PR URL: a run of the manual automation `Loop verify`, on the Automations page |
-| Babysitting | `.claude/skills/babysit/SKILL.md`, `verify/yv pr …` | written |
-| Patrol / maintenance / weekly review | `.claude/skills/{patrol,map-maintenance,weekly-review}`, `verify/loops/` | yardd automations `Loop patrol`/`maintain`/`review` on the live yardd (`verify/yv loop automations --apply`); runs show on the Automations page |
-| CI | `.github/workflows/ci.yml` | yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
+| Verification CLI | `tools/verify/yv` (`tools/verify/src`) | built: doctor, build, iso, api, state, shot, drive, map, evidence, design-check, annotate, assets, pr, land, notify, loop, selftest |
+| Verification skill | `.agents/skills/verify/SKILL.md` | written |
+| Feature map | `tools/verify/features/*.md` | 17 areas, 71 recipes: 61 pass, 6 manual, 4 fail on known product bugs (mobile layout, terminal replay after reload) |
+| Evidence bundle | `tools/verify/yv evidence` | the proof bar from the playbook, enforced by `evidence verify` |
+| Visual evidence | `tools/verify/yv pr visuals`, `tools/verify/yv term`, `.github/workflows/visual-evidence.yml` | every PR shows an image or video; `apps/web/` changes show before and after at both viewports |
+| Land gate | `tools/verify/yv land`, `tools/verify/land.json` | **live** for every category: merges PRs it finds landable (PASS or PASS+NOTES) |
+| Verifier | `.agents/skills/verifier/SKILL.md`, `loop run verify --pr N` | a fresh session that knows only the PR URL: a run of the manual automation `Loop verify`, on the Automations page |
+| Babysitting | `.agents/skills/babysit/SKILL.md`, `tools/verify/yv pr …` | written |
+| Patrol / maintenance / weekly review | `.agents/skills/{patrol,map-maintenance,weekly-review}`, `tools/verify/loops/` | yardd automations `Loop patrol`/`maintain`/`review` on the live yardd (`tools/verify/yv loop automations --apply`); runs show on the Automations page |
+| CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
+| Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
+| Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It only comments, and reads this file from `main` only |
 
 ## State on 2026-11-15
 
 - Timers enabled on the server (`systemctl --user list-timers 'crew-loop*'`).
   Since 2026-11-16 only the tidy timer is left: the scheduled loops are
-  automations (`verify/yv loop status` shows their next and last run).
+  automations (`tools/verify/yv loop status` shows their next and last run).
 - Every loop runs on Claude Opus 5.5, skipped above 70% of the 5-hour window
   or 80% of the week.
 - The land gate is live: the verifier posts PASS or PASS+NOTES, then runs
@@ -38,9 +40,9 @@ Set up 2026-11-15.
 
 ## The isolated app
 
-`verify/yv iso up` builds yardd and the UI from the checkout (only when
+`tools/verify/yv iso up` builds yardd and the UI from the checkout (only when
 stale), starts yardd on a free loopback port with a throwaway data dir and
-HOME, the scripted engines from `crates/yardd/tests/fake-codex`, a fake `gh`
+HOME, the scripted engines from `apps/daemon/tests/fake-codex`, a fake `gh`
 that answers one canned PR and a fake `ssh` that never connects. The agent's
 inherited `YARD_*` settings (it usually runs inside a Crew session) are
 scrubbed. `iso seed` adds a `TEST-demo-app` repository and one session per
@@ -56,22 +58,22 @@ real model.
    the design check, `evidence verify` passing, all published to the
    `verify-assets` branch and summarised in the PR body.
 4. An independent verifier's verdict comment (`<!-- land:verdict … -->`) on the head SHA.
-5. `verify/yv land check` (blockers: draft, stale or missing verdict, checks,
+5. `tools/verify/yv land check` (blockers: draft, stale or missing verdict, checks,
    threads, merge state, missing visual evidence, irreversible effects, self-or-CI changes, unscanned
    files, removed recipes; guards: deploys, last deploy failed, time since
    the last merge, landing hours 08:00-22:00 São Paulo).
-6. The verifier runs `verify/yv land merge`: a landable PR is squash-merged,
+6. The verifier runs `tools/verify/yv land merge`: a landable PR is squash-merged,
    pinned to its head. `land watch` checks the workflows on the merge commit
    and opens a revert PR on a regression (a job that failed or timed out; a run whose jobs never got a runner is re-run instead). You can still reply `no …` on any
    PR (closed, never re-proposed) or `merge` on one the gate blocked. Pings
-   reach you as Crew notifications (`verify/yv notify`), because GitHub does not notify you of comments
+   reach you as Crew notifications (`tools/verify/yv notify`), because GitHub does not notify you of comments
    from your own account, which the agents post as.
 
 ## Staying live
 
 The weekly review compares every decision with what happened afterwards
 (reverts, follow-up changes, your objections). A false accept is a reason to
-take its category out of `liveCategories` in `verify/land.json` until a rule
+take its category out of `liveCategories` in `tools/verify/land.json` until a rule
 covers it.
 
 ## Known limits
@@ -79,9 +81,12 @@ covers it.
 - Agents and the owner share one GitHub account. Agent comments carry
   `<!-- yv:agent -->`; a bare "merge" from that account counts as the owner's.
   A bot account or GitHub App would make this airtight.
-- No review bot is installed; the verifier's verdict is the review
-  (`approval.verdictCounts`). Add bots under `review.bots` when there are any.
+- cubic advises: the land gate never waits for its approval, because the
+  verifier's verdict is the review (`approval.verdictCounts`). Its unresolved
+  threads and a change request on the current head do hold the gate. It reviews
+  each push by itself; `@cubic-dev-ai review` asks again.
 - Branch protection on `main` requires `yardd`, `ui`, `sidecar` and `verify`.
+  `ui` fails when `rules` does, so the code rules block a merge too.
   `visual-evidence` runs on every PR but blocks a hand merge only once the
   owner adds it to that list; the land gate checks it either way.
 - Not driven by the CLI (marked manual in the map): the Finder dialog, real

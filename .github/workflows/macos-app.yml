@@ -1,6 +1,8 @@
 name: macOS app
 
 on:
+  pull_request:
+    paths: ["apps/desktop/**", ".github/scripts/**", ".github/workflows/macos-app.yml"]
   workflow_dispatch:
   workflow_call:
   push:
@@ -30,7 +32,7 @@ jobs:
       - name: Build Crew.app
         env:
           CARGO_BUILD_JOBS: "3"
-        run: app/build.sh
+        run: apps/desktop/build.sh
 
       - name: Smoke test the rename from Switchyard.app
         if: github.event_name == 'workflow_dispatch'
@@ -55,6 +57,7 @@ jobs:
           [ "$ok" = 1 ]
 
       - name: Sign, notarize, make DMG
+        if: github.event_name != 'pull_request'
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -66,6 +69,7 @@ jobs:
         run: .github/scripts/macos-sign.sh
 
       - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
         with:
           name: Crew-dmg
           path: |

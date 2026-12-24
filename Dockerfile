@@ -5,24 +5,29 @@ ARG YARD_BUILD_ID=docker
 ENV YARD_BUILD_ID=${YARD_BUILD_ID}
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
-COPY crates crates
-COPY app/src-tauri app/src-tauri
+COPY apps/daemon apps/daemon
+COPY apps/desktop/src-tauri apps/desktop/src-tauri
 COPY scripts/remote-install.sh scripts/remote-install.sh
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release --locked -p yardd \
     && cp target/release/yardd /usr/local/bin/yardd
 
+FROM oven/bun:1.4.4-debian AS manifests
+WORKDIR /src
+COPY . .
+RUN mkdir /manifests \
+    && cp package.json bun.lock bunfig.toml /manifests/ \
+    && find apps packages tools -mindepth 2 -maxdepth 2 -name package.json -exec cp --parents {} /manifests \;
+
 FROM oven/bun:1.4.4-debian AS web
 WORKDIR /src
-COPY ui/package.json ui/bun.lock ui/
-RUN cd ui && bun install --frozen-lockfile
-COPY sidecar/yard-claude/package.json sidecar/yard-claude/bun.lock sidecar/yard-claude/
-RUN cd sidecar/yard-claude && bun install --frozen-lockfile
-COPY ui ui
-RUN cd ui && bunx vite build
-COPY sidecar sidecar
-RUN cd sidecar/yard-claude && bun build --compile src/main.ts --outfile /out/yard-claude
+COPY --from=manifests /manifests ./
+RUN bun install --frozen-lockfile --filter @crew/web --filter @crew/claude-sidecar
+COPY apps/web apps/web
+RUN cd apps/web && bunx vite build
+COPY packages packages
+RUN cd packages/claude-sidecar && bun build --compile src/main.ts --outfile /out/yard-claude
 
 FROM node:24-${DEBIAN}-slim
 ARG CODEX_VERSION=0.164.0
@@ -51,7 +56,7 @@ RUN usermod -l yard -d /home/yard -m node \
     && install -d -o yard -g yard /workspace
 
 COPY --from=yardd /usr/local/bin/yardd /usr/local/bin/yardd
-COPY --from=web /src/ui/dist /opt/crew/ui/dist
+COPY --from=web /src/apps/web/dist /opt/crew/ui/dist
 COPY --from=web /out/yard-claude /opt/crew/yard-claude
 
 ENV YARD_BIND=0.0.0.0 \

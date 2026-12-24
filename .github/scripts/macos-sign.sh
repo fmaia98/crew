@@ -84,9 +84,9 @@ notarize "$tmp/Crew.zip"
 xcrun stapler staple "$app"
 
 if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-  version="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' app/src-tauri/tauri.conf.json)"
+  version="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' apps/desktop/src-tauri/tauri.conf.json)"
   COPYFILE_DISABLE=1 tar -czf Crew.app.tar.gz -C "$(dirname "$app")" Crew.app
-  (cd app && bunx tauri signer sign --app-version "$version" ../Crew.app.tar.gz)
+  (cd apps/desktop && bunx tauri signer sign --app-version "$version" ../../Crew.app.tar.gz)
 else
   echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: no update package"
 fi

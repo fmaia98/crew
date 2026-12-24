@@ -1,13 +1,13 @@
 target
 **/node_modules
-ui/dist
+apps/web/dist
 .git
 .github
 .claude
+.agents
 design
 docs
 *.log
 .DS_Store
 *.bun-build
-app/src-tauri/gen
-scripts/screenshots
+apps/desktop/src-tauri/gen

@@ -1,6 +1,8 @@
 name: Linux host
 
 on:
+  pull_request:
+    paths: ["scripts/install-host.sh", "scripts/remote-install.sh", ".github/workflows/linux-host.yml", "apps/daemon/**", "apps/web/**", "packages/**", "Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "bunfig.toml"]
   workflow_dispatch:
   workflow_call:
   push:
@@ -41,9 +43,9 @@ jobs:
           CARGO_BUILD_JOBS: "4"
         run: |
           export YARD_BUILD_ID="$(git rev-parse --short HEAD)"
-          (cd ui && bun install --frozen-lockfile && bunx vite build)
-          (cd sidecar/yard-claude && bun install --frozen-lockfile \
-            && bun build --compile src/main.ts --outfile "$GITHUB_WORKSPACE/target/sidecar/yard-claude")
+          bun install --frozen-lockfile --filter @crew/web --filter @crew/claude-sidecar
+          (cd apps/web && bunx vite build)
+          (cd packages/claude-sidecar && bun build --compile src/main.ts --outfile "$GITHUB_WORKSPACE/target/sidecar/yard-claude")
           cargo build --release -p yardd
 
       - name: Package
@@ -51,8 +53,8 @@ jobs:
           pkg="$RUNNER_TEMP/pkg/crew"
           mkdir -p "$pkg/bin" "$pkg/ui"
           cp target/release/yardd target/sidecar/yard-claude "$pkg/bin/"
-          cp -R ui/dist "$pkg/ui/dist"
-          version="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/yardd/Cargo.toml | head -1)"
+          cp -R apps/web/dist "$pkg/ui/dist"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/daemon/Cargo.toml | head -1)"
           echo "$version ($(git rev-parse --short HEAD))" > "$pkg/VERSION"
           tar -czf "crew-linux-${{ matrix.arch }}.tar.gz" -C "$RUNNER_TEMP/pkg" crew
           YARD_PORT=47801 YARD_DATA_DIR="$RUNNER_TEMP/data" YARD_ROOT="$pkg" "$pkg/bin/yardd" &

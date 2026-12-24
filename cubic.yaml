@@ -1,0 +1,34 @@
+version: 1
+reviews:
+  enabled: true
+  sensitivity: medium
+  incremental_commits: true
+  check_drafts: false
+  external_contributors_require_manual_review: false
+  auto_approve_behavior: disabled
+  auto_approve: disabled
+  ultrareview: manual
+  auto_ultrareview: disabled
+  custom_instructions: |
+    AGENTS.md and docs/CODE_RULES.md are the standard. Never suggest a code comment or a docstring: they are banned, in every language.
+    CI already enforces comments, formatting, lint, package boundaries, backend modules and UI layers. Do not repeat those findings.
+    Report correctness, security, data loss, races, missing tests, and behaviour that differs between engines.
+    apps/daemon: domain does no I/O, reads no clock and uses no async runtime. yardd binds loopback by default and always checks the WebSocket Origin; matching Origin against the Host header is a vulnerability. A change to a message or event shape must also change apps/web/src/shared/api/protocol.ts.
+    apps/web: agent output is untrusted and is rendered as React elements, never as HTML. The layout must work at 390 px and 1440 px.
+    apps/mobile: the Swift thread, voice and message rules are ports of apps/web. Flag a change to one side that leaves the other behind.
+    tools/verify/features: a recipe says what working means. Flag any change that weakens or removes an expectation to make it pass.
+    .github: pull requests from forks run this code. Flag pull_request_target, secrets reachable from a pull request, wider permissions, and untrusted input interpolated into a run script.
+  ignore:
+    files:
+      - bun.lock
+      - Cargo.lock
+      - design/**
+      - docs/screenshots/**
+    pr_titles:
+      - "release:*"
+pr_descriptions:
+  generate: false
+issues:
+  fix_with_cubic_buttons: false
+  pr_comment_fixes: false
+  auto_fix: "off"

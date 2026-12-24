@@ -162,7 +162,7 @@ export function checkLayers(sources: Map<string, string>): LayerProblem[] {
       const outside = !target.alias && posix.join(posix.dirname(file), found.specifier).startsWith("..");
       if (outside && /\.test\.tsx?$/.test(file)) continue;
       if (!target.path) {
-        add(file, found.line, "ui-unresolved", outside ? `${found.specifier} is outside ui/src` : `${found.specifier} does not exist`);
+        add(file, found.line, "ui-unresolved", outside ? `${found.specifier} is outside apps/web/src` : `${found.specifier} does not exist`);
         continue;
       }
       const exported = modules.get(target.path);

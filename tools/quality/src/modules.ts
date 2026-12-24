@@ -195,7 +195,7 @@ export function checkModules(sources: Record<string, string>, config: Config): V
         file,
         needle: "",
         rule: "known-module",
-        message: `\`${top}\` is not a module; put the file in one or add it to crates/yardd/modules.json`,
+        message: `\`${top}\` is not a module; put the file in one or add it to apps/daemon/modules.json`,
       });
       continue;
     }
@@ -218,7 +218,7 @@ export function checkModules(sources: Record<string, string>, config: Config): V
             file,
             needle: path.slice(-2).join("::"),
             rule: "module-edges",
-            message: `\`${top}\` may not use \`${path[1]}\` (crates/yardd/modules.json)`,
+            message: `\`${top}\` may not use \`${path[1]}\` (apps/daemon/modules.json)`,
           });
       }
     }
