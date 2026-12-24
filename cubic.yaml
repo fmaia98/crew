@@ -22,7 +22,6 @@ reviews:
     files:
       - bun.lock
       - Cargo.lock
-      - design/**
       - docs/screenshots/**
     pr_titles:
       - "release:*"

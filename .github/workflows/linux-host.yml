@@ -7,7 +7,7 @@ on:
   workflow_call:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "design/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md"]
 
 permissions:
   contents: read

@@ -2,7 +2,7 @@
 
 The conversation workspace contains Terminal, Subagents and Processes. Any pull request
 opens on GitHub from the conversation header. The composer has one toolbar row.
-Connectors are one card per service (design/connectors.html), and Usage starts with one compact summary.
+Connectors are one card per service, and Usage starts with one compact summary.
 
 ## Setup
 
@@ -45,7 +45,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:butto
 Viewports: both
 A service is one card whatever account lists it, under Needs you, Connected or
 Available, with a mark per account that says where it works. The account
-boxes the page had before are gone (the owner's redesign, design/connectors.html).
+boxes the page had before are gone (the owner's redesign).
 
 ```sh
 yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role:region:Connected"},{"expect":"role:region:Available"},{"expect":{"css":".cx-card","hasText":"chart"},"count":1},{"expect":"css:.cx-card:has-text(\"chart\") .cx-acct","count":3},{"expect":"css:.cx-card:has-text(\"chart\") .cx-acct-on","count":2},{"expect":"css:.connectors-card","count":0},{"shot":"service-cards"}]'
