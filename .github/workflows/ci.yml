@@ -40,6 +40,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # A made-up noreply address credits a stranger on GitHub. Here rather than
+      # in its own job because this one is already required to merge.
+      - name: Commit emails
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || 'HEAD' }}
+        run: scripts/check-commit-emails.sh --range "$RANGE"
       - uses: oven-sh/setup-bun@v2
       - working-directory: ui
         run: |

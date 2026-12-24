@@ -44,6 +44,10 @@ open target/release/bundle/macos/Crew.app
 
 CI builds a signed, notarized DMG on every push to `main` and keeps it in the run's artifacts (`.github/workflows/macos-app.yml`). Signing reads the repository secrets listed in `.github/scripts/macos-sign.sh`; without them the DMG is ad-hoc signed. `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` sign the in-app update package (its public key is in `app/src-tauri/tauri.conf.json`); losing the private key means users must download the DMG again to get a build with a new key.
 
+## Commit emails
+
+Run `scripts/check-commit-emails.sh --install` once per clone. It adds a commit hook that refuses an email GitHub would credit to someone else. CI runs the same check on every PR. Your GitHub noreply address (`<id>+<username>@users.noreply.github.com`) always passes; to commit with another address, add it to the list in the script.
+
 ## Tests
 
 ```bash
