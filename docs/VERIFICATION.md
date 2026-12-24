@@ -85,10 +85,13 @@ covers it.
   verifier's verdict is the review (`approval.verdictCounts`). Its unresolved
   threads and a change request on the current head do hold the gate. It reviews
   each push by itself; `@cubic-dev-ai review` asks again.
-- Branch protection on `main` requires `yardd`, `ui`, `sidecar` and `verify`.
-  `ui` fails when `rules` does, so the code rules block a merge too.
-  `visual-evidence` runs on every PR but blocks a hand merge only once the
-  owner adds it to that list; the land gate checks it either way.
+- Branch protection on `main` requires every check that runs on every PR:
+  `rules`, `yardd`, `ui`, `sidecar`, `verify`, `visual-evidence`,
+  `dependencies / osv-scan`, the three `codeql` jobs and `CodeQL`. The image,
+  Linux package, Mac and iOS builds run only when their files change, so they
+  are not in the list: GitHub would wait forever for one that never starts.
+  Look at them before a hand merge. Renaming a required job blocks every PR
+  until the list is updated too.
 - Not driven by the CLI (marked manual in the map): the Finder dialog, real
   SSH hosts and the remote installer, paste and OS drag-and-drop, terminal
   selection, real Claude turns.
