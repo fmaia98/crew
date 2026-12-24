@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The Slack threads a mate was asked in, from yardd's places, with the state
-/// of the session working there (design: "Mate's Slack sessions · iPhone").
 struct MateSlackThread: Identifiable {
     let key: String
     let thread: String?
@@ -16,17 +14,14 @@ struct MateSlackThread: Identifiable {
         guard let said = session?.lastMessage?.trimmingCharacters(in: .whitespacesAndNewlines), !said.isEmpty else { return nil }
         return said.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
-    /// "#eng-alerts · thread", or the channel alone.
     var label: String {
         guard let thread, !thread.isEmpty, !name.localizedCaseInsensitiveContains("thread") else { return name }
         return "\(name) · thread"
     }
-    // A mate's Slack app can have access even when the owner has no inbox.
     var route: FeedRoute? { session.map { .session($0.id) } }
 }
 
 extension Yard {
-    /// What a mate was asked in Slack, newest first, grouped by what it needs.
     func mateSlackThreads(_ agent: AgentInfo) -> (needsYou: [MateSlackThread], active: [MateSlackThread], done: [MateSlackThread]) {
         let all: [MateSlackThread] = slack.view["places"].list.compactMap { place in
             guard place["agentId"].string == agent.id else { return nil }
@@ -44,8 +39,6 @@ extension Yard {
     }
 }
 
-/// Chat | Slack under a mate's title: the conversation, or the threads it was
-/// asked in.
 enum MateTab: String, CaseIterable, Identifiable {
     case chat, slack
     var id: String { rawValue }
@@ -132,7 +125,6 @@ struct MateSlackSessionsView: View {
     }
 }
 
-/// A mate's profile: who it is, what it was told, and where it works.
 struct MateProfileView: View {
     let yard: Yard
     let mate: AgentInfo

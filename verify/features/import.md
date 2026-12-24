@@ -25,6 +25,7 @@ yv iso down
 ## Recipes
 
 ### dialog-lists-sessions
+
 Expect at both viewports: the Import dialog with the three TEST- sessions,
 newest first, each with its folder, and the dialog inside the viewport. At
 390 px Import is in the sidebar drawer.
@@ -35,6 +36,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### filter-narrows-the-list
+
 Typing in the filter keeps only matching sessions.
 
 ```sh
@@ -42,6 +44,7 @@ yv drive new --viewport desktop --steps '[{"click":{"role":"button","name":"Impo
 ```
 
 ### recently-active-warns
+
 Viewports: desktop
 A session used in the last 10 minutes may still be open in Claude Code: its
 row warns before importing (two writers would interleave one conversation).
@@ -51,6 +54,7 @@ yv drive new --viewport desktop --steps '[{"click":{"role":"button","name":"Impo
 ```
 
 ### age-stays-visible
+
 Each row's second line ends with when the session was last used ("3 d ago"),
 and it shows in full at both viewports: a long folder or branch shrinks with
 an ellipsis instead. At 390 px the folder used to push the age out of sight.
@@ -61,6 +65,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### import-opens-the-session
+
 Viewports: desktop
 Importing opens a Claude session in that folder with its history and a note;
 listing again offers "Open" instead.
@@ -71,6 +76,7 @@ yv state --expect '{"sessions":[{"title":"TEST-fix the login redirect","engine":
 ```
 
 ### import-on-mobile
+
 Viewports: mobile
 At 390 px the dialog's Import button is on screen and importing opens the
 session and closes the sidebar drawer.
@@ -80,6 +86,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### next-message-resumes
+
 The first message after an import resumes the same Claude Code session.
 
 ```sh
@@ -91,6 +98,7 @@ grep -q "resume=33333333-3333-4333-8333-333333333333" "$(v fake)/sidecar.log"
 ```
 
 ### missing-folder-is-refused
+
 Viewports: desktop
 A session whose folder is gone cannot be imported; the dialog says why.
 
@@ -99,6 +107,7 @@ yv drive new --viewport desktop --allow-errors --steps '[{"click":{"role":"butto
 ```
 
 ### import-from-a-remote-host
+
 Viewports: desktop
 With a remote host connected, the dialog's host picker lists its Claude Code
 sessions and imports one there; the session runs on the remote.
@@ -114,6 +123,7 @@ yv iso down --name map-import-remote
 ```
 
 ## Gotchas
+
 - Imported sessions run in place (no worktree): Claude Code keeps a session's transcript by folder, and resuming needs the same folder.
 - The map and the daemon suite use the fake sidecar, which only logs the resume id it was given. A real resume was checked by hand on 2026-11-15: a throwaway `claude -p --model claude-haiku-5-5` session in a temp folder told to remember PELICAN, imported into a `--engines real` isolated yardd (it kept Haiku 5.5), answered "PELICAN" to "What word did I ask you to remember?". Repeat that by hand after changing the resume path; never import the owner's real sessions to test.
 - `claude -p` and SDK sessions are not listed (the SDK's `includeProgrammatic: false`, like Claude Code's own `/resume`); `session.import` still takes their id.

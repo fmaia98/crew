@@ -107,7 +107,6 @@ struct SessionView: View {
                     }
                     if running, !streamingLast(items, rows: rows) {
                         if let mate {
-                            // The first response has not streamed yet.
                             MateWorkingLine(mate: mate, line: MateWorking.line(items))
                                 .padding(.top, 2)
                         } else {
@@ -234,7 +233,6 @@ struct SessionView: View {
             askingForMarkdown = false
             renaming = false
             attachmentError = nil
-            // Quick Look releases the file before the existing cleanup runs.
             attachmentPreview = nil
         }
         .onChange(of: cue?.key) { _, key in
@@ -279,7 +277,6 @@ struct SessionView: View {
         }
     }
 
-    /// Keep the switch reachable even hundreds of messages into a chat.
     private func threadPicker(_ mate: AgentInfo) -> some View {
         let threads = yard.mateSlackThreads(mate)
         let count = threads.needsYou.count + threads.active.count + threads.done.count
@@ -302,9 +299,6 @@ struct SessionView: View {
         return "Reply to \(mateName ?? session.engine.name)"
     }
 
-    /// Whether the row above is a message from the same side, so this bubble's
-    /// top corner tightens, and whether the row below is, so a mate's face comes
-    /// under the last reply of a run.
     private func same(_ row: ThreadRow, _ other: ThreadRow?) -> Bool {
         guard let other, case .item(let a) = row, case .item(let b) = other else { return false }
         switch (a, b) {
@@ -459,7 +453,6 @@ struct SessionView: View {
     }
 }
 
-/// The session's engine, model and place, above its thread.
 struct SessionHeader: View {
     let session: SessionMeta
     let yard: Yard
@@ -491,7 +484,6 @@ struct SessionHeader: View {
     }
 }
 
-/// Messages sent while the agent worked, waiting for their turn.
 struct QueuedMessages: View {
     let pending: [PendingMessage]
     let take: (PendingMessage, Bool) -> Void

@@ -24,6 +24,7 @@ yv iso down
 ## Recipes
 
 ### picker-lists-opencode-and-grok
+
 Expect at both viewports: the account picker lists OpenCode, Grok and Gemini identities. Choosing Grok opens its own model list.
 
 ```sh
@@ -33,6 +34,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"cl
 ```
 
 ### opencode-session-streams-a-reply
+
 Expect at both viewports: a session started on OpenCode's free model answers
 "Echo: <prompt>" and its row names the model.
 
@@ -44,6 +46,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 ```
 
 ### grok-command-asks-first
+
 Expect at both viewports: a Grok session in Ask first shows the command's
 approval card; Allow once runs it and the reply follows.
 
@@ -55,6 +58,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 ```
 
 ### opencode-hands-off-from-its-picker
+
 Expect on desktop: inside an OpenCode session the picker folds Claude, Codex
 and Grok into rows that say switching hands off.
 
@@ -65,11 +69,13 @@ yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"cli
 ```
 
 ### queued-message-steers-opencode-and-returns-on-stop
+
 Expect at both viewports: a message sent while an OpenCode turn runs is queued
 with "Queued: the mate reads it after its current step" and a Steer button;
 clicking Steer injects the chosen message into the active turn via
 `_session/steering` while the other queued message stays queued; Stop gives
 the remaining queued message back to the reply box.
+
 ```sh
 for vp in mobile desktop; do
   yv api '{"op":"session.create","engine":"opencode","model":"opencode/fake-free","effort":"","cwd":"{{repo}}","worktree":true,"text":"[slow] TEST-opencode long job '$vp'"}' --wait '{"op":"created"}' --save oc_queue_sid=sessionId
@@ -78,6 +84,7 @@ done
 ```
 
 ### gemini-picker-session-and-approval
+
 Expect at both viewports: Gemini lists its session-discovered models; its
 session streams a reply, asks before a command and takes Allow once.
 
@@ -89,6 +96,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 ```
 
 ### opencode-setup-chip-has-no-effort
+
 Expect on phones: an OpenCode model without efforts shows no effort in the
 Session setup chip, before and after the session starts. The chip used to
 keep the last model's "· High" (and its label said High), squeezed onto two
@@ -101,6 +109,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{
 ```
 
 ### gemini-separate-account-terminal-login
+
 Expect at both viewports: an added Gemini account is logged out and offers
 its own terminal command and Check login. The long command wraps inside the
 dialog. Closing it returns to Hosts without starting a model turn.
@@ -111,6 +120,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".a
 ```
 
 ### antigravity-picker-effort-and-question
+
 Expect at both viewports: Antigravity lists its models with their efforts
 (Fake Small takes Low and High), and a question it asks shows as a question
 card whose answer reaches the agent (the daemon suite checks that Full access
@@ -124,6 +134,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b
 ```
 
 ### antigravity-separate-account-terminal-login
+
 Expect at both viewports: an added Antigravity account is logged out and
 offers its own terminal command, which signs agy in to that account's
 profile (`--gemini-dir`), and Check login. Closing it returns to Hosts
@@ -135,6 +146,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".a
 ```
 
 ### antigravity-steers-selected-queued-message
+
 Expect at both viewports: Antigravity shows the Steer button on queued
 messages; clicking Steer sends only the chosen message into the active turn
 while the other queued message stays queued.
@@ -147,6 +159,7 @@ done
 ```
 
 ## Gotchas
+
 - OpenCode Go reports three usage windows. The bottom bar and Subscriptions show them, while scheduled runs do not use these figures. Gemini has no plan meters. Antigravity's Default reports a 5-hour and a weekly window per model group (`agy usage --json`, see `verify/features/usage.md`); its added accounts report none. The scripted `agy` does not answer `usage`, so here it has a chip with no figures. Grok reports its credit allowance (`_x.ai/billing`), which the usage bar, Subscriptions and scheduled runs can read.
 - The fake's OpenCode lists one model until a provider (`fakeprov`) is logged in; the logins area adds one.
 

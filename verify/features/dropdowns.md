@@ -18,6 +18,7 @@ yv iso down
 ## Recipes
 
 ### composer-options-fit
+
 Viewports: both
 Descriptions fit their own rows, arrows move focus, and Speed uses the model panel.
 
@@ -27,6 +28,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"resize":{"width":3
 ```
 
 ### workspace-tab-spacing
+
 Viewports: both
 Workspace tabs have separate hit areas and fit alongside the refresh action.
 
@@ -36,6 +38,7 @@ yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"resize":{"width":3
 ```
 
 ### custom-schedule-options
+
 Viewports: both
 Scheduling uses app menus for the schedule and its fields.
 
@@ -45,6 +48,7 @@ yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"}
 ```
 
 ### connector-host-and-refresh
+
 Viewports: both
 The connector host list uses an app menu, next to Check again (an icon button since the page became one card per service).
 
@@ -55,6 +59,7 @@ yv drive connectors --viewport mobile --steps '[{"expect":"role:heading:Connecto
 ```
 
 ### handover-nests-the-new-session
+
 Viewports: both
 Handover can use another account or model under the same agent. The new
 session appears below its parent in the sidebar, or in Archived sessions
@@ -68,6 +73,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### filter-a-long-picker
+
 Viewports: both
 Search a language list, recover from no results, move to a match and return
 focus to the original button on Escape.
@@ -77,6 +83,7 @@ yv drive settings --steps '[{"click":"role:button:Spoken language"},{"fill":"lab
 ```
 
 ### task-status-in-an-open-plan
+
 Viewports: both
 A status menu inside the phone’s native dialog stays interactive. Escape
 dismisses the menu and keeps the plan open. Select a new status on each screen.

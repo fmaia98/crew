@@ -24,6 +24,7 @@ yv iso down
 ## Recipes
 
 ### remembers-remote-session
+
 Start on a remote host with a non-default model and effort. New session and a
 reload both restore those choices and the remote folder. On a phone the
 account, model and effort pickers sit in the Session setup chip.
@@ -34,6 +35,7 @@ yv drive new --viewport mobile --steps '[{"click":{"css":".new-chips button","ha
 ```
 
 ### remembers-changes-in-existing-chat
+
 Changing model and effort in an existing chat updates New session defaults;
 the source project is restored rather than the generated worktree. On a phone
 the pickers sit in the Session setup chip.
@@ -46,6 +48,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.thr
 ```
 
 ## Gotchas
+
 - Below 700 px the composer folds the account, model, effort and permission
   pickers into one `Session setup` chip (#290). Both recipes ran one step list
   at both viewports, or clicked the inline pickers at mobile, and timed out on

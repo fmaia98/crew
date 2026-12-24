@@ -1,21 +1,10 @@
-// `yard-claude connectors <cwd>`: one Claude Code process with no prompt, kept
-// by yardd per account to list MCP servers and sign them in. No message is
-// ever sent, so no turn runs and no usage is spent; Claude Code still loads
-// every server the account has (claude.ai connectors, plugins, user and
-// project config) and dials them.
-//
-// stdin  (JSON lines): { id, type: "status" | "auth" | "callback" | "reconnect", server?, url? }
-// stdout (JSON lines): { id, ok: true, result } | { id, ok: false, error }
-//                      | { type: "auth_done", server, ok, error? }   (a sign-in finished)
-import { query } from "@anthropic-ai/claude-agent-sdk";
 import { createInterface } from "node:readline";
+import { query } from "@anthropic-ai/claude-agent-sdk";
 import { summarize } from "./mcp";
 
-const out = (msg: unknown) => process.stdout.write(JSON.stringify(msg) + "\n");
+const out = (msg: unknown) => process.stdout.write(`${JSON.stringify(msg)}\n`);
 
-/** Statuses settle within a few seconds; a server still dialing after this shows as pending. */
 const SETTLE_MS = 15_000;
-/** How long a sign-in is watched for before giving up. */
 const AUTH_WAIT_MS = 10 * 60_000;
 
 async function* never(): AsyncGenerator<never> {
@@ -43,7 +32,6 @@ export async function connectors(cwd: string) {
     }
   };
 
-  // Sign-ins being watched, so a second Connect does not start a second watch.
   const watching = new Set<string>();
   const watch = (server: string, claudeai: boolean) => {
     if (watching.has(server)) return;
@@ -52,8 +40,6 @@ export async function connectors(cwd: string) {
     (async () => {
       while (Date.now() < until) {
         await Bun.sleep(claudeai ? 4000 : 2000);
-        // A claude.ai connector is connected on claude.ai; this process only
-        // notices when it dials again.
         if (claudeai) await q.reconnectMcpServer(server).catch(() => {});
         const s = (await q.mcpServerStatus().catch(() => [])).find((x: any) => x?.name === server);
         if (s?.status === "connected") return out({ type: "auth_done", server, ok: true });
@@ -72,14 +58,10 @@ export async function connectors(cwd: string) {
       const claudeai = row.config?.type === "claudeai-proxy" || row.source === "claudeai" || row.scope === "claudeai";
       const res = await q.mcpAuthenticate(server);
       if (!res?.requiresUserAction || !res.authUrl) {
-        // Signed in without the user (a token that only needed a refresh).
         await q.reconnectMcpServer(server).catch(() => {});
         return { done: true };
       }
       watch(server, claudeai);
-      // A claude.ai connector is connected on claude.ai and never redirects
-      // back; any other server redirects to a page on the host running
-      // Claude Code, which the user's browser may not reach.
       return { url: res.authUrl, paste: !!res.callbackExpected && !claudeai };
     },
     callback: async ({ server, url }) => {
@@ -107,7 +89,6 @@ export async function connectors(cwd: string) {
       out({ id: msg.id, ok: false, error: String(error?.message ?? error).slice(0, 1000) });
     }
   });
-  // yardd closed our stdin: it no longer needs us.
   process.stdin.on("end", () => process.exit(0));
   await q.initializationResult();
 }

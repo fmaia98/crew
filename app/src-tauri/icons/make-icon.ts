@@ -1,11 +1,8 @@
-// Draws the app icon source (1024x1024 PNG): a dark rounded square with three
-// round mates joined to each other, a crew. `tauri icon` makes the rest.
-// Usage: bun make-icon.ts <out.png>
-import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 
 const SIZE = 1024;
-const SS = 3; // supersampling per axis
+const SS = 3;
 
 const INSET = 96;
 const RADIUS = 200;
@@ -13,7 +10,6 @@ const STROKE = 16;
 const DOT = 78;
 
 type P = [number, number];
-// Three mates in a triangle, level on their feet: one above, two below.
 const DOTS: P[] = [
   [512, 384],
   [400, 588],
@@ -44,7 +40,6 @@ function distToSegment(x: number, y: number, [a, b]: [P, P]): number {
 
 const onGlyph = (x: number, y: number) => onDot(x, y) || SEGMENTS.some((s) => distToSegment(x, y, s) <= STROKE);
 
-// RGBA rows, each prefixed with a filter byte (0 = none).
 const raw = Buffer.alloc(SIZE * (SIZE * 4 + 1));
 for (let y = 0; y < SIZE; y++) {
   const row = y * (SIZE * 4 + 1);
@@ -92,8 +87,8 @@ function chunk(type: string, data: Buffer): Buffer {
 const header = Buffer.alloc(13);
 header.writeUInt32BE(SIZE, 0);
 header.writeUInt32BE(SIZE, 4);
-header[8] = 8; // bit depth
-header[9] = 6; // RGBA
+header[8] = 8;
+header[9] = 6;
 const png = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   chunk("IHDR", header),

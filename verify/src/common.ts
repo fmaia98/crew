@@ -1,20 +1,14 @@
-// Paths, flags, git and small helpers shared by every command.
-
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fail, Usage } from "./out";
 
-/** The checkout this CLI lives in. Each worktree verifies its own code. */
 export const ROOT = resolve(import.meta.dir, "../..");
 export const VERIFY = join(ROOT, "verify");
-/** Per-checkout state: isolated daemons, evidence, shots. Gitignored. */
 export const STATE = join(ROOT, ".verify");
-/** State shared by every checkout on this machine: the land ledger, loop locks. */
 export const SHARED = process.env.YV_SHARED_DIR || join(process.env.XDG_STATE_HOME || join(homedir(), ".local/state"), "crew-verify");
 export const LIVE_PORT = 47717;
-/** The isolated environment commands use unless told otherwise (`map run` sets it per area). */
 export const DEFAULT_ISO = process.env.YV_ISO || "default";
 export const REPO = process.env.YV_REPO || "giovaniif/crew";
 
@@ -32,7 +26,7 @@ export function readJson<T = any>(path: string, fallback?: T): T {
 }
 
 export function writeJson(path: string, value: unknown) {
-  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 export const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
@@ -43,14 +37,11 @@ export interface Args {
   flags: Record<string, string | true>;
 }
 
-/** Flags that may repeat; their values are joined with commas, as `--file a,b` would be. */
 const LISTS = ["file"];
 
-/** `--flag value`, `--flag=value`, and boolean flags named in `bools`. */
 export function parseArgs(argv: string[], bools: string[] = []): Args {
   const pos: string[] = [];
   const flags: Record<string, string | true> = {};
-  // A plain overwrite would keep only the last `--file` and drop the others silently.
   const set = (name: string, value: string) => {
     const prev = flags[name];
     flags[name] = LISTS.includes(name) && typeof prev === "string" ? `${prev},${value}` : value;
@@ -101,7 +92,6 @@ export interface Run {
   err: string;
 }
 
-/** Runs a command to completion and captures both streams. Never throws on a non-zero exit. */
 export function run(cmd: string[], opts: { cwd?: string; env?: Record<string, string | undefined>; input?: string; timeoutMs?: number } = {}): Run {
   if (!Bun.which(cmd[0], { PATH: opts.env?.PATH ?? process.env.PATH }) && !cmd[0].includes("/")) return { code: 127, out: "", err: `${cmd[0]}: not found` };
   const p = Bun.spawnSync(cmd, {
@@ -123,13 +113,8 @@ export function gitOut(args: string[], cwd = ROOT): string {
   return r.out.trim();
 }
 
-/** What goes into the yardd and UI builds: a change elsewhere needs no rebuild. */
 export const BUILD_PATHS = ["crates", "ui", "sidecar", "Cargo.toml", "Cargo.lock", "scripts/remote-install.sh"];
 
-/**
- * HEAD, and whether the tree differs from it (ignoring our own state).
- * With `paths`, only those paths count.
- */
 export function headState(cwd = ROOT, paths: string[] = ["."]): { sha: string; short: string; dirty: boolean; diffHash: string | null } {
   const sha = gitOut(["rev-parse", "HEAD"], cwd);
   const status = git(["status", "--porcelain", "--untracked-files=all", "--", ...paths, ":(exclude).verify"], cwd).out.trim();
@@ -138,7 +123,6 @@ export function headState(cwd = ROOT, paths: string[] = ["."]): { sha: string; s
   return { sha, short: sha.slice(0, 7), dirty, diffHash };
 }
 
-/** The merge-base with main, preferring origin/main. */
 export function mergeBase(head = "HEAD", cwd = ROOT): string {
   for (const main of ["origin/main", "main"]) {
     const r = git(["merge-base", main, head], cwd);
@@ -147,7 +131,6 @@ export function mergeBase(head = "HEAD", cwd = ROOT): string {
   return fail("no-merge-base", "cannot find a merge-base with main", "git fetch origin main");
 }
 
-/** A free loopback port away from the live yardd and LocalStack. */
 export async function freePort(): Promise<number> {
   for (;;) {
     const srv = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
@@ -161,10 +144,6 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const nowIso = () => new Date().toISOString();
 
-/**
- * A tiny path language for picking values out of JSON:
- * `sessions.0.id`, `sessions[title*=greeting].id`, `event.type`, `hosts[status=connected].id`.
- */
 export function pick(value: any, path: string): any {
   let cur = value;
   const parts = path.match(/[^.[\]]+|\[[^\]]*\]/g) ?? [];
@@ -186,7 +165,6 @@ export function pick(value: any, path: string): any {
   return cur;
 }
 
-/** Does `got` contain everything in `want`? Arrays in `want` must each match some element. */
 export function matches(got: any, want: any): boolean {
   if (want === null || typeof want !== "object") {
     if (typeof want === "string" && want.startsWith("~")) return typeof got === "string" && got.includes(want.slice(1));

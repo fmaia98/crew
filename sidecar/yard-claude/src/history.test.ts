@@ -1,12 +1,30 @@
 import { describe, expect, test } from "bun:test";
 import { historyEvents, lastModel, sessionRow } from "./history";
 
-const user = (content: unknown, extra = {}) => ({ type: "user", uuid: "u", session_id: "s", parent_tool_use_id: null, parent_agent_id: null, message: { role: "user", content }, ...extra });
-const assistant = (content: unknown[], extra = {}) => ({ type: "assistant", uuid: "a", session_id: "s", parent_tool_use_id: null, parent_agent_id: null, message: { role: "assistant", content }, ...extra });
+const user = (content: unknown, extra = {}) => ({
+  type: "user",
+  uuid: "u",
+  session_id: "s",
+  parent_tool_use_id: null,
+  parent_agent_id: null,
+  message: { role: "user", content },
+  ...extra,
+});
+const assistant = (content: unknown[], extra = {}) => ({
+  type: "assistant",
+  uuid: "a",
+  session_id: "s",
+  parent_tool_use_id: null,
+  parent_agent_id: null,
+  message: { role: "assistant", content },
+  ...extra,
+});
 
 describe("sessionRow", () => {
   test("prefers the custom title, then the summary, then the first prompt", () => {
-    expect(sessionRow({ sessionId: "x", summary: "sum", customTitle: "mine", firstPrompt: "fp", lastModified: 5, cwd: "/a", gitBranch: "b", createdAt: 1 })).toEqual({ sessionId: "x", title: "mine", cwd: "/a", gitBranch: "b", lastModified: 5, createdAt: 1 });
+    expect(
+      sessionRow({ sessionId: "x", summary: "sum", customTitle: "mine", firstPrompt: "fp", lastModified: 5, cwd: "/a", gitBranch: "b", createdAt: 1 }),
+    ).toEqual({ sessionId: "x", title: "mine", cwd: "/a", gitBranch: "b", lastModified: 5, createdAt: 1 });
     expect(sessionRow({ sessionId: "x", summary: "", firstPrompt: "fp", lastModified: 5 }).title).toBe("fp");
     expect(sessionRow({ sessionId: "x", summary: "", lastModified: 5 }).title).toBe("Untitled Claude Code session");
   });
@@ -17,7 +35,11 @@ describe("historyEvents", () => {
     const events = historyEvents(
       [
         user("Fix the login redirect"),
-        assistant([{ type: "thinking", thinking: "Look at login first" }, { type: "text", text: "Reading it." }, { type: "tool_use", id: "t1", name: "Read", input: { file_path: "/repo/src/login.ts" } }]),
+        assistant([
+          { type: "thinking", thinking: "Look at login first" },
+          { type: "text", text: "Reading it." },
+          { type: "tool_use", id: "t1", name: "Read", input: { file_path: "/repo/src/login.ts" } },
+        ]),
         user([{ type: "tool_result", tool_use_id: "t1", content: "export function login() {}" }]),
         assistant([{ type: "text", text: "Fixed." }]),
         user([{ type: "text", text: "Thanks" }]),
@@ -46,7 +68,10 @@ describe("historyEvents", () => {
   });
 
   test("edits keep their diff", () => {
-    const events = historyEvents([user("edit it"), assistant([{ type: "tool_use", id: "e1", name: "Edit", input: { file_path: "/r/a.ts", old_string: "a", new_string: "b" } }])], "/r");
+    const events = historyEvents(
+      [user("edit it"), assistant([{ type: "tool_use", id: "e1", name: "Edit", input: { file_path: "/r/a.ts", old_string: "a", new_string: "b" } }])],
+      "/r",
+    );
     expect(events.find((e) => e.type === "file_change")).toMatchObject({ files: [{ path: "a.ts", diff: "-a\n+b", kind: "update" }] });
   });
 
@@ -69,7 +94,15 @@ describe("historyEvents", () => {
 
   test("a failed tool result is not ok, and item ids never repeat", () => {
     const events = historyEvents(
-      [user("go"), assistant([{ type: "text", text: "one" }, { type: "tool_use", id: "b1", name: "Bash", input: { command: "false" } }]), user([{ type: "tool_result", tool_use_id: "b1", is_error: true, content: [{ type: "text", text: "exit 1" }] }]), assistant([{ type: "text", text: "two" }])],
+      [
+        user("go"),
+        assistant([
+          { type: "text", text: "one" },
+          { type: "tool_use", id: "b1", name: "Bash", input: { command: "false" } },
+        ]),
+        user([{ type: "tool_result", tool_use_id: "b1", is_error: true, content: [{ type: "text", text: "exit 1" }] }]),
+        assistant([{ type: "text", text: "two" }]),
+      ],
       "/r",
     );
     expect(events.find((e) => e.type === "tool_completed")).toMatchObject({ ok: false, output: "exit 1" });
@@ -81,7 +114,9 @@ describe("historyEvents", () => {
 describe("lastModel", () => {
   test("the last main-thread answer's model, skipping synthetic answers and subagents", () => {
     const a = (model: string, extra = {}) => ({ type: "assistant", parent_tool_use_id: null, message: { role: "assistant", model, content: [] }, ...extra });
-    expect(lastModel([a("claude-opus-5-5"), a("claude-haiku-5-5-20261001"), a("<synthetic>"), a("claude-sonnet-5-5", { parent_tool_use_id: "t1" })])).toBe("claude-haiku-5-5-20261001");
+    expect(lastModel([a("claude-opus-5-5"), a("claude-haiku-5-5-20261001"), a("<synthetic>"), a("claude-sonnet-5-5", { parent_tool_use_id: "t1" })])).toBe(
+      "claude-haiku-5-5-20261001",
+    );
     expect(lastModel([{ type: "user", message: { content: "hi" } }])).toBeNull();
   });
 });

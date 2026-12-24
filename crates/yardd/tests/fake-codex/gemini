@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Gemini exposes models on session/new, modes without configOptions, and loadSession.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { runAgent } from "./acp-agent.mjs";
 const dir = process.env.FAKE_CODEX_DIR;

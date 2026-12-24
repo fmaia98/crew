@@ -39,7 +39,6 @@ enum ImageMarkupColor: String, CaseIterable, Identifiable {
     }
 }
 
-/// Points are fractions of the primary image, independent of the viewport and zoom.
 struct ImageMark: Equatable {
     let tool: ImageMarkupTool
     let color: ImageMarkupColor
@@ -104,7 +103,6 @@ struct ImageMark: Equatable {
 
 @MainActor
 enum CanvasImageMarkup {
-    // Keep the flattened image within the same limit the session composer uses.
     static let uploadLimit = 10 * 1024 * 1024
 
     static func flattenedPNG(

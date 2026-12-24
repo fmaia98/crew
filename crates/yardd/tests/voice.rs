@@ -1,8 +1,3 @@
-//! Settings, Voice: the spoken language and whisper model are chosen per
-//! host and kept in the data folder, and a model from the catalogue is
-//! fetched into the models folder (here from a local server standing in for
-//! Hugging Face, `YARD_WHISPER_MODELS_URL`).
-
 mod common;
 
 use std::fs;
@@ -14,7 +9,6 @@ use tokio::{
     net::TcpListener,
 };
 
-/// Serves `body` for any GET, as the model's file.
 async fn model_server(body: Vec<u8>) -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -69,12 +63,9 @@ async fn the_language_and_model_are_chosen_per_host_and_a_model_is_fetched() {
     assert_eq!(find(models, "ggml-base.en-q5_1.bin")["englishOnly"], true);
     assert_eq!(find(models, "ggml-large-v3-turbo-q5_0.bin")["installed"], false);
 
-    // Portuguese: kept in the data folder, and the English-only model is
-    // refused for it.
     let pt = status(&mut client, json!({ "op": "voice.configure", "language": "pt" }), "s2").await;
     assert_eq!(pt["voice"]["language"], "pt", "{pt}");
     assert!(pt.get("error").is_none(), "{pt}");
-    // Even when the only installed file is English, it cannot be used for Portuguese.
     assert!(pt["voice"]["missing"].as_array().unwrap().iter().any(|v| v == "a whisper model"), "{pt}");
     let saved: Value = serde_json::from_str(&fs::read_to_string(sandbox.data().join("voice.json")).unwrap()).unwrap();
     assert_eq!(saved["language"], "pt");
@@ -85,11 +76,9 @@ async fn the_language_and_model_are_chosen_per_host_and_a_model_is_fetched() {
     let bad = status(&mut client, json!({ "op": "voice.configure", "language": "português" }), "s5").await;
     assert!(bad["error"].is_string(), "{bad}");
 
-    // Only catalogue files are fetched, and never a path.
     let outside = status(&mut client, json!({ "op": "voice.model.get", "model": "../../ggml-x.bin" }), "s6").await;
     assert!(outside["error"].is_string(), "{outside}");
 
-    // The tiny model comes in whole and becomes the chosen one.
     let started = status(&mut client, json!({ "op": "voice.model.get", "model": "ggml-tiny-q5_1.bin" }), "s7").await;
     assert!(started.get("error").is_none(), "{started}");
     let mut n = 0;
@@ -109,7 +98,6 @@ async fn the_language_and_model_are_chosen_per_host_and_a_model_is_fetched() {
     let saved: Value = serde_json::from_str(&fs::read_to_string(sandbox.data().join("voice.json")).unwrap()).unwrap();
     assert_eq!(saved, json!({ "language": "pt", "model": "ggml-tiny-q5_1.bin" }));
 
-    // A model the server does not have says why, and leaves nothing behind.
     let gone = status(&mut client, json!({ "op": "voice.model.get", "model": "ggml-small-q5_1.bin" }), "s8").await;
     assert!(gone.get("error").is_none(), "{gone}");
     let mut n = 0;

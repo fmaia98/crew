@@ -233,7 +233,7 @@ requesting device verification. Internal testing does not provide a public
 ## Show the installation link in Crew
 
 yardd offers the public beta, **https://testflight.apple.com/join/BygX29JY**,
-with no configuration (`TESTFLIGHT` in `crates/yardd/src/mobile.rs`). It
+with no configuration (`TESTFLIGHT` in `crates/yardd/src/notifications/*/mobile.rs`). It
 belongs to the external group **Public beta** (`2de7743d-f3bb-4ad2-9edd-96cc2d086b65`,
 created 2026-11-26, public link on, no tester limit). The link accepts testers
 only once Apple's Beta App Review has approved a build in that group: each new

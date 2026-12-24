@@ -30,6 +30,7 @@ yv iso down
 ## Recipes
 
 ### list-shows-schedule-next-and-last
+
 The seeded automation is listed with its schedule in words, a next run, "No runs yet" as its status, and the enabled switch on. At 390 px Automations is in the sidebar drawer, and the heading is on screen.
 
 ```sh
@@ -38,6 +39,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### create-from-the-form
+
 Fill the form and save: the new automation appears in the list and in the daemon. Each viewport creates its own.
 
 Viewports: both, one automation each.
@@ -49,6 +51,7 @@ yv api '{"op":"automation.list"}' --wait '{"op":"automations"}' --expect '{"op":
 ```
 
 ### run-now-archives-and-lists-the-run
+
 Run now starts a session; when it ends it is archived, so it is not in the sidebar, but it is a mark in its card's run strip (named by its time, not the automation's name again, with "Done" in its tooltip), the status line reads "Last:", and both the mark and the Runs list open it.
 
 ```sh
@@ -61,6 +64,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### pinning-a-run-brings-it-back
+
 Pinning a run from its card's Runs list puts it under Pinned in the sidebar, and its pin then says it is pinned.
 
 ```sh
@@ -69,6 +73,7 @@ yv state --expect '{"sessions":[{"id":"{{run_sid}}","pinned":true}]}'
 ```
 
 ### run-time-is-how-long-it-ran
+
 Viewports: both
 A run's time on the Automations page is how long it ran, not how long since
 it last changed: moving the run into a group a few seconds later (a pin, a
@@ -83,6 +88,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### grid-of-cards-and-the-run-strip
+
 Viewports: both
 The page is a grid of small cards: on a wide window (1440 px) two cards sit
 side by side on the first row; at 390 px they stack in one column, each as
@@ -95,6 +101,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### edit-changes-the-schedule
+
 Edit opens the form with the saved values; saving a new time updates the words in the list.
 
 ```sh
@@ -104,6 +111,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### edit-keeps-an-unlisted-model
+
 Edit an automation whose saved model is not in the host's list (retired or renamed): the form keeps its engine and model, named by id, and saving a new name does not switch it to another engine. Both viewports, one save each.
 
 ```sh
@@ -115,6 +123,7 @@ yv api '{"op":"automation.list"}' --wait '{"op":"automations"}' --expect '{"op":
 ```
 
 ### disable-stops-the-schedule
+
 Turning the switch off shows "off" as the next run and stores `enabled: false`; turning it back on schedules again.
 
 ```sh
@@ -124,6 +133,7 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:Automations"},{"
 ```
 
 ### reload-and-back-keep-the-page
+
 A reload keeps the Automations page, and the Edit form with its saved values (not a blank "New automation" that would save a copy); Back from a run opened there returns to the page.
 
 ```sh
@@ -132,6 +142,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### delete-removes-the-automation-and-frees-its-runs
+
 Deleting asks once; the automation goes and its runs become ordinary (archived) sessions.
 
 ```sh
@@ -140,6 +151,7 @@ yv api '{"op":"automation.list"}' --wait '{"op":"automations"}' --expect '{"op":
 ```
 
 ### claude-usage-limit-skips
+
 A scheduled-style run (not Run now) of a Claude automation whose 5-hour limit is below Claude's usage (47% after seed) skips with the reason, like a Codex one does. Daemon only.
 
 ```sh
@@ -148,6 +160,7 @@ yv api '{"op":"automation.run","id":"{{claude_capped}}","force":false}' --wait '
 ```
 
 ### usage-limits-read-the-engines-own-figures
+
 Each engine's limits read its own usage, never Claude's. A Grok automation's credit limit reads Grok's allowance (23% weekly after seed): with the limit at 20% a scheduled-style run skips and names Grok. An OpenCode one reports no limits, so even a 10% limit never skips it (Claude is at 47%). Daemon only.
 
 ```sh
@@ -158,6 +171,7 @@ yv api '{"op":"automation.run","id":"{{oc_capped}}","force":false}' --wait '{"op
 ```
 
 ### usage-limits-say-when-they-cannot-apply
+
 The form offers only the limits an engine has figures for and says so. Editing the OpenCode automation: both limit fields are disabled and the note reads "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it." Editing the Grok one: the 5-hour field is disabled, the second is "When credit usage is above", and the note says Grok reports no 5-hour window. Both viewports. Needs the automations from usage-limits-read-the-engines-own-figures.
 
 ```sh
@@ -168,6 +182,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$OC" --argjson b "
 ```
 
 ### run-now-failure-says-why-once
+
 Run now on an automation whose folder has gone: the card's status line says "Failed" and gives the reason once, not a second time as "Failed: …" under it. Both viewports, one Run now each.
 
 ```sh
@@ -179,6 +194,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### interval-and-weekly-schedules-from-the-form
+
 The form's other two schedule types: "Every few minutes or hours" shows Repeat every and its unit (no Time), "Weekly" shows the day and a Time. The hint under the schedule reads the schedule in words before saving, the card reads the same after, and the daemon stores `interval` (every 2, hours) and `weekly` (day 5, 08:00). A 5-hour usage limit typed in the form is stored as `maxFiveHour`. Each viewport creates one (interval at 390 px, weekly at 1440 px).
 
 Viewports: both, one automation each.
@@ -190,6 +206,7 @@ yv api '{"op":"automation.list"}' --wait '{"op":"automations"}' --expect '{"op":
 ```
 
 ### a-working-run-dots-the-automations-button
+
 While a run is working, the sidebar's Automations button carries a dot named "A run is working" (the run itself stays out of the sidebar), and its card leads with "Running · <elapsed>" behind a turning mark that opens the run, its strip mark saying "Running"; Stop ends the run and the dot goes. At 390 px the button is in the drawer.
 
 ```sh
@@ -204,6 +221,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".nav-row","hasText":
 ```
 
 ### manual-run-with-its-own-prompt
+
 A manual automation never fires on its own: no next run, and the card's schedule line reads "Manual · runs when started". `automation.run` with a `prompt` and a `title` starts a run titled `<name> <title> · <date>` that runs that prompt (not the saved one), shows on its card's run strip and in Runs labelled with its time and tag (`09:28 #4242`), and stays out of the sidebar. This is how `verify/yv loop run verify --pr N` starts a verifier (`Loop verify #N · …`). The form shows the schedule as "Manual: only when started", with no Time.
 
 ```sh
@@ -215,6 +233,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### time-fields-fit-hh-mm
+
 Viewports: both
 The HH:MM fields (Window start, Window end, and a daily or weekly Time) are
 sized for five characters, like Repeat every, so "between 21:00 and 09:00"
@@ -229,6 +248,7 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:Automations"},{"
 ```
 
 ### interval-active-window
+
 An interval can be restricted to overnight hours and start days. Editing keeps
 the saved hours and days, invalid equal boundaries disable Save, the card names
 the window, and enabled toggles preserve it. Clearing with null removes it.
@@ -244,6 +264,7 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:Automations"},{"
 ```
 
 ### a-run-waiting-for-approval-marks-the-button-amber
+
 A run that stops for approval puts an amber dot named "A run needs approval" on the sidebar's Automations button, not the green "A run is working" one: runs stay out of the sidebar, so this dot is the only sign there that a run waits for the user. Stopping the run clears it (the fake Codex ignores the interrupt while it asks, so yardd ends the turn after its grace period: wait for the dot to go). At 390 px the button is in the drawer.
 
 ```sh
@@ -257,6 +278,7 @@ yv state --expect '{"sessions":[{"id":"{{ask_sid}}","status":"idle"}]}'
 ```
 
 ### next-run-stays-in-view-with-a-window
+
 A card's schedule line ends with when it runs next, the part that changes. An
 interval with a window and start days makes the line longer than a card, so
 the schedule words are what gets cut: "next …" stays whole inside the card at
@@ -270,6 +292,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### run-now-stays-put-after-the-first-run
+
 Viewports: both
 Run now does not move when its click adds the card's first run. The Runs
 button only shows once there are runs; it used to appear in Run now's place
@@ -287,6 +310,7 @@ done
 ```
 
 ### open-linked-sessions-for-an-unpinned-run
+
 Viewports: both
 An archived automation run can open its linked parent from its own row menu
 without pinning the run to the sidebar.
@@ -308,6 +332,7 @@ yv state --expect '{"sessions":[{"id":"{{link_run}}","archived":true,"pinned":fa
 ```
 
 ## Gotchas
+
 - Recipes share one isolated yardd and run in order: later recipes use the automation and run the earlier ones made.
 - A drive at both viewports runs on the same data, so the create recipe uses one drive per viewport.
 - `disable-stops-the-schedule` expects no card to read "· off" after its schedule once TEST-Patrol is back on, so a recipe before it must leave its own automations enabled (a daily slot will not fire during a run); recipes after it may add disabled ones.

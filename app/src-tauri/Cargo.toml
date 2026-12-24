@@ -11,12 +11,11 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-updater = "2"
-# generate_context! embeds the plugins config as JSON.
 serde_json = "1"
 tokio = { version = "1", features = ["time"] }
 
-# The left sidebar is a macOS sidebar material behind the page, turned on in
-# main.rs (see `apply_sidebar_glass`); other platforms keep the page's colour.
 [target.'cfg(target_os = "macos")'.dependencies]
 window-vibrancy = "0.8"
 
+[lints]
+workspace = true

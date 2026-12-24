@@ -1,10 +1,4 @@
 #!/usr/bin/env bun
-// A scripted `codex app-server` for the README screenshots: real-looking
-// models and turns, no model calls. scripts/screenshots/run.sh puts this
-// folder first on PATH. A turn is picked by words in the prompt:
-//   "flaky"      reproduces a failing test, edits src/retry.rs for real, reruns it
-//   "migration"  explains, then waits on a command approval that is never answered
-//   anything     streams a long answer slowly, so the session stays running
 
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -173,7 +167,7 @@ async function runTurn(threadId, cwd, turn, text) {
     const command = "npm run db:migrate -- --name add_invoice_due_at";
     item("item/started", { type: "commandExecution", id: itemId, command, cwd, commandActions: [], status: "inProgress" });
     write({ id: 9000 + counter, method: "item/commandExecution/requestApproval", params: { threadId, turnId, itemId, startedAtMs: 0, command, cwd, reason: "Writes to the local Postgres database" } });
-    return; // Left waiting, so the screenshot shows the approval.
+    return;
   }
 
   const itemId = newId("msg");

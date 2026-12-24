@@ -63,6 +63,7 @@ yv iso down
 ## Recipes
 
 ### offer-card
+
 The agent's offer is a card with its brief, its files, an account and both
 choices, at both viewports. Nothing has started.
 
@@ -73,6 +74,7 @@ yv state --expect '{"sessions":[{"id":"{{offer_sid}}","status":"idle"}]}'
 ```
 
 ### account-picker
+
 The card's account opens every Claude account on the host: plan, login, what
 is left of its 5-hour and week windows, whether it can design (one that cannot,
 or is not logged in, cannot be picked), and Remember for the repo.
@@ -83,6 +85,7 @@ yv drive 'session:{{offer_sid}}' --viewport both --steps '[{"click":{"role":"but
 ```
 
 ### edit-brief
+
 Edit opens the brief with the agent's draft in it; Cancel leaves the card as it was.
 
 ```sh
@@ -90,6 +93,7 @@ yv drive 'session:{{offer_sid}}' --viewport both --steps '[{"click":{"role":"but
 ```
 
 ### start-from-card
+
 Design with Claude starts the design under the session: the card says so, the
 design session is nested under it, and its first turn designs.
 
@@ -99,6 +103,7 @@ yv state --expect '{"sessions":[{"kind":"design","parent":"{{offer_sid}}","engin
 ```
 
 ### keep-in-codex
+
 Keep it in Codex closes the card, and the agent hears it as its next turn.
 
 ```sh
@@ -107,6 +112,7 @@ yv drive 'session:{{keep_sid}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### new-design-from-composer
+
 New design with Claude in the reply box opens an empty brief; Start design
 starts the design under the session.
 
@@ -116,6 +122,7 @@ yv state --expect '{"sessions":[{"kind":"design","parent":"{{sid_echo}}","title"
 ```
 
 ### live-card
+
 While the design session draws, the asking session's card counts the frames
 and shows each one as it lands (some, not all, of 4 while it is still
 drafting: the fake draws one every 1.5 s, so the exact count depends on when
@@ -128,6 +135,7 @@ yv state --expect '{"sessions":[{"title":"TEST-a slower redesign [design-slow]: 
 ```
 
 ### out-of-usage
+
 When the design's account runs out of usage, the card says which limit and
 when it resets, how far it got, and offers to continue on the account with the
 most left, or to wait. Continuing starts a new design session from the same
@@ -145,6 +153,7 @@ yv iso down --name usage
 ```
 
 ### review
+
 The design opens beside its session; a pin on a frame becomes a comment, the
 filter narrows to one size, and a revision request sends the pin with it;
 the next round shows as R2 and the pin stays on R1, marked sent.
@@ -157,6 +166,7 @@ yv api '{"op":"artifact.get","sessionId":"{{sid_review}}","id":"design"}' --wait
 ```
 
 ### board-pan-zoom
+
 The board of frames moves: the zoom pill grows and shrinks it, ⌘-scroll or a
 pinch zooms where the pointer is, a drag moves the whole board, and a shifted
 pin stays on its frame.
@@ -169,6 +179,7 @@ yv drive 'session:{{sid_board}}' --viewport mobile --steps '[{"click":"role:butt
 ```
 
 ### handback
+
 Picking a direction hands its frames and spec back: the review marks it, the
 design's row says "done · picked B", and the asking session shows the card.
 
@@ -181,6 +192,7 @@ yv state --expect '{"sessions":[{"title":"TEST-pick a direction: design","design
 ```
 
 ### not-in-design-sessions
+
 A design session's reply box has no New design with Claude.
 
 ```sh

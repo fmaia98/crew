@@ -1,9 +1,10 @@
-import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 
-// yardd serves ui/dist, so asset paths must be relative.
 export default defineConfig({
   base: "./",
   plugins: [react()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: { outDir: "dist", emptyOutDir: true },
 });

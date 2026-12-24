@@ -70,6 +70,7 @@ rm -rf "$D"
 ## Recipes
 
 ### connectors-page
+
 Viewports: both
 The plug row opens the page. Needs you holds Gmail, Not working with its
 error and Retry. Connected holds chart with the widgets tag, on 2 of the 3
@@ -82,6 +83,7 @@ yv drive connectors --steps '[{"expect": "role:heading:Connectors"}, {"expect": 
 ```
 
 ### all-accounts-render-together
+
 Viewports: both
 The all-accounts catalog stays in a loading state while a slow login is
 still checking. It appears as one list when the last account answers. On
@@ -94,6 +96,7 @@ yv drive connectors --iso map-connectors-batch --out .verify/connectors-account-
 ```
 
 ### slow-engine-does-not-block-connectors
+
 Viewports: both
 Codex and Crew-held connectors are usable in their own account views
 while Claude is still checking. Search still works within those views.
@@ -105,6 +108,7 @@ yv drive connectors --iso map-connectors-slow --steps '[{"expect":"role:button:C
 ```
 
 ### one-account-at-a-time
+
 Viewports: both
 A chip per account narrows the page to that account. Codex has no Gmail and
 no Datadog; the set Crew holds for OpenCode, Grok and Gemini starts
@@ -115,6 +119,7 @@ yv drive connectors --steps '[{"click": {"role": "button", "name": "Codex", "exa
 ```
 
 ### search
+
 Viewports: both
 Search matches a service's name, what it is for and where it comes from, and
 says so when nothing matches.
@@ -124,6 +129,7 @@ yv drive connectors --steps '[{"fill": "label:Search connectors", "value": "data
 ```
 
 ### retry-a-failed-server
+
 Retry on a Not working card asks the account to dial the server again and
 lists the servers afresh. The fake's gmail has no URL, so it stays Not working
 with the same error, and the click raises no error. The daemon's side is read
@@ -135,6 +141,7 @@ yv api '{"op":"mcp.reconnect","engine":"claude","server":"plugin:engineering:gma
 ```
 
 ### a-card-opens-its-sheet
+
 Viewports: both
 A card's name opens its sheet: a side sheet on desktop, from the bottom on a
 phone, inside the viewport. It lists each account with how the service stands
@@ -146,6 +153,7 @@ yv drive connectors --steps '[{"click": {"css": ".cx-open", "hasText": "chart"}}
 ```
 
 ### claude-sign-in
+
 Viewports: desktop
 Connect on Datadog asks which accounts first (it could be added to Codex and
 to Crew's set too); with Claude alone it connects by itself and the card
@@ -159,6 +167,7 @@ yv drive connectors --viewport desktop --allow-errors --steps '[{"click": "role:
 ```
 
 ### codex-sign-in-pasted
+
 Viewports: desktop
 fake-oauth is on Codex alone, so Connect goes straight to its sign-in. Its
 page redirects to a loopback page on the host; pasting that address finishes
@@ -169,6 +178,7 @@ yv drive connectors --viewport desktop --steps '[{"click": "role:button:Connect 
 ```
 
 ### connect-linear-on-two-accounts
+
 Viewports: desktop
 Linear is in nobody's config. Connect, with Claude and Codex ticked, adds it
 to each and walks their sign-ins one after the other in the same card: Claude
@@ -181,6 +191,7 @@ yv drive connectors --viewport desktop --steps '[{"click": "role:button:Connect 
 ```
 
 ### double-click-on-remove-only-asks
+
 Viewports: both
 A double click on Remove in a connector's sheet leaves "Confirm" up and keeps
 the connector. Remove turns into Confirm in the same button, so the second
@@ -195,6 +206,7 @@ yv drive connectors --steps '[{"click": {"css": ".cx-open", "hasText": "Linear"}
 ```
 
 ### your-own-server
+
 Viewports: both
 “Your own server” takes a name and an https address for one account. A plain
 `http://` address is refused before anything is sent, with the button off;
@@ -206,6 +218,7 @@ yv drive connectors --steps '[{"click": {"css": ".cx-avail-own button"}}, {"expe
 ```
 
 ### held-by-crew
+
 Viewports: desktop
 OpenCode, Grok and Gemini cannot sign a server in, so Crew holds
 connectors for them. A server added to that set (the fake OAuth server from
@@ -225,6 +238,7 @@ test "$(curl -sf "$(v oauth)/state" | jq -c '[.registrations,.authorizations]')"
 ```
 
 ### connect-card-in-a-conversation
+
 Viewports: desktop
 A session that needs a service asks with Crew's `request_connector`
 tool (the scripted engines call it from `[[tool …]]`). Its turn ends, the row
@@ -242,6 +256,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_connect}}","status":"idle","needsCo
 ```
 
 ### connect-card-skipped
+
 Viewports: both
 Not now answers the card without connecting: it folds to a line that says so,
 and the agent is told and goes on. A Codex session asks the same way.
@@ -253,6 +268,7 @@ yv drive 'session:{{sid_skip}}' --viewport desktop --steps '[{"expect": "css:.co
 ```
 
 ### asked-for-on-the-page
+
 Viewports: desktop
 What a session waits on also stands on the Connectors page, so a request is
 not lost in a thread nobody has open: the sidebar's Connectors row carries a
@@ -268,6 +284,7 @@ yv drive 'session:{{sid_asked}}' --viewport desktop --steps '[{"expect": "css:.c
 ```
 
 ### an-agent-asks-and-the-owner-allows
+
 Viewports: desktop
 An agent's connectors are the owner's to set, and a new agent starts with
 none. chart is connected on its account but off for it, so its request reads
@@ -284,6 +301,7 @@ yv drive connectors --viewport desktop --steps '[{"click": {"css": ".cx-open", "
 ```
 
 ### codex-chart
+
 The `[chart]` session shows the chart under its call in a sandboxed frame,
 outside the folded work, above "Here is the chart.".
 
@@ -292,6 +310,7 @@ yv drive 'session:TEST-p95 latency' --allow-errors --steps '[{"expect":"css:.thr
 ```
 
 ### codex-notion-preview
+
 Viewports: both
 A hosted Notion widget waits for the user to open its preview. Its own frame
 stays opaque while its Notion child frame can keep its HTTPS origin. The
@@ -315,6 +334,7 @@ grep -F 'hosted widget tool notion.notion-prepare-embed-session TEST-page' "$(v 
 ```
 
 ### claude-chart
+
 The same for a Claude session.
 
 ```sh
@@ -322,6 +342,7 @@ yv drive 'session:TEST-claude chart' --allow-errors --steps '[{"expect":"css:.th
 ```
 
 ### widget-calls-and-sandbox (manual: `yv drive` cannot reach inside a frame)
+
 Inside each chart, "More
 points" goes through `widget.call` to the server and redraws with 12 points;
 "Open docs" opens a new tab; the widget's `fetch` is blocked by its CSP and it
@@ -330,6 +351,7 @@ script against `iso` on 2026-11-16; yardd's side is covered by
 `crates/yardd/tests/connectors.rs`.
 
 ### many-services-stay-findable
+
 Viewports: both
 An account with many servers shows a card for each, with no pages to step
 through: search is how one is found. A very long name wraps inside its card
@@ -343,6 +365,7 @@ yv iso down --name map-connectors-many
 ```
 
 ## Gotchas
+
 - The Messaging section's Slack card lists its steps and channels as `li.connector`; the service cards are `.cx-card` (Needs you, Connected) and `.cx-avail` (Available).
 - A card that is signing in stays in the section where Connect was clicked until its "Connected" line is dismissed, so a recipe dismisses it before counting sections.
 - Connect on a catalog service ticks every account that could have it, Crew's set included; the sign-in recipes untick it, since adding the real address there would make yardd call the real service.

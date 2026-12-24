@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// A mate's face: the glossy sphere in its own colour, with the eyes and mouth
-/// of faces-board.html and the six states the home and the chat show — idle
-/// blinks, thinking gets a dots bubble, working a turning arc, waiting a pulsing
-/// ring, blocked a "!" badge and closed eyes, done happy eyes.
 struct MateFace: View {
-    /// The mate's avatar colour (`MatePaint.accent`): the exact colour, never the
-    /// deepened bubble shade.
     let color: String
     var face: String = "smile"
     var mood: MateMood = .idle
@@ -55,8 +49,6 @@ struct MateFace: View {
             pulsing = false
             blinking = false
             guard moving else { return }
-            // Stagger neighbouring faces. Motion pauses off screen and when
-            // Reduce Motion is enabled. Tiny reply signatures stay quiet.
             let beat = (face + color).utf8.reduce(0) { $0 + Int($1) } % 9
             try? await Task.sleep(for: .milliseconds(beat * 45 + 20))
             guard !Task.isCancelled else { return }
@@ -71,8 +63,6 @@ struct MateFace: View {
         }
         .accessibilityHidden(true)
     }
-
-    // MARK: The sphere
 
     private var sphere: some View {
         Circle()
@@ -92,9 +82,6 @@ struct MateFace: View {
             .shadow(color: .black.opacity(0.14), radius: size * 0.06, y: size * 0.035)
     }
 
-    // MARK: The state around it
-
-    /// Working: a 70° arc turning once every 1.4 s, 120% of the face across.
     private var arc: some View {
         Circle()
             .trim(from: 0, to: 0.184)
@@ -104,7 +91,6 @@ struct MateFace: View {
             .animation(!moving ? nil : .linear(duration: 1.4).repeatForever(autoreverses: false), value: spinning)
     }
 
-    /// Waiting on you: a ring that grows from the edge and fades, every 1.6 s.
     private var ring: some View {
         Circle()
             .stroke(accent, lineWidth: size * 0.03)
@@ -114,7 +100,6 @@ struct MateFace: View {
             .animation(!moving ? nil : .easeOut(duration: 1.6).repeatForever(autoreverses: false), value: pulsing)
     }
 
-    /// Thinking: a white bubble of three dots over the shoulder.
     private var thinkingBubble: some View {
         Capsule()
             .fill(.white)
@@ -134,7 +119,6 @@ struct MateFace: View {
             .offset(x: size * 0.41, y: -size * 0.48)
     }
 
-    /// Blocked: the "!" badge at the top right.
     private var blockedBadge: some View {
         Circle()
             .fill(Color(red: 0.173, green: 0.173, blue: 0.184))
@@ -148,15 +132,11 @@ struct MateFace: View {
             .offset(x: size * 0.4, y: -size * 0.4)
     }
 
-    // MARK: The eyes, mouth and expression
-
-    /// #15151A: the ink the face is drawn with on every colour.
     private static let ink = Color(red: 21.0 / 255, green: 21.0 / 255, blue: 26.0 / 255)
 
     private var bot: Bool { face == "bot" }
 
     private func paint(_ context: inout GraphicsContext, _ box: CGSize) {
-        // A local copy keeps the drawing helpers below from having to take it inout.
         let context = context
         let u = min(box.width, box.height) / 100
         let ink = Self.ink
@@ -178,7 +158,6 @@ struct MateFace: View {
             context.stroke(path, with: .color(color.opacity(opacity)), style: StrokeStyle(lineWidth: width * u, lineCap: .round, lineJoin: .round))
         }
 
-        // The bot's screen and its side dots stay through every state.
         if bot {
             let screen = CGRect(x: 20 * u, y: 31 * u, width: 60 * u, height: 28 * u)
             context.fill(Path(roundedRect: screen, cornerRadius: 14 * u), with: .color(ink.opacity(0.86)))
@@ -188,8 +167,6 @@ struct MateFace: View {
             }
         }
 
-        // Eyes: open and blinking, looking up while it thinks, shut when blocked,
-        // happy arcs when done.
         let glint = !bot && mood != .blocked && mood != .done
         switch mood {
         case .blocked:
@@ -227,7 +204,6 @@ struct MateFace: View {
             curve((57, 30), (65, 23), (72, 28), ink, 3.5, 0.85)
         }
 
-        // Mouth: one line by state, a bigger one for the expressions that smile.
         switch mood {
         case .blocked:
             var path = Path()
@@ -252,8 +228,6 @@ struct MateFace: View {
             }
         }
     }
-
-    // MARK: Animation
 
     private func settle() async {
         guard !reduceMotion else { return }

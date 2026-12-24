@@ -1,8 +1,3 @@
-//! The app's folder name on the Mac. macOS names an app after its folder
-//! (Finder, Dock, Spotlight, permission prompts), and an in-place update
-//! keeps the folder it found: an app updated from Switchyard still says
-//! Switchyard. It is renamed to Crew.app once nothing runs from inside it.
-
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -10,7 +5,6 @@ use std::{
 
 pub const NAME: &str = "Crew.app";
 
-/// The `.app` folder an executable runs from: `<bundle>/Contents/MacOS/<exe>`.
 pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
     let macos = exe.parent()?;
     let contents = macos.parent()?;
@@ -19,8 +13,6 @@ pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
     shaped.then(|| bundle.to_path_buf())
 }
 
-/// Still named for the old product: `Switchyard.app`, or a copy Finder named
-/// `Switchyard 2.app`. A name the user chose stays.
 pub fn is_old_name(bundle: &Path) -> bool {
     let Some(name) = bundle.file_name().and_then(|n| n.to_str()) else { return false };
     let name = name.to_ascii_lowercase();
@@ -29,10 +21,8 @@ pub fn is_old_name(bundle: &Path) -> bool {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Plan {
-    /// Already Crew, or a name the user chose.
     Keep,
     Rename { from: PathBuf, to: PathBuf },
-    /// A Crew.app is already there: both stay.
     Taken(PathBuf),
 }
 
@@ -48,8 +38,6 @@ pub fn plan(bundle: &Path, exists: impl Fn(&Path) -> bool) -> Plan {
     Plan::Rename { from: bundle.to_path_buf(), to }
 }
 
-/// Whether the folder holding the bundle takes a rename, asked without
-/// renaming anything: a folder that needs an administrator answers no.
 pub fn writable(dir: &Path) -> bool {
     let probe = dir.join(format!(".crew-rename-check-{}", std::process::id()));
     let ok = fs::create_dir(&probe).is_ok();
@@ -59,8 +47,6 @@ pub fn writable(dir: &Path) -> bool {
     ok
 }
 
-/// One rename in the same folder, so it is atomic. Never replaces: a Crew.app
-/// that appeared since the plan is left alone.
 pub fn rename(from: &Path, to: &Path) -> Result<(), String> {
     if to.exists() {
         return Err(format!("{} already exists", to.display()));
@@ -102,10 +88,7 @@ mod tests {
     #[test]
     fn an_old_bundle_becomes_crew_next_to_it() {
         let plan = plan(Path::new("/Applications/Switchyard.app"), |_| false);
-        assert_eq!(
-            plan,
-            Plan::Rename { from: PathBuf::from("/Applications/Switchyard.app"), to: PathBuf::from("/Applications/Crew.app") }
-        );
+        assert_eq!(plan, Plan::Rename { from: PathBuf::from("/Applications/Switchyard.app"), to: PathBuf::from("/Applications/Crew.app") });
         assert_eq!(super::plan(Path::new("/Applications/Crew.app"), |_| false), Plan::Keep);
     }
 
@@ -144,7 +127,6 @@ mod tests {
         let from = dir.join("Switchyard.app");
         fs::create_dir_all(&from).unwrap();
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
-        // Root writes anyway, so the check only means something for a user.
         if !writable(&dir) {
             assert!(rename(&from, &dir.join(NAME)).unwrap_err().contains("not writable"));
             assert!(from.is_dir());

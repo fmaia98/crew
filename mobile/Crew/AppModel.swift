@@ -3,7 +3,6 @@ import Observation
 import UserNotifications
 import CryptoKit
 
-/// The app's state above one host: which host, which session, voice, settings.
 @MainActor
 @Observable
 final class AppModel {
@@ -11,7 +10,6 @@ final class AppModel {
     private(set) var recent: [String] = UserDefaults.standard.stringArray(forKey: "hosts") ?? []
     var checking = false
     var connectError: String?
-    /// An address from a `crew://connect` link, waiting for the user to choose Connect.
     var linkedAddress: String?
     var selection: FeedRoute? {
         didSet {
@@ -31,23 +29,16 @@ final class AppModel {
     var showNew = false
     var showSettings = false
     var showConnect = false
-    /// The session whose workspace sheet is open, and its first tab.
     var workspace: String?
-    /// Threads opened in the selected Slack conversation.
     var slackPath: [SlackRoute] = []
-    /// Text the next Slack reply box opens with (the demo's screenshots).
     var slackDraft: String?
     var homeTab: HomeTab = .mates
-    /// The agent form: an agent's id, or `new`.
     var agentForm: FormRoute?
-    /// The automation form: `host` and the automation's id, or `new`.
     var automationForm: FormRoute?
     var workspaceTab = WorkspaceTab.terminal
-    /// Demo screenshots of the workspace: `keys` focuses the terminal.
     @ObservationIgnored var workspaceShot = ""
     let voice: VoiceController
     let demo: Bool
-    /// `-screen <name>` for screenshots: which screen the demo opens on.
     let screen: String?
 
     private(set) var notificationsDenied = false
@@ -60,7 +51,6 @@ final class AppModel {
         Data(SHA256.hash(data: Data(id.utf8))).base64EncodedString()
     }
 
-    // Opting in on one server must not share the token with a new one.
     private var notifyKey: String { "notify." + (yard?.host.absoluteString ?? "") }
     var notify: Bool {
         get { access(keyPath: \.notify); return UserDefaults.standard.bool(forKey: notifyKey) }
@@ -83,8 +73,6 @@ final class AppModel {
     }
 
     static func migrateLocalAlerts(_ defaults: UserDefaults) {
-        // Consume the local-only preference even on a disconnected launch.
-        // It must never override a later choice or grant permission for APNs.
         defer { defaults.removeObject(forKey: "notify") }
         guard defaults.bool(forKey: "notify"), let saved = defaults.string(forKey: "selectedHost"),
               let url = HostAddress.parse(saved) else { return }
@@ -109,9 +97,6 @@ final class AppModel {
         }
     }
 
-    // MARK: Hosts
-
-    /// Checks `/health`, then opens the socket; the host is saved once its first snapshot arrives.
     func connect(_ address: String) async {
         guard let url = HostAddress.parse(address) else {
             connectError = "Enter the host's HTTPS address, like https://yard.example.ts.net, without a path or login."
@@ -190,7 +175,6 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
 
-    /// The home's +: a new thing of the kind the selected tab lists.
     func newFromHome() {
         switch homeTab {
         case .mates: agentForm = FormRoute(host: "local", id: "new")
@@ -212,15 +196,12 @@ final class AppModel {
         yard.start()
         guard let screen else { return }
         if screen.hasPrefix("session:") || screen.hasPrefix("voice:") || screen.hasPrefix("artifact:") {
-            // Open it once the list knows it: a session picked before then is not shown.
             if let segment = screen.split(separator: ":", maxSplits: 2).dropFirst().first {
                 let id = String(segment)
                 yard.onConnected = { [weak self] in self?.selected = id }
             }
         }
         if screen.hasPrefix("slack") {
-            // slack, slack:<team>/<channel>, slack:<team>/<channel>/<bundled thread ts>,
-            // slack@:<team>/<channel> (the reply box in the middle of an @).
             let parts = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.split(separator: "/").map(String.init) } ?? []
             if screen.hasPrefix("slack@") { slackDraft = "Can you check the release notes @" }
             yard.onConnected = { [weak self] in
@@ -228,16 +209,12 @@ final class AppModel {
                 if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
             }
         }
-        // `home`, `agents` (the same mates home), `automations`; `agent-edit:<id>`,
-        // `automation-edit:<id>`, `agent-start:<id>`.
         let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
         if screen.hasPrefix("automation") { homeTab = .automations }
-        // Forms read the record when they open: once the snapshot is in.
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("agent-start:") { selection = .agent(arg) }
         if screen.hasPrefix("work:") {
-            // work:<session>:<terminal|keys|processes>
             let parts = screen.split(separator: ":").map(String.init)
             let id = parts.count > 1 ? parts[1] : "d1"
             workspaceShot = parts.count > 2 ? parts[2] : ""
@@ -256,8 +233,6 @@ final class AppModel {
         if screen == "connect" { self.yard = nil }
     }
 
-    // MARK: Lifecycle
-
     func scene(_ phase: ScenePhase) {
         active = phase == .active
         switch phase {
@@ -265,13 +240,10 @@ final class AppModel {
             yard?.resume()
             if notify { Task { await refreshNotificationPermission() } }
         case .background:
-            // Recording and speech stop in the background; sessions go on on the host.
             voice.turnOff()
         default: break
         }
     }
-
-    // MARK: Notifications
 
     func setNotify(_ on: Bool) async {
         guard on else {
@@ -388,8 +360,6 @@ final class AppModel {
         pendingNotification = hash
         openPendingNotification()
         guard pendingNotification != nil else { return }
-        // Remote snapshots arrive after the hub. Never leave an unrelated
-        // conversation on screen, or let a late snapshot override a newer tap.
         selection = nil
         yard.resume()
         notificationTimeout = Task { [weak self] in
@@ -413,7 +383,6 @@ final class AppModel {
         if session.automation != nil { homeTab = .automations }
         else if session.agent != nil || yard.agentOf(session) != nil { homeTab = .mates }
         else { homeTab = .sessions }
-        // Reopen Chat even if this exact mate is already showing its Slack tab.
         notificationOpen += 1
         selected = session.id
         yard.resume()

@@ -21,6 +21,7 @@ yv iso down
 ## Recipes
 
 ### reply-renders
+
 Expect at both viewports: the prompt and the fake's reply "Echo: TEST-say hello".
 
 ```sh
@@ -28,6 +29,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.thread","text":"TEST-s
 ```
 
 ### messages-carry-their-hour
+
 Viewports: both
 Every message says when it was sent: the hour under a bubble, and above each
 answer (beside the agent's name in an agent's conversation). A log from an
@@ -39,6 +41,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.bubble-time","text":":
 ```
 
 ### markdown-table-renders
+
 Viewports: both
 An agent's Markdown table renders as a table (header cells, one row per line), not as raw `| a | b |` text, and a wide one scrolls inside the thread instead of widening the page at 390 px.
 
@@ -48,6 +51,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":{"css":".prose table th","ha
 ```
 
 ### markdown-blocks-without-blank-lines
+
 Viewports: both
 A heading or a list right under a line of text, with no blank line between them, still renders as a heading and a list, not as raw `## ` and `- ` text.
 
@@ -57,6 +61,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":{"css":".prose h3","hasText"
 ```
 
 ### web-links-open-outside-the-thread
+
 Viewports: both
 A labeled web link and a bare URL open in a new tab. A local file link is a
 download button (see `file-links-download`); inline code and other schemes stay
@@ -68,6 +73,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:link:Review and commen
 ```
 
 ### thinking-folds
+
 A finished turn with thinking folds into "Worked for …"; opening it shows the
 thought's first line.
 
@@ -76,6 +82,7 @@ yv drive 'session:{{sid_think}}' --steps '[{"expect":"css:.thread","text":"Thoug
 ```
 
 ### edit-shows-diff
+
 An edit shows the file and its diff lines inline.
 
 ```sh
@@ -83,6 +90,7 @@ yv drive 'session:{{sid_edit}}' --steps '[{"expect":"css:.thread","text":"src/li
 ```
 
 ### failed-turn-shows-error
+
 The engine's error shows in the thread.
 
 ```sh
@@ -90,6 +98,7 @@ yv drive 'session:{{sid_fail}}' --steps '[{"expect":"css:.error-line","text":"fa
 ```
 
 ### follow-up-turn
+
 A reply typed in the session runs a second turn in the same thread.
 
 ```sh
@@ -98,6 +107,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","status":"idle"}]}'
 ```
 
 ### claude-session-renders
+
 A Claude session (scripted sidecar) renders like a Codex one.
 
 ```sh
@@ -105,6 +115,7 @@ yv drive 'session:{{sid_claude}}' --steps '[{"expect":"css:.thread","text":"Echo
 ```
 
 ### reply-to-part-of-answer
+
 Selecting part of an agent's answer shows a Comment button over the selection;
 pressing it puts the selection in a quote card above the reply box (not into
 the text) with its own comment field, which takes the caret. A second Comment
@@ -118,6 +129,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.thread","text":"Echo: 
 ```
 
 ### comments-go-with-their-parts
+
 Comments on two parts of an answer stay apart (owner: with several parts
 quoted, the agent could not tell which remark was about which). Each card is
 numbered and has its own comment; the quoted parts are marked in the answer
@@ -131,6 +143,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.thr
 ```
 
 ### no-reply-on-own-message
+
 Viewports: desktop
 Selecting text in your own prompt bubble offers no Comment button.
 
@@ -139,6 +152,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"eval":"(() => { c
 ```
 
 ### queue-a-message-while-working
+
 Like Claude Code: while a turn runs the reply box stays open, "Add to queue"
 puts the message under "Queued" above the box and empties the box, and the
 agent gets it at its next step, in the same turn: here the approved command
@@ -155,6 +169,7 @@ yv state --expect '{"sessions":[{"id":"{{busy_desktop}}","status":"idle"}]}'
 ```
 
 ### remove-a-queued-message
+
 Viewports: desktop
 × drops a queued message: it leaves the list, does not come back to the reply
 box, and never reaches the agent.
@@ -165,6 +180,7 @@ yv drive 'session:{{dropq_sid}}' --viewport desktop --steps '[{"fill":"label:Mes
 ```
 
 ### steer-a-running-turn
+
 A message sent while the agent runs commands reaches it before its answer:
 the answer accounts for it, in one turn, and the message shows where it went in.
 The commands it interrupted still finish as succeeded, not failed.
@@ -179,6 +195,7 @@ yv state --expect '{"sessions":[{"id":"{{steps_sid}}","status":"idle"}]}'
 ```
 
 ### steer-a-selected-queued-message
+
 Viewports: both
 Steer sends one queued message into the active turn, ahead of the other queued message.
 
@@ -190,6 +207,7 @@ yv drive 'session:{{manual_steer_mobile}}' --viewport mobile --steps '[{"fill":"
 ```
 
 ### stop-returns-the-queue
+
 Viewports: desktop
 Stop ends the turn and puts what was queued back in the reply box, unsent.
 
@@ -199,6 +217,7 @@ yv drive 'session:{{slowq_sid}}' --viewport desktop --steps '[{"expect":"css:.th
 ```
 
 ### edit-a-queued-message
+
 Viewports: desktop
 Edit takes a queued message back into the reply box; so does the up arrow in
 an empty box.
@@ -209,6 +228,7 @@ yv drive 'session:{{editq_sid}}' --viewport desktop --steps '[{"fill":"label:Mes
 ```
 
 ### edit-a-queued-reply-keeps-its-quotes
+
 Viewports: desktop
 A queued message that starts with quotes (a Reply, or `> ` lines typed by
 hand) shows its text in the queue with a quote count, and Edit brings the
@@ -220,6 +240,7 @@ yv drive 'session:{{quoteq_sid}}' --viewport desktop --steps '[{"fill":"label:Me
 ```
 
 ### draft-survives-switching-sessions
+
 Text typed in a session's reply box and files attached to it stay there while
 you look at another session and come back. Each session keeps its own draft,
 and a sent draft does not come back.
@@ -231,6 +252,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"fill":"label:Messa
 ```
 
 ### workspace-subagents
+
 Viewports: both
 The workspace opens on Terminal. Subagents shows the session's agents and their expandable steps and reports.
 
@@ -242,6 +264,7 @@ yv drive 'session:{{workspace_agents_mobile}}' --viewport mobile --steps '[{"exp
 ```
 
 ### workspace-subagents-line-up
+
 Viewports: both
 Several subagents at once, one with a two-line task and two still running:
 each is its own card with space between cards (none overlapping), and every
@@ -255,6 +278,7 @@ yv drive 'session:{{fan_mobile}}' --viewport mobile --steps '[{"click":"role:but
 ```
 
 ### subagent-nests-and-expands
+
 A Claude subagent (the Agent tool) shows as one entry in the work log: its
 description, its type and how long it took; collapsed, its steps stay out of
 the list. Opening it shows the steps it took, nested, and its report. The
@@ -267,6 +291,7 @@ yv drive 'session:{{sub_sid}}' --steps '[{"expect":"css:.thread","text":"Echo: [
 ```
 
 ### fold-names-the-subagent
+
 A finished turn that ran a subagent says so on its folded line: "Ran 1
 subagent", not the catch-all "1 other step" (#410). At both viewports.
 
@@ -276,6 +301,7 @@ yv drive 'session:{{fold_sub_sid}}' --steps '[{"expect":"css:.thread","text":"Ec
 ```
 
 ### working-line-stays-in-view
+
 A long thread scrolled to the bottom: after Send, the "Working" line is inside
 the visible thread from its first frame. It appears with the session's status,
 just after the event that scrolled, so it used to sit below the fold until the
@@ -293,6 +319,7 @@ yv drive 'session:{{wl}}' --viewport mobile --steps '[{"expect":"css:.thread","t
 ```
 
 ### pr-link-hover-card
+
 Viewports: both
 A GitHub PR link in an answer is a real link (a bare URL shows as
 `owner/repo#number`, as on GitHub; a local file link is a download button, not a PR link). A mouse
@@ -307,6 +334,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":{"css":".prose a.pr-link","h
 ```
 
 ### pr-link-card-states
+
 Viewports: desktop
 A merged PR gets a Merged pill, a draft a Draft pill and "No checks", and a
 long title wraps inside the card. Hovering one link after another swaps the card.
@@ -317,6 +345,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"hover":{"css":".p
 ```
 
 ### pr-link-card-error
+
 Viewports: both
 A PR gh cannot find shows the card with why, not a page banner. The failed
 `pr.peek` reply is the point here, so errors are allowed.
@@ -327,6 +356,7 @@ yv drive 'session:{{sid_echo}}' --allow-errors --steps '[{"hover":{"css":".prose
 ```
 
 ### pr-link-keyboard-and-touch
+
 Viewports: both
 Keyboard focus on a PR link opens its card and Escape closes it. A tap is
 not a hover: it follows the link (here caught before it leaves the page)
@@ -339,6 +369,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"document.ad
 ```
 
 ### links-inside-bold-text
+
 Viewports: both
 Bold recommendations keep their link labels, open the correct destinations, turn
 a local file into a download button, and keep literal code and other schemes inert.
@@ -361,6 +392,7 @@ yv drive 'session:{{sid_echo}}' --steps '[
 ```
 
 ### file-links-download
+
 Viewports: both
 A file the agent links opens in the workspace from the session's host, whatever
 dialect the link is in: a path relative to the session's folder with a line
@@ -412,6 +444,7 @@ yv drive 'session:{{files_sid}}' --allow-errors --steps '[
 ```
 
 ### file-viewer-kinds
+
 Viewports: both
 The workspace's file view fits the file: Markdown as a document (heading sizes,
 quotes, links that open files beside it), a CSV as a grid with its row and
@@ -466,6 +499,7 @@ yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-l
 ```
 
 ### file-viewer-diagrams
+
 Viewports: both
 HTML artifacts render in an isolated, offline frame with host zoom controls and
 a source view. Standalone Mermaid files open editable copies in Canvas using the chat's safe renderer, and SVG
@@ -523,6 +557,7 @@ yv drive 'session:{{diagrams_sid}}' --steps '[
 ```
 
 ### file-reload-reads-it-again
+
 Viewports: both
 An open file does not follow the disk by itself: after the agent edits it, the
 file's Reload button reads it again and shows the new content and line count.
@@ -565,6 +600,7 @@ done
 ```
 
 ### numbered-steps-across-code-blocks
+
 Viewports: both
 Numbered steps with a code block under each keep their numbers in the answer:
 the step after a code block shows 2, not 1 again.
@@ -575,6 +611,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":{"css":".prose li","hasText"
 ```
 
 ### history-reloads-after-resync
+
 Viewports: both
 When the socket falls behind, yardd resends a snapshot on the same connection, and a running session's next event can arrive before the page asks for history again. The conversation must reload instead of going blank with only "Working" left. The drive delivers that snapshot and an event straight to the page's socket handler.
 
@@ -583,6 +620,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect": "css:.thread", "text": "Ech
 ```
 
 ### copy-commands-code-and-output
+
 Viewports: both
 Copy sits on what an engine asks to run and what it sends back: the command
 in an approval card, the command on its step (inside "Worked for"), and every
@@ -610,6 +648,7 @@ yv drive 'session:{{copy_cmd_mobile}}' --viewport mobile --steps '[{"click":"rol
 ```
 
 ## Gotchas
+
 - Recipes share one isolated yardd and run in order, and several send to `sid_echo`: by `reply-to-part-of-answer` its first answer is scrolled out of view at 390 px, so that recipe scrolls the paragraph into view before selecting it (a user only selects what they see).
 - A failed turn leaves the session status `idle` in the sidebar, with the red error line in the thread.
 - `role:button:Edit` matches names by substring, so with the seeded `[edit] TEST-fix the greeting` in the sidebar it can click that row and open the other session instead of the queued message's Edit. Target it with `{"role":"button","name":"Edit","exact":true}`, as `edit-a-queued-message` does (patrol 2026-11-27).

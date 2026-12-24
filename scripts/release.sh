@@ -1,17 +1,6 @@
 #!/usr/bin/env bash
-# Releases Crew X.Y.Z in one step. Write the version's CHANGELOG.md
-# section first (it becomes the release notes), then:
-#   scripts/release.sh 0.21.0            # open the release PR, auto-merge on
-#   scripts/release.sh 0.21.0 --dry-run  # make the commit, show it, push nothing
-# It builds the release commit from origin/main in a temporary worktree, so
-# this checkout is never switched: the changelog section from here, and every
-# version (yardd, the app, tauri.conf.json, Cargo.lock) set to X.Y.Z. main is
-# protected, so the commit goes up as a PR that merges itself (squash) once the
-# required checks pass. That merge starts .github/workflows/release.yml, which
-# tests the commit, builds, signs and publishes the release and tags it vX.Y.Z.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# Cargo is often only in a login shell's PATH (rustup on Homebrew, ~/.cargo).
 PATH="$PATH:$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin"
 
 usage() { echo "usage: scripts/release.sh X.Y.Z [--dry-run]" >&2; exit 1; }
@@ -23,7 +12,6 @@ mode="${2:-}"
 [ -z "$mode" ] || [ "$mode" = --dry-run ] || usage
 printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
 
-# The section, heading included, up to the next version's heading.
 section() { awk -v v="$version" '$0 ~ "^## " v "( |$)" { on = 1; print; next } /^## / { on = 0 } on' "$1"; }
 notes="$(section CHANGELOG.md)"
 [ -n "$notes" ] || fail "CHANGELOG.md has no '## $version' section yet"
@@ -48,8 +36,6 @@ printf '%s\n' "$notes" > "$work/section.md"
 
 (
   cd "$work/tree"
-  # main's changelog with this version's section from here, newest first:
-  # it goes before the first version heading, replacing any older draft of it.
   awk -v v="$version" -v f="$work/section.md" '
     $0 ~ "^## " v "( |$)" { skip = 1; next }
     /^## / { skip = 0; if (!done) { while ((getline line < f) > 0) print line; print ""; done = 1 } }
@@ -58,17 +44,15 @@ printf '%s\n' "$notes" > "$work/section.md"
   ' CHANGELOG.md > "$work/CHANGELOG.md"
   mv "$work/CHANGELOG.md" CHANGELOG.md
 
-  # The first "version" line in each file is the package's own.
-  set_version() { # file, prefix before the quoted version
+  set_version() {
     awk -v p="$2" -v v="$version" '!done && index($0, p "\"") == 1 { print p "\"" v "\"" (index($0, "\",") ? "," : ""); done = 1; next } { print }' "$1" > "$1.tmp"
     mv "$1.tmp" "$1"
   }
   set_version crates/yardd/Cargo.toml 'version = '
   set_version app/src-tauri/Cargo.toml 'version = '
   set_version app/src-tauri/tauri.conf.json '  "version": '
-  cargo metadata --format-version 1 >/dev/null # refreshes Cargo.lock
+  cargo metadata --format-version 1 >/dev/null
 
-  # release.yml checks the same, so a mistake here stops before the PR.
   lock() { awk -v n="$1" '$0 == "name = \"" n "\"" { getline; sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' Cargo.lock; }
   [ "$(lock yardd)" = "$version" ] && [ "$(lock crew)" = "$version" ] || fail "Cargo.lock did not pick up $version"
   [ "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' app/src-tauri/tauri.conf.json)" = "$version" ] || fail "tauri.conf.json did not pick up $version"

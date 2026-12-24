@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// One Slack conversation, drawn as Slack draws it: pictures, messages
-/// grouped by author and day, app messages with their cards, reactions,
-/// threads, and a reply box that posts as him.
 struct SlackConversationView: View {
     let yard: Yard
     let team: String
@@ -61,13 +58,11 @@ struct SlackConversationView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(conversation?.name ?? "Slack")
         .accessibilityIdentifier("slack-conversation-\(channel)")
-        // Loaded once per connection; live messages keep it current.
         .task(id: online && slack.connected && conversation != nil ? slack.epoch : -1) {
             guard online, slack.connected, conversation != nil else { return }
             yard.slackLoad(team: team, channel: channel)
             await yard.slackPeople()
         }
-        // Read up to the newest message shown, here and in Slack.
         .onChange(of: newest, initial: true) { _, ts in
             guard let ts, let c = yard.slack.conversation(team, channel), ts > c.lastRead else { return }
             yard.slackRead(team: team, channel: channel, ts: ts)
@@ -75,7 +70,6 @@ struct SlackConversationView: View {
     }
 }
 
-/// A thread: its first message, then the replies, and a box that answers in it.
 struct SlackThreadView: View {
     let yard: Yard
     let team: String
@@ -113,7 +107,6 @@ struct SlackMessageList: View {
     let team: String
     let channel: String
     let page: SlackPage?
-    /// A thread's ts: its first message stands apart from the replies.
     let thread: String?
     @State private var problem: String?
 
@@ -204,7 +197,6 @@ struct SlackMessageRow: View {
     let face: String
     let users: [String: String]
     let me: String
-    /// Where "N replies" goes; nil inside a thread.
     let thread: SlackRoute?
     let react: (String, Bool) -> Void
 
@@ -296,7 +288,6 @@ struct SlackMessageRow: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Color.secondary.opacity(0.1), in: .rect(cornerRadius: 8))
-                // Its page in Slack: the file itself is not kept or loaded here.
                 if let url = SlackLayout.pictureURL(f.url) {
                     Link(destination: url) { label }
                         .buttonStyle(.plain)
@@ -332,8 +323,6 @@ struct SlackMessageRow: View {
     }
 }
 
-/// An attachment as Slack draws one: its coloured bar, then its author,
-/// title (a link when it has one), text, fields and footer.
 struct SlackAttachmentCard: View {
     let a: SlackAttachment
     let users: [String: String]
@@ -370,7 +359,6 @@ struct SlackAttachmentCard: View {
     }
 
     private var fields: some View {
-        // Short fields sit two to a row, as in Slack.
         Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 6) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
@@ -416,7 +404,6 @@ struct SlackAttachmentCard: View {
 }
 
 extension Color {
-    /// `#rrggbb` (or without the #), as Slack's attachments carry it.
     init?(slackHex: String) {
         let hex = slackHex.hasPrefix("#") ? String(slackHex.dropFirst()) : slackHex
         guard hex.count == 6, let v = UInt32(hex, radix: 16) else { return nil }
@@ -424,8 +411,6 @@ extension Color {
     }
 }
 
-/// Slack's markup as SwiftUI text: inline runs as one attributed text,
-/// code blocks and quotes as blocks of their own.
 struct SlackTextView: View {
     let text: String
     let users: [String: String]
@@ -480,7 +465,6 @@ struct SlackTextView: View {
         var out: [Block] = []
         var run: [SlackNode] = []
         func flush() {
-            // A block's own line breaks stay out of the run around it.
             if !blank(run) { out.append(.inline(trim(run))) }
             run = []
         }
@@ -555,7 +539,6 @@ struct SlackTextView: View {
     }
 }
 
-/// Chips that wrap onto as many lines as they need.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
 
@@ -598,5 +581,4 @@ struct FlowLayout: Layout {
     }
 }
 
-/// SwiftUI's text attributes by name: UIKit has attributes of the same names.
 private typealias SwiftUIKeys = AttributeScopes.SwiftUIAttributes

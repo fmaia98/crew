@@ -1,8 +1,5 @@
 import Foundation
 
-/// A pretend yardd for the demo and screenshots: the bundled snapshot and
-/// histories, and a scripted echo for anything sent. Times are moved so the
-/// sessions look recent.
 @MainActor
 final class DemoTransport: YardTransport {
     var onMessage: ((JSON) -> Void)?
@@ -46,7 +43,6 @@ final class DemoTransport: YardTransport {
         automations = data["snapshot"]["automations"].list.map { a in
             var o = rebase(a, keys: ["nextRun", "createdAt"]).object ?? [:]
             if a["lastRun"].object != nil { o["lastRun"] = rebase(a["lastRun"], keys: ["at"]) }
-            // A clock schedule's next run is at its time, whenever the demo opens.
             let s = Schedule(a["schedule"])
             var match: DateComponents?
             switch s {
@@ -72,7 +68,6 @@ final class DemoTransport: YardTransport {
         slack.deliver = { [weak self] after, make in self?.deliver(after: after, make) }
     }
 
-    /// His Slack, in slack-demo.json.
     private(set) var slack: DemoSlack!
     private static func clock(_ t: String) -> DateComponents {
         let p = t.split(separator: ":").compactMap { Int($0) }

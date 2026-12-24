@@ -1,9 +1,5 @@
 import Foundation
 
-/// Agent Markdown as blocks. Inline marks (emphasis, code, links) are left to
-/// `AttributedString(markdown:)`; this splits what it does not handle: code
-/// fences, headings, lists, quotes, tables and rules. Agent output is
-/// untrusted: it only ever becomes text views.
 enum MarkdownBlock: Equatable, Identifiable {
     case heading(level: Int, text: String)
     case paragraph(String)
@@ -47,7 +43,6 @@ enum Markdown {
         while i < lines.count {
             let line = lines[i]
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            // A fence; an unclosed one (still streaming) runs to the end.
             if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
                 flush()
                 let fence = String(trimmed.prefix(3))
@@ -95,11 +90,9 @@ enum Markdown {
                 let ordered = listItem(line)!.ordered
                 while i < lines.count {
                     if let item = listItem(lines[i]) {
-                        // A top-level marker of the other kind starts another list.
                         if item.ordered != ordered, item.item.depth == 0 { break }
                         items.append(item.item)
                     } else if !lines[i].trimmingCharacters(in: .whitespaces).isEmpty, lines[i].hasPrefix("  "), !items.isEmpty {
-                        // A wrapped line of the item above.
                         items[items.count - 1].text += " " + lines[i].trimmingCharacters(in: .whitespaces)
                     } else { break }
                     i += 1
@@ -161,7 +154,6 @@ enum Markdown {
         return nil
     }
 
-    /// Inline Markdown as attributed text; plain text when it does not parse.
     static func inline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)

@@ -105,6 +105,8 @@ For each open patrol PR:
      found; zoom crops (`verify/yv annotate`), then full before/after pairs per
      viewport, all as `verify-assets` URLs (`verify/yv assets push`); the test
      plan; the Verification section from `evidence publish`. End with `<!-- yv:agent -->`.
+     No screen changed? Show the test or command with `verify/yv term`. Run
+     `verify/yv pr visuals --body-file <body>` before you open it.
    - Link the finding issue; set it to `pr-open`.
    - Start the verifier: `verify/yv loop run verify --pr <N>`. On PASS or
      PASS+NOTES it runs `verify/yv land merge <N>` itself.

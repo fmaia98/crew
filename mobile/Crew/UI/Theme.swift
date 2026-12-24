@@ -2,18 +2,13 @@ import SwiftUI
 import UIKit
 
 extension Color {
-    /// The web UI's tokens (ui/src/styles.css), so both feel like one product.
     static let yardInfo = Color(red: 0.184, green: 0.435, blue: 0.929)
     static let yardOk = Color(red: 0.122, green: 0.616, blue: 0.333)
     static let yardWarn = Color(red: 0.851, green: 0.604, blue: 0.0)
     static let yardBad = Color(red: 0.706, green: 0.137, blue: 0.094)
     static let yardMerged = Color(red: 0.478, green: 0.247, blue: 0.82)
-    /// The conversation's highlight: ink in light mode, near white in dark, so
-    /// bubbles, links and the send button stay neutral like the web page.
     static let yardAccent = Color.primary
-    /// What sits on `yardAccent` (the send button's arrow).
     static let yardOnAccent = Color(uiColor: .systemBackground)
-    /// The user's bubble: the web page's grey fill.
     static let yardBubble = Color(uiColor: .secondarySystemBackground)
     static let yardGraphite = Color(uiColor: UIColor { style in
         style.userInterfaceStyle == .dark
@@ -22,8 +17,6 @@ extension Color {
     })
 }
 
-/// A 20 pt bubble; the top corner on the sender's side is 6 pt when it continues
-/// a run of messages (the design's "corner shrinks between consecutive bubbles").
 func bubbleShape(leading: Bool, topFlush: Bool) -> UnevenRoundedRectangle {
     UnevenRoundedRectangle(
         topLeadingRadius: leading && topFlush ? 6 : 20,
@@ -34,7 +27,6 @@ func bubbleShape(leading: Bool, topFlush: Bool) -> UnevenRoundedRectangle {
 }
 
 extension Engine {
-    /// Each engine's colour, as its maker uses it.
     var tint: Color {
         switch self {
         case .claude: Color(red: 0.85, green: 0.47, blue: 0.34)
@@ -59,7 +51,6 @@ extension Engine {
 }
 
 struct MatePaint {
-    // The eight named base colours in ui/src/faces.ts.
     private static let palette: [String: UInt32] = [
         "blue": 0x1084fe, "green": 0x00c972, "amber": 0xff9800, "rose": 0xff309b,
         "violet": 0x9159fe, "teal": 0x00bca6, "orange": 0xff6700, "slate": 0xa3a3a3
@@ -69,9 +60,6 @@ struct MatePaint {
     let ink: Color
     let avatarTint: Color
 
-    /// The bubble shades that carry white text, from the owner's swatches
-    /// (swatches-board.html): blue, rose and violet stay as they are; green, amber,
-    /// teal, orange and slate are deepened. Avatars keep the exact colour.
     private static let bubbles: [String: UInt32] = [
         "blue": 0x1084fe, "rose": 0xff309b, "violet": 0x9159fe, "green": 0x009b58,
         "amber": 0xc27400, "teal": 0x009684, "orange": 0xe35c00, "slate": 0x868686
@@ -86,12 +74,9 @@ struct MatePaint {
         let baseBlue = Double(rgb & 255)
         let accent = Color(red: baseRed / 255, green: baseGreen / 255, blue: baseBlue / 255)
         self.accent = accent
-        // On very dark custom colours, leave some light in the face's shading.
         avatarTint = custom == nil ? accent : Color(
             red: max(baseRed / 255, 0.16), green: max(baseGreen / 255, 0.16), blue: max(baseBlue / 255, 0.16)
         )
-        // A preset has its own bubble shade; a custom colour is deepened until
-        // white text reads on it.
         if custom == nil, let bubble = Self.bubbles[name] {
             fill = Color(red: Double((bubble >> 16) & 255) / 255, green: Double((bubble >> 8) & 255) / 255, blue: Double(bubble & 255) / 255)
             ink = .white
@@ -104,7 +89,6 @@ struct MatePaint {
         var red = baseRed / 255
         var green = baseGreen / 255
         var blue = baseBlue / 255
-        // Match the outgoing bubble shades in ui/src/faces.ts.
         while 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue) > 0.16 {
             strength *= 0.9
             red = (baseRed * strength).rounded() / 255
@@ -126,7 +110,6 @@ struct MatePaint {
     }
 }
 
-/// A rounded square with the engine's mark.
 struct EngineBadge: View {
     let engine: Engine
     var size: CGFloat = 36
@@ -144,7 +127,6 @@ struct EngineBadge: View {
     }
 }
 
-/// Where a session is: a breathing dot while it works, a hand when it waits for you.
 struct StatusMark: View {
     let session: SessionMeta
 
@@ -197,7 +179,6 @@ struct PulsingDot: View {
     }
 }
 
-/// "3 m", "2 h", "Yesterday": short, for list rows.
 func shortAge(_ date: Date, now: Date = .now) -> String {
     let s = now.timeIntervalSince(date)
     if s < 60 { return "now" }
@@ -207,7 +188,6 @@ func shortAge(_ date: Date, now: Date = .now) -> String {
     return date.formatted(.dateTime.month(.abbreviated).day())
 }
 
-/// "Worked for 1m 12s".
 func duration(_ ms: Double) -> String {
     let s = Int((ms / 1000).rounded())
     if s < 60 { return "\(max(1, s))s" }
@@ -216,13 +196,11 @@ func duration(_ ms: Double) -> String {
     return "\(m / 60)h \(m % 60)m"
 }
 
-/// A path with the home folder as ~.
 func tildePath(_ path: String, home: String?) -> String {
     guard let home, !home.isEmpty, path.hasPrefix(home) else { return path }
     return "~" + path.dropFirst(home.count)
 }
 
-/// A soft, slowly drifting backdrop that gives the glass something to refract.
 struct AuroraBackground: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 20)) { context in
@@ -254,7 +232,6 @@ struct AuroraBackground: View {
 }
 
 extension View {
-    /// Keep controls native, with the same quiet rows and ink as the conversation.
     func crewList() -> some View {
         listStyle(.plain)
             .listSectionSpacing(.compact)

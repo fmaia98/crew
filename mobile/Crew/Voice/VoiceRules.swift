@@ -1,13 +1,7 @@
 import Foundation
 
-// The voice rules, ported from ui/src/voice.ts: what is read aloud, echo and
-// stop words, the cue a session gives, and voice mode's state machine. Pure,
-// so the unit tests cover them; VoiceController drives the audio.
-
 enum VoiceRules {
-    /// How long a pause in speech has to be before voice mode sends.
     static let silence: Duration = .milliseconds(1500)
-    /// Longest answer read aloud; the rest stays on screen.
     static let speakMax = 2500
 
     private static let code = "Code block omitted."
@@ -34,8 +28,6 @@ enum VoiceRules {
         }
     }
 
-    /// One line of Markdown as words: links read as their text, a bare URL as
-    /// "a link", code and emphasis marks dropped.
     static func inlineSpeech(_ line: String) -> String {
         var s = line
         s = replace(s, #"!\[[^\]]*\]\([^)]*\)"#, "")
@@ -55,7 +47,6 @@ enum VoiceRules {
     private static let listItem = #"^\s*(?:[-*+]|\d{1,9}[.)])\s+(.*)$"#
     private static let quote = #"^\s{0,3}>\s?(.*)$"#
 
-    /// An agent's Markdown answer as text a speech engine can read: prose only.
     static func speakable(_ markdown: String, max: Int = speakMax) -> String {
         let lines = markdown.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").components(separatedBy: "\n")
         var parts: [String] = []
@@ -99,7 +90,6 @@ enum VoiceRules {
             para.append(inlineSpeech(q?[1] ?? line).trimmingCharacters(in: .whitespaces))
             i += 1
         }
-        // The last paragraph keeps its own ending: it may be a fragment on purpose.
         let tail = para.joined(separator: " ").trimmingCharacters(in: .whitespaces)
         if !tail.isEmpty { parts.append(tail) }
         let text = replace(parts.joined(separator: " "), #"\s+"#, " ").trimmingCharacters(in: .whitespaces)
@@ -117,7 +107,6 @@ enum VoiceRules {
         return "\(cut.trimmingCharacters(in: .whitespaces))… The rest is on screen."
     }
 
-    /// Text in sentence-sized pieces, so Stop and talking over it are quick.
     static func speechChunks(_ text: String, max: Int = 200) -> [String] {
         guard let re = try? NSRegularExpression(pattern: #"[^.!?]+(?:[.!?]+["')\]]*|$)"#) else { return [text] }
         let sentences = re.matches(in: text, range: NSRange(text.startIndex..., in: text))
@@ -142,7 +131,6 @@ enum VoiceRules {
         return chunks
     }
 
-    /// Dictated words go after what is already in the box.
     static func joinDictation(_ base: String, _ spoken: String) -> String {
         if spoken.isEmpty { return base }
         if base.isEmpty || base.last?.isWhitespace == true { return base + spoken }
@@ -154,8 +142,6 @@ enum VoiceRules {
         return String(cleaned).split(separator: " ").map(String.init)
     }
 
-    /// Whether what the microphone picked up is the answer coming out of the
-    /// speaker rather than the user: most of its words are in the answer.
     static func isEcho(_ heard: String, speaking: String) -> Bool {
         let got = words(heard)
         if got.isEmpty { return true }
@@ -163,13 +149,10 @@ enum VoiceRules {
         return Double(got.filter { said.contains($0) }.count) / Double(got.count) >= 0.7
     }
 
-    /// "Stop" said over an answer ends the speech; it is not a message.
     static func isStopWord(_ text: String) -> Bool {
         let joined = words(text).joined(separator: " ")
         return matches(joined, #"^(?:ok(?:ay)? )?(?:stop(?: it| talking| speaking)?|quiet|be quiet|silence|shh+|hush|cancel|enough)$"#) != nil
     }
-
-    // MARK: Cues
 
     enum CueKind: Equatable { case answer, approval, failed, stopped }
 
@@ -178,8 +161,6 @@ enum VoiceRules {
         var text: String
     }
 
-    /// One line of text for speech: Markdown marks and newlines dropped, capped.
-    /// As `plainLine` in ui/src/notify.ts.
     static func plainLine(_ s: String, _ max: Int = 160) -> String {
         var line = replace(s, #"```[^\n]*\n?"#, "")
         line = replace(line, #"!?\[([^\]]*)\]\([^)]*\)"#, "$1")
@@ -190,9 +171,6 @@ enum VoiceRules {
         return String(line.prefix(max - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 
-    /// What voice mode would say about the session as its items stand: an
-    /// approval waiting, or how the current turn ended. `key` names that
-    /// moment, so the composer speaks when it changes.
     static func cue(_ items: [Item]) -> (key: String, cue: Cue)? {
         let turn = Array(items[ThreadReducer.turnStart(items)...])
         for it in turn.reversed() {
@@ -217,12 +195,8 @@ enum VoiceRules {
         return (key, Cue(kind: .answer, text: text.isEmpty ? "Done." : text))
     }
 
-    // MARK: Voice mode
-
     enum Phase: Equatable { case off, listening, waiting, speaking }
 
-    /// `after` is where speaking goes when it ends: back to listening, or to
-    /// waiting when it announced an approval (answered on screen, never by voice).
     struct Mode: Equatable {
         var phase: Phase
         var after: After
@@ -232,16 +206,12 @@ enum VoiceRules {
 
     enum Input: Equatable {
         case on, off
-        /// New words that are the user's, not an echo of the answer.
         case heard
         case silence(hasText: Bool)
-        /// The composer sent a message (after the pause, or by hand).
         case sent
         case cue(Cue)
-        /// The speech engine finished (or dropped) what it was saying.
         case spoken
         case stop
-        /// Recognition cannot go on (blocked, no microphone).
         case failed
     }
 
@@ -249,9 +219,6 @@ enum VoiceRules {
 
     static let greeting = "Voice mode on."
 
-    /// One step of voice mode: the next mode, and what the composer must do.
-    /// The microphone stays on while an answer is read so the user can talk
-    /// over it; it is off while the agent works.
     static func step(_ mode: Mode, _ input: Input) -> (mode: Mode, effects: [Effect]) {
         let same = (mode, [Effect]())
         func speak(_ text: String, _ after: Mode.After) -> (Mode, [Effect]) {

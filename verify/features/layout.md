@@ -24,6 +24,7 @@ yv iso down
 ## Recipes
 
 ### desktop-three-columns
+
 Viewports: desktop
 Sidebar, session and workspace pane are all visible at 1440 px.
 
@@ -32,6 +33,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"expect":"role:nav
 ```
 
 ### the-mac-apps-sidebar-is-glass
+
 Viewports: desktop
 Only the Mac app puts a sidebar material behind the page: its shell applies the
 system's sidebar material and the window is see-through, then tells the page
@@ -46,6 +48,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"eval":"document.documentElement.clas
 ```
 
 ### collapsed-rail-on-glass-is-bare-icons
+
 Viewports: desktop
 On the Mac's material the collapsed rail is a column of bare icons and faces,
 not a stack of grey tiles: only the open page and the item under the pointer
@@ -68,6 +71,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps "$(jq -nc --arg bare 
 ```
 
 ### narrow-hides-pane
+
 Viewports: mobile
 Below 1100 px the workspace pane is hidden and the composer stays on screen.
 
@@ -76,6 +80,7 @@ yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"expect":"role:regi
 ```
 
 ### mac-overlay-titlebar
+
 Viewports: desktop
 The Mac shell's overlay leaves room for the native window controls over the
 sidebar and keeps the conversation header at the top. The sidebar and its
@@ -105,6 +110,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
 ```
 
 ### desktop-sidebars-collapse-independently
+
 Viewports: desktop
 Each sidebar can give its space to the conversation independently. The open
 Workspace tab and panel widths survive a toggle. The collapse preferences
@@ -152,6 +158,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
 ```
 
 ### mobile-panels-have-close-controls
+
 Viewports: mobile
 Close buttons return to the conversation, with focus back on the panel's opener.
 
@@ -177,6 +184,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[
 ```
 
 ### mobile-main-column-usable
+
 Viewports: mobile
 At 390 px the session column must be at least 300 px wide, so prompts and
 answers are readable.
@@ -186,6 +194,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"Math.round(
 ```
 
 ### mobile-hosts-page
+
 Viewports: mobile
 At 390 px the Hosts heading and the host card's stats must be readable.
 
@@ -194,6 +203,7 @@ yv drive hosts --viewport mobile --steps '[{"expect":"role:heading:Hosts","inVie
 ```
 
 ### mobile-drawer-opens-and-closes
+
 Viewports: mobile
 At 390 px the sidebar starts closed. The menu button opens it on screen;
 Escape closes it, a tap on the backdrop beside it closes it, and picking a
@@ -204,6 +214,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:navi
 ```
 
 ### mobile-menu-on-every-page
+
 Viewports: mobile
 The menu button is on screen on the new-session, Hosts and Automations pages too.
 
@@ -212,6 +223,7 @@ yv drive new --viewport mobile --steps '[{"expect":"role:button:Open sessions","
 ```
 
 ### mobile-delete-confirm-fits-the-bar
+
 Viewports: mobile
 At 390 px, Delete on a session with its own worktree arms two choices in the
 bar. Each stays on one line inside the bar (nothing spills over the thread or
@@ -225,6 +237,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_edit}}"}]}'
 ```
 
 ### mobile-delete-confirm-fits-the-bar-without-worktree
+
 Viewports: mobile
 A session without its own worktree arms one "Delete session?" button. With a
 long title it stays on one line inside its pill and the bar; the title gives
@@ -237,6 +250,7 @@ yv state --expect '{"sessions":[{"id":"{{long_title}}"}]}'
 ```
 
 ### mobile-delete-ask-keeps-the-title
+
 Viewports: mobile
 At 390 px the single "Delete session?" ask of a session without its own
 worktree steps the side controls aside like the worktree choices do (#312),
@@ -253,6 +267,7 @@ yv state --expect '{"sessions":[{"id":"{{delete_ask}}"}]}'
 ```
 
 ### double-click-on-delete-only-asks
+
 A double click on Delete leaves the ask up and deletes nothing. The first
 click arms "Delete session?" (or, in its own worktree, "Delete session" and
 "Delete and remove worktree"); the second lands where the pointer is, on the
@@ -274,6 +289,7 @@ yv state --expect '{"sessions":[{"id":"{{dbl_wt}}"}]}'
 ```
 
 ### send-stays-at-the-right
+
 At 390 px the reply box's tools (attach, dictate, voice mode, model, permission)
 fill the row, so Send moves to a second line. It stays at the right edge of
 the box there, where it sits on one line and on the New session box.
@@ -285,6 +301,7 @@ yv drive new --steps '[{"expect":"label:Message"},{"eval":"(() => { const row = 
 ```
 
 ### new-session-send-shares-controls-row
+
 Viewports: desktop
 Send stays next to the composer controls as the New session box narrows.
 
@@ -293,6 +310,7 @@ yv drive new --viewport desktop --steps '[{"expect":"label:Message"},{"expect":"
 ```
 
 ### desktop-sidebar-is-a-column
+
 Viewports: desktop
 At 1440 px nothing changes: no menu button, and the sidebar is a 248 px column
 beside the session, not a drawer.
@@ -302,6 +320,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"role:but
 ```
 
 ### workspace-tabs-fit-minimum-width
+
 Viewports: desktop
 At the minimum 300 px pane width, the header stays one row tall, its labels
 stay on one line, and every control stays inside the pane. Both views
@@ -312,6 +331,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"localStora
 ```
 
 ## Gotchas
+
 - Below 700 px the sidebar is a closed drawer, so a recipe that clicks or reads something in it at mobile opens it first (`{"click":"role:button:Open sessions"}`); `yv drive`'s routes do that themselves. At both viewports with one step list, split the recipe per viewport: the menu button is hidden on desktop.
 - On desktop, `yv drive`'s routes and `goto` steps reach a page by clicking the sidebar, and they do not expand a collapsed one: after `{"click":"role:button:Collapse sessions sidebar"}` a `goto` times out (`goto hosts` waited 30 s on `.host-row`, 2026-11-20). Expand it first (`{"click":"role:button:Expand sessions sidebar"}`), or change pages with `{"eval":"(location.hash=\"#/hosts\", true)"}`. The collapse is kept in `localStorage` (`yard.sidebarCollapsed`), so a recipe that collapses it expands it again before it ends.
 - Fixed 2026-11-16 (#8): there was no layout below ~700 px; the 248 px sidebar left the session column about 140 px wide at 390 px.

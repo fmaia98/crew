@@ -1,5 +1,4 @@
 #!/bin/bash
-# Screenshots of the demo on a booted simulator: scripts/screenshots.sh <udid> <Crew.app> <out dir>
 set -euo pipefail
 udid=$1 app=$2 out=$3
 bundle=sh.giovani.switchyard.mobile
@@ -13,7 +12,6 @@ shoot() {
   sleep "${3:-7}"
   xcrun simctl io "$udid" screenshot --type=png "$out/$name.png" >/dev/null
 }
-# A first launch is slow (dyld, Speech, the simulator warming up): not one to keep.
 xcrun simctl launch --terminate-running-process "$udid" "$bundle" -demo -screen home >/dev/null
 sleep 10
 for appearance in light dark; do

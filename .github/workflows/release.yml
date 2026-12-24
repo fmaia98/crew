@@ -1,16 +1,3 @@
-# Publishes a numbered release when main reaches a version that has none yet.
-# scripts/release.sh X.Y.Z opens the version bump as a PR with auto-merge; its
-# merge lands here. This run tests the commit, builds the signed DMG, the
-# signed update package and both Linux packages, publishes them under stable
-# asset names (releases/latest/download/<name> always reaches the newest
-# release; the README and scripts/remote-install.sh rely on that), and tags the
-# Docker image. The release makes the tag vX.Y.Z on the merged commit. Notes
-# come from CHANGELOG.md.
-#
-# A tag made with GITHUB_TOKEN starts no other workflow, so everything a
-# pushed tag used to start happens here. Run it by hand (Actions, Release,
-# Run workflow on main) to retry a publish that failed; it never publishes a
-# version twice.
 name: Release
 
 on:
@@ -25,7 +12,6 @@ on:
 permissions:
   contents: write
 
-# One publish at a time, never cancelled half way.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -39,8 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # The app, yardd and the release must agree, or the app reports one
-      # version while the release page shows another.
       - name: Versions agree and are not released yet
         id: version
         env:
@@ -78,9 +62,6 @@ jobs:
             echo "::error::CHANGELOG.md has no '## $version' section"
             exit 1
           fi
-          # A tag left by an earlier attempt must be this commit, or the
-          # release would describe another one.
-          # An annotated tag's commit is on its peeled `^{}` line.
           tagged="$(git ls-remote origin "refs/tags/v$version" "refs/tags/v$version^{}" \
             | awk '$2 ~ /\^\{\}$/ { peeled = $1; next } { plain = $1 } END { print (peeled != "" ? peeled : plain) }')"
           if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
@@ -90,7 +71,6 @@ jobs:
           echo "Publishing Crew $version from $GITHUB_SHA"
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
-  # The same checks the merged PR passed, on the merged commit itself.
   ci:
     needs: check
     if: needs.check.outputs.publish == 'true'
@@ -132,8 +112,6 @@ jobs:
           esac
           mv "$dmg" dist/Crew.dmg
           section="$(awk -v v="$VERSION" '$0 ~ "^## " v "( |$)" { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)"
-          # The in-app updater reads releases/latest/download/latest.json and
-          # shows `notes` before it installs.
           [ -f dist/Crew.app.tar.gz.sig ] || { echo "No signed update package; check TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
           jq -n --arg v "$VERSION" --arg sig "$(cat dist/Crew.app.tar.gz.sig)" \
             --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew.app.tar.gz" \
@@ -156,14 +134,11 @@ jobs:
           EOF
           } > notes.md
           cat notes.md
-          # Makes the tag on this commit (or uses the one check found on it).
-          # Fails if the release exists, so a version is never published twice.
           gh release create "$tag" --target "$GITHUB_SHA" --latest \
             --title "Crew $VERSION" --notes-file notes.md \
             dist/Crew.dmg dist/Crew.app.tar.gz dist/latest.json \
             dist/crew-linux-x64.tar.gz dist/crew-linux-arm64.tar.gz
 
-  # After the release exists, so the image tag never names an unpublished one.
   docker:
     needs: [check, publish]
     if: needs.check.outputs.publish == 'true'

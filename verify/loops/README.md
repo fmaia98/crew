@@ -6,13 +6,13 @@ Each run is a Crew session on the live yardd, in its own worktree branched
 from `origin/main`, with full access. Read it, reply to it or stop it from any
 Crew window.
 
-| Loop | When | Started by | Skill |
-|---|---|---|---|
-| patrol | hourly | automation `Loop patrol` | `.claude/skills/patrol/SKILL.md`: in-flight PRs, then one verified fix |
-| maintain | daily 03:30 (São Paulo) | automation `Loop maintain` | `.claude/skills/map-maintenance/SKILL.md`: keep `verify/features` current |
-| review | Mondays 08:00 (São Paulo) | automation `Loop review` | `.claude/skills/weekly-review/SKILL.md`: the gate's calls vs the owner's |
-| verify | per PR | patrol, `verify/yv loop run verify --pr N` (manual automation `Loop verify`) | `.claude/skills/verifier/SKILL.md`: independent verdict |
-| babysit | by hand, per PR | `verify/yv loop run babysit --pr N` (manual automation `Loop babysit`) | `.claude/skills/babysit/SKILL.md` |
+| Loop     | When                      | Started by                                                                   | Skill                                                                     |
+| -------- | ------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| patrol   | hourly                    | automation `Loop patrol`                                                     | `.claude/skills/patrol/SKILL.md`: in-flight PRs, then one verified fix    |
+| maintain | daily 03:30 (São Paulo)   | automation `Loop maintain`                                                   | `.claude/skills/map-maintenance/SKILL.md`: keep `verify/features` current |
+| review   | Mondays 08:00 (São Paulo) | automation `Loop review`                                                     | `.claude/skills/weekly-review/SKILL.md`: the gate's calls vs the owner's  |
+| verify   | per PR                    | patrol, `verify/yv loop run verify --pr N` (manual automation `Loop verify`) | `.claude/skills/verifier/SKILL.md`: independent verdict                   |
+| babysit  | by hand, per PR           | `verify/yv loop run babysit --pr N` (manual automation `Loop babysit`)       | `.claude/skills/babysit/SKILL.md`                                         |
 
 Every loop is a yardd automation (the scheduled three since 2026-11-16, verify and
 babysit since 2026-11-17). Runs are titled `Loop <kind> · <date>`, or

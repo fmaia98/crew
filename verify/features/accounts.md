@@ -26,6 +26,7 @@ yv iso down
 ## Recipes
 
 ### add-account
+
 Viewports: desktop
 Adding a Claude Code account on this host lists it under Claude Code, not
 logged in, with Log in and Remove. Default keeps its own row. (At 390 px the
@@ -36,6 +37,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ### empty-name-add-looks-disabled
+
 Viewports: desktop
 With the account name empty, Add is disabled and looks it (faded, like the
 other disabled controls), so it does not read as a button that ignores the
@@ -46,6 +48,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ### refused-add-account-keeps-the-form
+
 Viewports: desktop
 A name yardd refuses ("default", or one already in use) shows the error and
 keeps the form with the name typed; a free name then adds the account and
@@ -56,6 +59,7 @@ yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:En
 ```
 
 ### log-in-account
+
 Viewports: desktop
 Log in to the added account with its own dialog; the fake accepts `good-code`.
 The account then shows as logged in under its own email and Default is
@@ -68,6 +72,7 @@ grep -q "auth login config=.*/accounts/" "$(v fake)/claude.log"
 ```
 
 ### pick-account-desktop
+
 Viewports: desktop
 The separate account picker selects a login and sending runs under that account; header and sidebar identify it.
 
@@ -77,6 +82,7 @@ grep -q "start .*config=.*/accounts/" "$(v fake)/sidecar.log"
 ```
 
 ### pick-account-mobile
+
 Viewports: mobile
 The separate account picker selects a login and sending runs under that account; header and sidebar identify it.
 
@@ -86,6 +92,7 @@ grep -q "start .*config=.*/accounts/" "$(v fake)/sidecar.log"
 ```
 
 ### default-has-no-account-row-without-a-choice
+
 Viewports: desktop
 Default is an explicit identity in the account picker. The model menu contains no account controls.
 
@@ -94,6 +101,7 @@ yv drive 'new' --viewport desktop --steps '[{"click":"css:.account-trigger"},{"e
 ```
 
 ### pick-other-engine-account-switches-engine
+
 Viewports: both
 Choosing a Codex account moves the account and model together, and creates a Codex session with that account.
 
@@ -105,6 +113,7 @@ yv state | jq -e '.sessions[] | select(.title == "TEST-account pick codex") | se
 ```
 
 ### remove-refused-while-in-use
+
 Viewports: desktop
 An account with sessions cannot be removed: yardd says so and the row stays.
 (The refusal is also an API error, hence `--allow-errors`.)
@@ -114,6 +123,7 @@ yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:En
 ```
 
 ### refusal-names-the-sessions-archived-too
+
 Viewports: both
 The refusal names the sessions still on the account and marks an archived
 one, which is not in the sidebar and so comes first, so the user knows what
@@ -130,6 +140,7 @@ yv api "{\"op\":\"session.update\",\"sessionId\":\"$sid\",\"archived\":false}"
 ```
 
 ### remove-account
+
 Viewports: desktop
 Once its sessions are deleted the account can be removed: the row goes, and
 Default is untouched.
@@ -143,6 +154,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ### double-click-on-remove-account-only-asks
+
 Viewports: both
 A double click on an account's Remove leaves "Click again to remove" up and
 keeps the account (and its login). The ask is the same button, so the second
@@ -158,6 +170,7 @@ yv drive hosts --steps '[{"click": "role:tab:Engine logins"}, {"expect": "role:b
 ```
 
 ### add-account-stays-at-the-right
+
 Viewports: both
 Desktop actions align at the right; on mobile the whole action group moves under the login identity, with no overflow.
 
@@ -166,6 +179,7 @@ yv drive 'hosts' --steps '[{"click":"role:tab:Engine logins"},{"expect":"role:bu
 ```
 
 ### install-command-stays-at-the-right
+
 An engine that is not installed shows its install command at the right edge
 of its row, like Add account on the others. The iso cannot uninstall an
 engine, so the page rewrites the next `engines` reply to say Grok is not
@@ -176,6 +190,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":"role:butt
 ```
 
 ### account-chip-shows-the-whole-name
+
 Viewports: both
 The account chip names the whole account wherever it shows one. In a
 session's desktop toolbar the chip is the approved avatar badge ("D") and its
@@ -192,6 +207,7 @@ yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### account-chip-chevron-keeps-its-size
+
 Viewports: both
 The chip's chevron stays its full 12 px, so the chip still reads as a menu: in
 the desktop toolbar next to the badge, and on a phone after a long account
@@ -204,6 +220,7 @@ yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### long-account-name-fits-the-setup-sheet
+
 Viewports: mobile
 On a phone, an account name as long as yardd allows (40 characters) ends
 in an ellipsis inside the Session setup sheet: every row of the sheet, the account chip and
@@ -217,6 +234,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{
 ```
 
 ### long-account-name-wraps-in-the-login-banner
+
 Viewports: mobile
 On a phone, New session with an added account that is not logged in and
 whose name has no spaces (40 characters, yardd's limit) wraps the name inside
@@ -230,6 +248,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{
 ```
 
 ### refusal-with-a-long-word-keeps-dismiss-on-screen
+
 Viewports: both
 A refusal that quotes a session title with no spaces wraps inside the error
 banner: the page does not scroll sideways and Dismiss stays on screen, at
@@ -243,6 +262,7 @@ yv drive hosts --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"cli
 ```
 
 ### long-account-name-keeps-its-state-under-the-name
+
 Viewports: both
 An added account whose name fills the line (40 characters, yardd's limit)
 keeps its login state and its Log in and Remove after the dot, lined up under
@@ -256,6 +276,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".a
 ```
 
 ## Gotchas
+
 - An account's folder is deleted with it, login included. There is no "log out" separate from Remove.
 - The account of a session cannot be changed after it starts.
 - The session toolbar shows the account as an avatar badge only (approved design, #290); the full name is in the chip's title and accessible name, and in the phone's Session setup sheet. `account-chip-*` expected the visible name in `.composer` until 2026-11-21.

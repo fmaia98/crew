@@ -22,7 +22,6 @@ concurrency:
 
 jobs:
   simulator:
-    # Test the app on its supported iOS 26 simulator. TestFlight uses Xcode 27 below.
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -34,7 +33,6 @@ jobs:
       - name: Build and test on iPhone simulator
         working-directory: mobile
         run: |
-          # The newest iPhone with a Dynamic Island: screenshots look like a current phone.
           device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); phones=[v for k,values in d["devices"].items() if "iOS" in k for v in values if v["name"].startswith("iPhone")]; pro=[v for v in phones if "Pro" in v["name"] and "Max" not in v["name"]]; print((pro or phones)[-1]["udid"])')
           echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
           xcodebuild test -project Crew.xcodeproj -scheme Crew -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -resultBundlePath build/Tests.xcresult -jobs 2 CODE_SIGNING_ALLOWED=NO
@@ -61,8 +59,6 @@ jobs:
   testflight:
     if: github.event_name == 'workflow_dispatch' && inputs.testflight
     needs: simulator
-    # Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
-    # GitHub's Xcode 27 image is still a public preview.
     runs-on: xcode-27
     timeout-minutes: 30
     environment: testflight

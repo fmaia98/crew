@@ -1,7 +1,3 @@
-//! `pr.peek`, the hover card on a PR link: validation, the per-URL cache that
-//! keeps a list of links from forking a gh per hover, and routing to the host
-//! where the session lives. `gh` is the fake in `verify/fakes/gh` (needs Bun).
-
 mod common;
 
 use std::{fs, os::unix::fs::symlink};
@@ -11,7 +7,6 @@ use serde_json::{json, Value};
 
 const URL: &str = "https://github.com/test-owner/test-demo-app/pull/4242";
 
-/// A daemon whose `gh` is the fake, answering PR #4242 after `delay_ms`.
 fn start(sb: &Sandbox, delay_ms: u64) -> Daemon {
     let bin = sb.root.join("bin");
     fs::create_dir_all(&bin).unwrap();
@@ -31,7 +26,6 @@ fn start(sb: &Sandbox, delay_ms: u64) -> Daemon {
     sb.start_with(&[("PATH", &path)])
 }
 
-/// How many times gh was asked about a PR by URL.
 fn peeks_run(sb: &Sandbox) -> usize {
     let log = fs::read_to_string(sb.fake_state().join("gh.log")).unwrap_or_default();
     log.lines().filter(|l| l.starts_with("pr view https://")).count()
@@ -50,7 +44,6 @@ async fn a_pr_link_peeks_once_per_url_and_refuses_anything_else() {
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "hi", json!({})).await;
 
-    // Three hovers while the first gh is still running share it, the /files tab too.
     let from = c.mark();
     for (r, url) in [("a", URL), ("b", URL), ("c", &format!("{URL}/files#diff")[..])] {
         c.send(json!({ "op": "pr.peek", "sessionId": sid, "url": url, "ref": r })).await;
@@ -68,11 +61,9 @@ async fn a_pr_link_peeks_once_per_url_and_refuses_anything_else() {
     }
     assert_eq!(peeks_run(&sb), 1);
 
-    // Asked again within the minute: the cached answer.
     assert_eq!(peek(&mut c, &sid, URL, "d").await["pr"]["number"], 4242);
     assert_eq!(peeks_run(&sb), 1);
 
-    // Not a PR link: refused before gh, so user text never becomes an argument.
     for (r, url) in [("e", "--help"), ("f", "https://github.com/o/r/issues/1"), ("g", "https://evil.example/o/r/pull/1")] {
         let reply = peek(&mut c, &sid, url, r).await;
         assert_eq!(reply["error"], "not a GitHub pull request link", "{url}");
@@ -80,12 +71,10 @@ async fn a_pr_link_peeks_once_per_url_and_refuses_anything_else() {
     }
     assert_eq!(peeks_run(&sb), 1);
 
-    // A PR gh cannot find says so, in the reply rather than as an `error` op.
     let missing = peek(&mut c, &sid, "https://github.com/test-owner/test-demo-app/pull/9999", "h").await;
     assert_eq!(missing["op"], "pr.peek");
     assert_eq!(missing["error"], "no such pull request, or no access to it");
 
-    // An unknown session is an ordinary refusal, carrying the ref.
     let none = peek(&mut c, "nope", URL, "i").await;
     assert_eq!(none["op"], "error");
     assert_eq!(none["for"], "pr.peek");
@@ -96,14 +85,11 @@ async fn a_remote_session_peeks_with_its_own_hosts_gh() {
     let remote_sb = Sandbox::new("peek-remote");
     let remote = start(&remote_sb, 0);
     let hub_sb = Sandbox::new("peek-hub");
-    // The hub's gh would answer too; only the remote's may be asked.
     let hub = start(&hub_sb, 0);
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;

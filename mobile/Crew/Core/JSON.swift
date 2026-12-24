@@ -1,8 +1,5 @@
 import Foundation
 
-/// A JSON value. yardd's messages are read through this rather than strict
-/// Codable types, so a field a newer or older yardd adds or drops never
-/// breaks decoding (the web UI is just as lenient).
 enum JSON: Equatable, Sendable {
     case null
     case bool(Bool)
@@ -21,7 +18,6 @@ enum JSON: Equatable, Sendable {
     init(any: Any) {
         switch any {
         case let v as NSNumber:
-            // JSONSerialization gives booleans as NSNumber too; tell them apart by type.
             if CFGetTypeID(v) == CFBooleanGetTypeID() { self = .bool(v.boolValue) } else { self = .number(v.doubleValue) }
         case let v as String: self = .string(v)
         case let v as [Any]: self = .array(v.map(JSON.init(any:)))
@@ -64,7 +60,6 @@ enum JSON: Equatable, Sendable {
     var object: [String: JSON]? { if case .object(let v) = self { return v }; return nil }
     var isNull: Bool { self == .null }
 
-    /// The string, or "" when missing: most text fields are optional on the wire.
     var text: String { string ?? "" }
     var list: [JSON] { array ?? [] }
 }

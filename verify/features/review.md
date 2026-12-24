@@ -27,6 +27,7 @@ yv iso down
 ## Recipes
 
 ### review-opens-from-the-session-header
+
 The story replaces the folder grouping once written, tests last.
 
 ```sh
@@ -34,6 +35,7 @@ yv drive 'session:{{sid_edit}}' --steps '[{"click":"role:button:Review pull requ
 ```
 
 ### a-chapter-opens-to-its-why-and-code
+
 Viewports: desktop
 
 ```sh
@@ -41,6 +43,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### build-order-and-keys
+
 Viewports: desktop
 
 ```sh
@@ -48,6 +51,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### ask-why-goes-to-the-session-and-the-answer-shows-in-place
+
 Viewports: desktop
 
 ```sh
@@ -55,6 +59,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### comments-queue-then-go-together
+
 Viewports: both
 
 ```sh
@@ -62,6 +67,7 @@ yv drive 'session:{{sid_edit}}' --steps '[{"click":"role:button:Review pull requ
 ```
 
 ### the-history-sheet-on-a-phone
+
 Viewports: mobile
 
 ```sh
@@ -69,6 +75,7 @@ yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### merge-asks-first-then-merges
+
 Viewports: desktop
 
 ```sh

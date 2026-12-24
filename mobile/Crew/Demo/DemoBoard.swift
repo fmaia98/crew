@@ -1,6 +1,5 @@
 import Foundation
 
-/// The native demo follows the same revision and patch contract as yardd.
 struct DemoBoard {
     static let session = "d-canvas"
     static let id = "architecture"

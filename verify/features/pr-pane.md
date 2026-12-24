@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### pull-request-opens-externally
+
 Viewports: both
 
 ```sh
@@ -27,6 +28,7 @@ yv drive 'session:{{sid_edit}}' --steps '[{"expect":"role:link:Pull request #424
 ```
 
 ### no-pull-request-link-on-unmatched-branch
+
 Viewports: desktop
 
 ```sh

@@ -1,18 +1,12 @@
-// The land gate: may this PR merge without a human reading it?
-//   check    every blocker and guard, as data
-//   verdict  the independent verifier's PASS / PASS+NOTES / FAIL / HUMAN, as a PR comment
-//   merge    re-checks, then follows the mode: off, shadow (record only), live
-//   watch    after a merge: watched workflows on the merge commit; a regression opens a revert PR
-//   ledger   every decision, for the weekly review
-//   review   compares the gate's calls with what the human did (weekly review input)
-
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Args, ensureDir, git, gitOut, nowIso, REPO, ROOT, run, SHARED, str } from "./common";
 import { load as loadBundle, verifyBundle } from "./evidence";
-import { AGENT_MARK, gh, ghJson, landConfig, latestVerdict, prNumber, prView, checksSummary, threads } from "./gh";
+import { AGENT_MARK, checksSummary, gh, ghJson, landConfig, latestVerdict, prNumber, prView, threads } from "./gh";
 import { notify } from "./notify";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
+import { SECRET_TEXT } from "./secrets";
+import { visualProblems } from "./visuals";
 
 const LEDGER = () => join(ensureDir(SHARED), "land-ledger.jsonl");
 
@@ -30,7 +24,6 @@ export interface Blocker {
   msg: string;
 }
 
-/** Statements a revert cannot undo. Matched on added lines joined per file, so a statement split across lines still counts. */
 const DESTRUCTIVE_SQL: [RegExp, string][] = [
   [/\bDROP\s+(TABLE|COLUMN|INDEX|VIEW|TRIGGER)\b/i, "DROP"],
   [/\bTRUNCATE\b/i, "TRUNCATE"],
@@ -40,7 +33,6 @@ const DESTRUCTIVE_SQL: [RegExp, string][] = [
   [/\bALTER\s+TABLE\b/i, "ALTER TABLE"],
 ];
 
-/** Paths whose effects outlive a revert: releases, installers on users' machines, signing, infra. */
 const IRREVERSIBLE_PATHS: [RegExp, string][] = [
   [/^Dockerfile$|^docker-compose\.ya?ml$|^\.dockerignore$/, "container image / deployment"],
   [/^scripts\/(install-host|remote-install|release)\.sh$/, "installer or release script (runs on users' machines)"],
@@ -48,37 +40,27 @@ const IRREVERSIBLE_PATHS: [RegExp, string][] = [
   [/\.plist$|entitlements/, "signing entitlements"],
   [/^\.github\/scripts\//, "signing and release scripts"],
   [/(^|\/)\.env(\.|$)|\.pem$|\.key$|\.p12$|id_(rsa|ed25519)/, "secrets or env file"],
-  [/^crates\/yardd\/src\/store\.rs$/, "SQLite schema and persistence (user data)"],
+  [/^crates\/yardd\/src\/sessions\/infra\/store\.rs$/, "SQLite schema and persistence (user data)"],
 ];
 
-/** Changes to the rules themselves: CI, the gate, the verification skill and its fakes, agent instructions. */
 const SELF_OR_CI: [RegExp, string][] = [
   [/^\.github\//, "CI workflows"],
   [/(^|\/)CODEOWNERS$/, "CODEOWNERS"],
   [/^verify\/(?!features\/)/, "the verification CLI or the land gate"],
   [/^\.claude\/skills\//, "agent skills (verify, babysit, patrol)"],
   [/^(CLAUDE|AGENTS)\.md$/, "agent instructions"],
+  [/^tools\/|^\.githooks\/|^biome\.json$|^rustfmt\.toml$|^crates\/yardd\/modules\.json$/, "the architecture, comment and lint checks"],
   [/^crates\/yardd\/tests\/fake-codex\//, "the scripted engines the map and tests trust"],
 ];
 
-/** Added code that can destroy user data: worktrees, branches, files. */
 const DATA_LOSS: [RegExp, string][] = [
   [/remove_dir_all|rm\s+-rf|fs::remove_file/, "deletes files"],
   [/worktree["',\s]+remove["',\s]+--force|"--force"|"-D"|branch\s+-D/, "forced git removal"],
 ];
 
-/** Security boundary: binding and Origin checks (see CLAUDE.md hard rules). */
+export const BOUNDARY_FILES = /^crates\/yardd\/src\/(main|transport\/ws|platform\/web_origins)\.rs$/;
 const SECURITY: [RegExp, string][] = [[/YARD_BIND|YARD_ALLOW_ORIGIN|allow_origin|Origin|0\.0\.0\.0|\bHost\b.*header/i, "bind address or Origin check"]];
 
-const SECRET_TEXT = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgho_[A-Za-z0-9]{30,}|\bsk-[A-Za-z0-9]{32,}|\bAKIA[0-9A-Z]{16}\b|xox[bp]-[A-Za-z0-9-]{20,}/;
-
-/**
- * Added lines that are not test code: a test cleaning up its own temp dir is
- * not a data-loss risk. Skips files under tests/ and, in a Rust file, every
- * line after a `#[cfg(test)]` marker in the patch (test modules close a file),
- * and a hunk inside an existing `mod tests {`, which git names in the hunk
- * header, up to the first non-blank line at column 0.
- */
 export function addedNonTest(filename: string, patch: string | undefined): string[] {
   if (/(^|\/)tests?\//.test(filename)) return [];
   const out: string[] = [];
@@ -89,10 +71,6 @@ export function addedNonTest(filename: string, patch: string | undefined): strin
       inTestHunk = /^@@ [^@]*@@ +mod tests\s*\{/.test(l);
       continue;
     }
-    // git heads a hunk with the last column-0 line that starts with a
-    // letter, so a hunk after the module (past its `}` and some comments)
-    // can still say `mod tests {`. Inside a formatted module everything is
-    // indented: any non-blank column-0 line, even a comment, ends the region.
     if (inTestHunk && /^.\S/.test(l)) inTestHunk = false;
     if (inTestHunk) continue;
     if (/#\[cfg\(test\)\]/.test(l) && !l.startsWith("-")) inTests = true;
@@ -107,7 +85,6 @@ const lines = (patch: string | undefined, sign: "+" | "-") =>
     .filter((l) => l.startsWith(sign) && !l.startsWith(sign.repeat(3)))
     .map((l) => l.slice(1));
 
-/** Scans a PR's files. Pure, so the selftest covers it. */
 export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: string; touched: Record<string, number> } {
   const blockers: Blocker[] = [];
   const add = (code: string, msg: string) => blockers.push({ code, msg });
@@ -117,7 +94,6 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
     const area = f.filename.split("/")[0];
     touched[area] = (touched[area] ?? 0) + f.additions + f.deletions;
     if (f.patch === undefined && f.status !== "removed" && !(f.status === "renamed" && f.additions + f.deletions === 0)) {
-      // Fail closed: a file the API gave no patch for was not scanned.
       add("unscanned-file", `${f.filename}: no patch from the API (binary or too large), so it was not scanned`);
     }
     for (const p of paths) {
@@ -133,9 +109,9 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
       const real = addedNonTest(f.filename, f.patch).join("\n");
       for (const [re, what] of DATA_LOSS) if (re.test(real)) add("data-loss", `${f.filename}: ${what}`);
     }
-    if (/^crates\/yardd\/src\/(ws|main)\.rs$/.test(f.filename)) for (const [re, what] of SECURITY) if (re.test(joined + "\n" + minus.join("\n"))) add("security-boundary", `${f.filename}: touches the ${what}`);
+    if (BOUNDARY_FILES.test(f.filename))
+      for (const [re, what] of SECURITY) if (re.test(`${joined}\n${minus.join("\n")}`)) add("security-boundary", `${f.filename}: touches the ${what}`);
     if (SECRET_TEXT.test(joined)) add("secret", `${f.filename}: an added line looks like a credential`);
-    // The feature map may change, but a recipe may not quietly disappear.
     if (/^verify\/features\/.*\.md$/.test(f.filename)) {
       const gone = minus.filter((l) => l.startsWith("### ")).filter((l) => !plus.includes(l));
       if (f.status === "removed") add("recipe-removed", `${f.filename}: a whole feature-map area is deleted`);
@@ -143,7 +119,6 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
     }
   }
   const total = files.reduce((n, f) => n + f.additions + f.deletions, 0);
-  // A fix that also updates its feature-map recipe is still a fix of its own area.
   const code = files.filter((f) => !f.filename.startsWith("verify/features/"));
   const areas = [...new Set((code.length ? code : files).map((f) => f.filename.split("/")[0]))];
   const only = (...xs: string[]) => areas.every((a) => xs.includes(a));
@@ -164,7 +139,6 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
   return { blockers: dedupe(blockers), category, touched };
 }
 
-/** Recipe labels a PR body lists under "## Recipes removed" (one per bullet, in backticks). */
 export function recipesDeclaredRemoved(body: string): string[] {
   const m = body.match(/^##\s+Recipes removed\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
   if (!m) return [];
@@ -173,11 +147,10 @@ export function recipesDeclaredRemoved(body: string): string[] {
 
 function dedupe(b: Blocker[]): Blocker[] {
   const seen = new Set<string>();
-  return b.filter((x) => (seen.has(x.code + x.msg) ? false : (seen.add(x.code + x.msg), true)));
+  return b.filter((x) => !seen.has(x.code + x.msg) && seen.add(x.code + x.msg));
 }
 
 function prFiles(n: number): PrFile[] {
-  // --paginate with --slurp gives one array of pages.
   const pages = ghJson(["api", "--paginate", "--slurp", `repos/${REPO}/pulls/${n}/files?per_page=100`]);
   return (pages as PrFile[][]).flat();
 }
@@ -191,7 +164,9 @@ function requiredChecks(base: string): { names: string[] | null; source: string 
   }
   const rules = run(["gh", "api", `repos/${REPO}/rules/branches/${base}`]);
   if (rules.code === 0) {
-    const names = (JSON.parse(rules.out) as any[]).filter((x) => x.type === "required_status_checks").flatMap((x) => x.parameters.required_status_checks.map((c: any) => c.context));
+    const names = (JSON.parse(rules.out) as any[])
+      .filter((x) => x.type === "required_status_checks")
+      .flatMap((x) => x.parameters.required_status_checks.map((c: any) => c.context));
     if (names.length) return { names, source: "rulesets" };
   }
   const cfg = landConfig();
@@ -203,7 +178,18 @@ function guards(): Blocker[] {
   const cfg = landConfig().guards ?? {};
   const out: Blocker[] = [];
   for (const wf of cfg.deployWorkflows ?? []) {
-    const runs = ghJson(["run", "list", "--repo", REPO, "--workflow", wf, "--limit", "5", "--json", "status,conclusion,headBranch,event,createdAt,url"]) as any[];
+    const runs = ghJson([
+      "run",
+      "list",
+      "--repo",
+      REPO,
+      "--workflow",
+      wf,
+      "--limit",
+      "5",
+      "--json",
+      "status,conclusion,headBranch,event,createdAt,url",
+    ]) as any[];
     const inflight = runs.find((r) => r.status !== "completed");
     if (inflight) out.push({ code: "deploy-in-flight", msg: `${wf} is running (${inflight.url})` });
     const last = runs.find((r) => r.status === "completed" && r.conclusion !== "cancelled" && r.conclusion !== "skipped");
@@ -261,12 +247,14 @@ export function check(n: number) {
 
   const files = prFiles(n);
   const scan = scanFiles(files);
-  // A recipe may go when the PR says so: listed by name under "## Recipes
-  // removed", with the reason, where the verifier reads it too.
   const declared = recipesDeclaredRemoved(String(pr.body ?? ""));
   blockers.push(...scan.blockers.filter((b) => b.code !== "recipe-removed" || !declared.some((r) => b.msg.includes(`"${r}"`))));
 
-  const skillAtBase = git(["cat-file", "-e", `origin/${pr.baseRefName}:.claude/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".claude/skills/verify/SKILL.md"));
+  const visuals = visualProblems({ body: String(pr.body ?? ""), files: files.map((f) => f.filename), branch: pr.headRefName });
+  for (const problem of visuals) add(problem.code, `${problem.msg} (${problem.hint})`);
+
+  const skillAtBase =
+    git(["cat-file", "-e", `origin/${pr.baseRefName}:.claude/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".claude/skills/verify/SKILL.md"));
   if (!skillAtBase) add("no-verification-skill", "this repository has no verification skill");
 
   const g = guards();
@@ -288,7 +276,7 @@ export function check(n: number) {
 }
 
 function ledger(entry: Record<string, unknown>) {
-  appendFileSync(LEDGER(), JSON.stringify({ at: nowIso(), ...entry }) + "\n");
+  appendFileSync(LEDGER(), `${JSON.stringify({ at: nowIso(), ...entry })}\n`);
 }
 
 export function readLedger(): any[] {
@@ -310,14 +298,18 @@ function postVerdict(n: number, a: Args): Result {
   const bundleDir = str(a, "bundle");
   let bundleNote = "";
   if (v.startsWith("PASS")) {
-    // PASS needs evidence that verifies at this very head, checked here, not taken on trust.
     if (!bundleDir) fail("pass-needs-bundle", "PASS needs --bundle <evidence dir> that verifies at the PR head");
     const b = loadBundle(bundleDir!);
     if (b.head !== head) fail("bundle-wrong-head", `the bundle is for ${b.head.slice(0, 7)}, the PR head is ${head.slice(0, 7)}`);
     const local = gitOut(["rev-parse", "HEAD"]);
     const checks = verifyBundle(bundleDir!, b, local);
     const bad = checks.filter((c) => !c.ok);
-    if (bad.length) fail("bundle-fails", `the evidence does not verify: ${bad.map((c) => `${c.rule}: ${c.msg}`).join("; ")}`, "give FAIL or HUMAN, or ask the author for the missing proof");
+    if (bad.length)
+      fail(
+        "bundle-fails",
+        `the evidence does not verify: ${bad.map((c) => `${c.rule}: ${c.msg}`).join("; ")}`,
+        "give FAIL or HUMAN, or ask the author for the missing proof",
+      );
     bundleNote = `\n\nEvidence: ${checks.length} rules pass for \`${head.slice(0, 7)}\` (${b.proofs.length} proofs).`;
   }
   if (!notes && v !== "PASS") throw new Usage(`${v} needs --notes explaining it`);
@@ -334,7 +326,17 @@ function merge(n: number, a: Args): Result {
   const mode = a.flags["dry-run"] ? "shadow" : cfg.mode;
   const live: string[] = cfg.liveCategories ?? [];
   const liveForCategory = live.includes("*") || live.includes(c.category);
-  const entry = { kind: "decision", pr: n, head: c.head, mode, category: c.category, landable: c.landable, blockers: c.blockers.map((b) => b.code), guards: c.guards.map((g) => g.code), size: c.size };
+  const entry = {
+    kind: "decision",
+    pr: n,
+    head: c.head,
+    mode,
+    category: c.category,
+    landable: c.landable,
+    blockers: c.blockers.map((b) => b.code),
+    guards: c.guards.map((g) => g.code),
+    size: c.size,
+  };
   if (mode === "off") return { ok: true, ...c, action: "none (mode off)" };
   if (mode === "shadow" || (mode === "live" && !liveForCategory)) {
     ledger({ ...entry, action: c.landable ? "would-land" : "would-not-land", why: mode === "live" ? `category ${c.category} is not live` : "shadow mode" });
@@ -348,7 +350,6 @@ function merge(n: number, a: Args): Result {
     ledger({ ...entry, action: "waiting" });
     return { ok: true, ...c, action: "waiting on guards" };
   }
-  // Pinned to the checked head: if it moved, the merge fails.
   const r = run(["gh", "api", "-X", "PUT", `repos/${REPO}/pulls/${n}/merge`, "-f", "merge_method=squash", "-f", `sha=${c.head}`]);
   if (r.code !== 0) {
     ledger({ ...entry, action: "merge-failed", error: r.err.slice(0, 300) });
@@ -358,24 +359,20 @@ function merge(n: number, a: Args): Result {
   return { ok: true, ...c, action: "merged", merge: JSON.parse(r.out) };
 }
 
-/**
- * Whether a failed workflow run says anything about the code. GitHub fails a
- * run whose job never got a runner (macOS capacity: "not acquired by Runner"),
- * and that job ends cancelled with nothing run. Only a job that failed or timed
- * out is a regression; a run with none is re-run instead of reverted.
- */
 export function regressedJobs(jobs: { name: string; conclusion: string | null }[]): string[] {
   return jobs.filter((j) => j.conclusion === "failure" || j.conclusion === "timed_out").map((j) => j.name);
 }
 
-/**
- * A failed job counts only once a re-run of it failed too. Some failures are
- * the outside world's, not the code's: on #125's merge the macOS stapler lost
- * its connection to Apple (error 68) and the re-run passed. Reverting on the
- * first attempt opened a revert nobody needed.
- */
 export function regressionAfterRetry(attempt: number, regressed: string[]): boolean {
   return attempt > 1 && regressed.length > 0;
+}
+
+function failurePicture(n: number, runId: number): string {
+  const yv = join(ROOT, "verify", "yv");
+  const image = join(ensureDir(join(ROOT, ".verify", "term")), `regression-${n}.png`);
+  const drawn = run([yv, "term", "--cmd", `gh run view ${runId} --repo ${REPO}`, "--out", image]);
+  const pushed = drawn.code === 0 ? run([yv, "assets", "push", image, "--label", `revert-${n}`]) : drawn;
+  return pushed.code === 0 ? JSON.parse(pushed.out).markdown.join("\n") : "";
 }
 
 async function watch(n: number, a: Args): Promise<Result> {
@@ -386,7 +383,9 @@ async function watch(n: number, a: Args): Promise<Result> {
   const runs = (ghJson(["api", `repos/${REPO}/actions/runs?head_sha=${sha}&per_page=50`]).workflow_runs ?? []) as any[];
   const watched = runs.filter((r) => (cfg.guards?.watchWorkflows ?? []).includes(r.name));
   const bad = watched.filter((r) => r.status === "completed" && !["success", "skipped", "neutral", "cancelled"].includes(r.conclusion));
-  const failed = bad.filter((r) => regressionAfterRetry(r.run_attempt ?? 1, regressedJobs(ghJson(["api", `repos/${REPO}/actions/runs/${r.id}/jobs?per_page=100`]).jobs ?? [])));
+  const failed = bad.filter((r) =>
+    regressionAfterRetry(r.run_attempt ?? 1, regressedJobs(ghJson(["api", `repos/${REPO}/actions/runs/${r.id}/jobs?per_page=100`]).jobs ?? [])),
+  );
   const rerun = bad.filter((r) => !failed.includes(r));
   if (!a.flags["dry-run"]) for (const r of rerun) run(["gh", "run", "rerun", String(r.id), "--failed", "--repo", REPO]);
   const pending = [...watched.filter((r) => r.status !== "completed"), ...rerun];
@@ -395,7 +394,6 @@ async function watch(n: number, a: Args): Promise<Result> {
     ledger({ kind: "watch", pr: n, sha, result: pending.length ? "pending" : "green", rerun: rerun.map((r) => r.name) });
     return { ok: true, pr: n, sha, result: pending.length ? "pending" : "green", runs: summary };
   }
-  // A regression: revert through a PR (never through the gate), and ping the human.
   let revert: string | null = null;
   if (!a.flags["dry-run"]) {
     const branch = `revert/pr-${n}`;
@@ -405,17 +403,31 @@ async function watch(n: number, a: Args): Promise<Result> {
     if (add.code === 0) {
       const rv = run(["git", "-C", wt, "revert", "--no-edit", sha]);
       if (rv.code === 0 && run(["git", "-C", wt, "push", "-q", "-u", "origin", branch]).code === 0) {
-        revert = gh(["pr", "create", "--repo", REPO, "--head", branch, "--base", "main", "--title", `Revert "${pr.title}" (#${n})`, "--body-file", "-"], `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${AGENT_MARK}`).trim();
+        const picture = failurePicture(n, failed[0].id);
+        revert = gh(
+          ["pr", "create", "--repo", REPO, "--head", branch, "--base", "main", "--title", `Revert "${pr.title}" (#${n})`, "--body-file", "-"],
+          `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${picture}\n\n${AGENT_MARK}`,
+        ).trim();
       }
       run(["git", "worktree", "remove", "--force", wt]);
     }
-    await notify(`#${n} regressed after merge: ${failed.map((f) => f.name).join(", ")} failed. ${revert ? `Revert PR: ${revert}` : "Revert PR could not be opened."}`, { title: "Crew: regression after merge", priority: 4 });
+    await notify(
+      `#${n} regressed after merge: ${failed.map((f) => f.name).join(", ")} failed. ${revert ? `Revert PR: ${revert}` : "Revert PR could not be opened."}`,
+      { title: "Crew: regression after merge", priority: 4 },
+    );
   }
   ledger({ kind: "watch", pr: n, sha, result: "regression", failed: failed.map((f) => f.name), revert });
-  return { ok: false, pr: n, sha, result: "regression", runs: summary, revert, problems: failed.map((f) => ({ code: "regression", msg: `${f.name} failed on the merge commit`, hint: f.html_url })) };
+  return {
+    ok: false,
+    pr: n,
+    sha,
+    result: "regression",
+    runs: summary,
+    revert,
+    problems: failed.map((f) => ({ code: "regression", msg: `${f.name} failed on the merge commit`, hint: f.html_url })),
+  };
 }
 
-/** For the weekly review: the gate's last call per PR next to what actually happened. */
 function review(a: Args): Result {
   const days = Number(str(a, "days", "7"));
   const since = Date.now() - days * 86400000;
@@ -425,8 +437,18 @@ function review(a: Args): Result {
   const rows = [...last.values()].map((d) => {
     const pr = prView(d.pr);
     const headMoved = pr.headRefOid !== d.head;
-    const reverted = (ghJson(["pr", "list", "--repo", REPO, "--state", "all", "--search", `Revert in:title "#${d.pr}"`, "--json", "number,state"]) as any[]).length > 0;
-    const human = pr.state === "MERGED" ? (headMoved ? "merged-after-changes" : reverted ? "merged-then-reverted" : "merged-as-is") : pr.state === "CLOSED" ? "closed" : "open";
+    const reverted =
+      (ghJson(["pr", "list", "--repo", REPO, "--state", "all", "--search", `Revert in:title "#${d.pr}"`, "--json", "number,state"]) as any[]).length > 0;
+    const human =
+      pr.state === "MERGED"
+        ? headMoved
+          ? "merged-after-changes"
+          : reverted
+            ? "merged-then-reverted"
+            : "merged-as-is"
+        : pr.state === "CLOSED"
+          ? "closed"
+          : "open";
     const gateLands = d.action === "would-land" || d.action === "merged";
     const falseAccept = gateLands && ["closed", "merged-after-changes", "merged-then-reverted"].includes(human);
     const falseReject = !gateLands && human === "merged-as-is";
@@ -442,13 +464,16 @@ function review(a: Args): Result {
   const goLive = Object.entries(byCategory)
     .filter(([, c]) => c.falseAccepts === 0 && c.prs >= 3)
     .map(([k]) => k);
-  return { ok: true, days, rows, byCategory, candidatesForLive: goLive, hint: "one false accept in a category means no-go for that category; go live per category in verify/land.json (liveCategories) only with a human's yes" };
+  return {
+    ok: true,
+    days,
+    rows,
+    byCategory,
+    candidatesForLive: goLive,
+    hint: "one false accept in a category means no-go for that category; go live per category in verify/land.json (liveCategories) only with a human's yes",
+  };
 }
 
-/**
- * The gate's rules are main's, never a PR's: a checkout at a PR head would
- * judge that PR with its own (possibly weakened) code and settings.
- */
 function requireMainGate() {
   git(["fetch", "-q", "origin", "main"]);
   const same = git(["diff", "--quiet", "origin/main", "--", "verify/src", "verify/land.json"]).code === 0;

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Where the app starts: the host's HTTPS address, recent hosts, or the demo.
 struct ConnectView: View {
     var sheet = false
     @Environment(AppModel.self) private var app

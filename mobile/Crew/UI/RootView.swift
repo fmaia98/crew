@@ -23,7 +23,6 @@ struct MainView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @State private var columns = NavigationSplitViewVisibility.all
-    /// On a phone, which column shows: a session picked in code (a notification, a new session) opens.
     @State private var compact = NavigationSplitViewColumn.sidebar
     @Environment(\.horizontalSizeClass) private var size
 
@@ -111,7 +110,6 @@ struct WorkspaceRoute: Identifiable {
     let id: String
 }
 
-/// yardd's refusals and failures, for a few seconds at the top.
 struct ProblemBanner: View {
     let yard: Yard
 

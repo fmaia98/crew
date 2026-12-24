@@ -1,14 +1,4 @@
 #!/bin/bash
-# Installs or updates yardd on a Linux machine from the prebuilt release, so
-# Crew can use it as a remote host. The desktop app runs this over SSH
-# (`ssh <host> bash -s -- <port> < remote-install.sh`); it also works by hand:
-#
-#   curl -fsSL https://raw.githubusercontent.com/giovaniif/crew/main/scripts/remote-install.sh | bash -s -- 47717
-#
-# It installs to ~/.local/share/switchyard, runs yardd on 127.0.0.1:<port> as a
-# systemd user service (or in the background where there is no user systemd),
-# and reports whether `claude` and `codex` are there and logged in. Lines that
-# start with `@@` are for the app; the rest is progress for people.
 set -euo pipefail
 
 port="${1:-47717}"
@@ -46,16 +36,10 @@ health() {
   fi
 }
 
-# A yardd this script did not install (the Docker image with the port
-# published on loopback, say) already answers here. Installing would start a
-# second one that cannot bind, and the check at the end would pass on the old.
 if [ ! -d "$dest" ] && [ -n "$(health)" ]; then
   fail "a Crew this installer did not set up (perhaps the Docker image) already runs on port $port; update it where it runs"
 fi
 
-# Running turns and terminals live in yardd's keeper (`yardd keeper`, started
-# by yardd outside its service), so the restart below only swaps yardd. A
-# yardd from before keepers has none: its running turns stop this one time.
 live() {
   if command -v curl >/dev/null; then
     curl -fsS "http://127.0.0.1:$port/live" 2>/dev/null || true
@@ -75,8 +59,6 @@ tar -xzf "$tmp/crew.tar.gz" -C "$tmp" || fail "the download is not a valid archi
 
 echo "Installing to $dest"
 mkdir -p "$(dirname "$dest")"
-# Swap the whole folder so a running yardd never sees half an update. The
-# pid file of a background yardd moves along with it.
 rm -rf "$dest.new" "$dest.old"
 mv "$tmp/crew" "$dest.new"
 if [ -e "$dest" ]; then
@@ -87,9 +69,6 @@ mv "$dest.new" "$dest"
 rm -rf "$dest.old"
 echo "Installed $(cat "$dest/VERSION" 2>/dev/null || echo "an unknown version")"
 
-# The service must find the same `claude`, `codex`, `node` and `gh` an
-# interactive shell finds; tools installed by nvm or the like only show up
-# there, so ask an interactive login shell and fall back to a plain one.
 user_shell="${SHELL:-/bin/bash}"
 login_path="$("$user_shell" -ilc 'printf "\n__PATH__%s\n" "$PATH"' </dev/null 2>/dev/null | sed -n 's/^__PATH__//p' | tail -1 || true)"
 [ -n "$login_path" ] || login_path="$("$user_shell" -lc 'printf %s "$PATH"' </dev/null 2>/dev/null || true)"
@@ -121,7 +100,6 @@ EOF
   systemctl --user daemon-reload
   systemctl --user enable yardd.service >/dev/null 2>&1
   systemctl --user restart yardd.service
-  # Without lingering, user services stop when the last SSH session ends.
   if ! loginctl show-user "$(id -un)" -p Linger 2>/dev/null | grep -q yes; then
     loginctl enable-linger "$(id -un)" 2>/dev/null \
       || echo "warning: could not enable lingering; yardd stops when you log out. Ask an admin to run: loginctl enable-linger $(id -un)"
@@ -129,7 +107,6 @@ EOF
   echo "Started the yardd user service"
   logs="journalctl --user -u yardd"
 else
-  # No user systemd (a container, or a system without it): run it detached.
   pidfile="$dest/yardd.pid"
   if [ -f "$pidfile" ] && kill "$(cat "$pidfile")" 2>/dev/null; then
     sleep 1
@@ -159,8 +136,6 @@ elif [ -n "$running_before" ]; then
   echo "The old yardd ran its engines itself, so turns that were running stopped; from now on they carry on through updates"
 fi
 
-# What the engines look like from the service's PATH. OpenCode, Grok and Gemini are
-# optional: they are named only where they are installed.
 for engine in claude codex opencode grok gemini; do
   bin="$(PATH="$login_path" command -v "$engine" || true)"
   if [ -z "$bin" ]; then

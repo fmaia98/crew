@@ -1,9 +1,3 @@
-//! Live updates: yardd restarts (SIGTERM, as an update does, and SIGKILL, as a
-//! crash does) while turns run and a terminal is open, and everything goes
-//! on. The engines and the shell run in the keeper (`yardd keeper`), which
-//! outlives yardd; the new yardd adopts them and reads on from the output
-//! the old one had not handled. All with the scripted engines.
-
 mod common;
 
 use std::{collections::HashMap, fs, time::Duration};
@@ -22,13 +16,10 @@ fn opencode() -> Value {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum How {
-    /// SIGTERM to yardd alone: an update.
     Update,
-    /// SIGKILL to yardd alone: a crash.
     Crash,
 }
 
-/// The scripted Claude sidecar instead of the fake `claude` that refuses turns.
 fn start(sb: &Sandbox) -> Daemon {
     let sidecar = fake_bin().join("yard-claude");
     sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())])
@@ -45,13 +36,10 @@ fn restart(sb: &Sandbox, d: Daemon, how: How) -> Daemon {
     d
 }
 
-/// The session as the new yardd's first snapshot has it.
 fn snapshot_session(c: &Client, sid: &str) -> Value {
     c.log[0]["sessions"].as_array().unwrap().iter().find(|s| s["id"] == sid).cloned().expect("the session is back")
 }
 
-/// Every item event appears once: the replay after the restart handled no
-/// line twice and lost none.
 fn assert_once(history: &[Value]) {
     let mut seen: HashMap<String, usize> = HashMap::new();
     for e in history {
@@ -74,7 +62,6 @@ fn wait_saved_pending(sb: &Sandbox, sid: &str) {
     }
 }
 
-/// The last turn's events, from its `turn_started`.
 fn last_turn(history: &[Value]) -> &[Value] {
     let start = history.iter().rposition(|e| e["type"] == "turn_started").unwrap();
     &history[start..]
@@ -87,10 +74,11 @@ async fn codex_turn_goes_on(how: How) {
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "[steps] TEST-long job", json!({})).await;
     c.wait_event(&sid, "tool_started", 0).await;
-    // Sent while the turn runs: queued, and steered in at a later step.
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-also this" })).await;
-    c.wait_for("the message queued", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())).await;
-    // On disk too: a crash loses the last few milliseconds of writes, keeper or not.
+    c.wait_for("the message queued", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())
+    })
+    .await;
     wait_saved_pending(&sb, &sid);
     drop(c);
     let d = restart(&sb, d, how);
@@ -105,8 +93,6 @@ async fn codex_turn_goes_on(how: How) {
     assert_eq!(types(turn).iter().filter(|t| **t == "tool_started").count(), 3, "{:?}", types(turn));
     assert_eq!(types(turn).iter().filter(|t| **t == "tool_completed").count(), 3);
     let answer = turn.iter().find(|e| e["type"] == "assistant_message").unwrap();
-    // The queued message reaches the agent: steered in at a step the new
-    // yardd saw, or, when the steps were all done by then, as the next turn.
     if answer["text"] != "Echo: [steps] TEST-long job | steered: TEST-also this" {
         assert_eq!(answer["text"], "Echo: [steps] TEST-long job");
         assert_eq!(c.wait_turn_done(&sid, first as u64 + 1).await["status"], "completed");
@@ -114,12 +100,10 @@ async fn codex_turn_goes_on(how: How) {
     let history = c.history(&sid).await;
     assert_once(&history);
     assert_eq!(history.iter().filter(|e| e["type"] == "user_message" && e["text"] == "TEST-also this").count(), 1, "delivered once");
-    // The app-server was never restarted: one start, one thread, no resume.
     let log = sb.codex_log();
     assert_eq!(log.matches("start pid=").count(), 1, "{log}");
     assert!(!log.contains("thread/resume"), "{log}");
 
-    // And the next turn runs on the same app-server.
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-after" })).await;
     assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
@@ -143,8 +127,6 @@ async fn approval_answered_after(how: How, engine: Value, prompt: &str, ran: &st
     let sid = c.create(&sb.folder("proj"), prompt, engine).await;
     let asked = c.wait_event(&sid, "approval_request", 0).await;
     c.wait_status(&sid, "needs_approval").await;
-    // Asked and saved: a crash a moment earlier would only replay the
-    // question (under a new id for ACP; the page reloads it either way).
     let deadline = std::time::Instant::now() + WAIT;
     while saved_status(&sb, &sid).as_deref() != Some("needs_approval") {
         assert!(std::time::Instant::now() < deadline, "the approval never reached the database");
@@ -201,11 +183,9 @@ async fn claude_turn_goes_on(how: How) {
     let turn = last_turn(&history);
     assert_eq!(types(turn).iter().filter(|t| **t == "tool_completed").count(), 3, "{:?}", types(turn));
     assert_eq!(turn.iter().find(|e| e["type"] == "assistant_message").unwrap()["text"], "Echo: [steps] TEST-go");
-    // One sidecar all along: nothing was resumed.
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap_or_default();
     assert_eq!(log.matches("start pid=").count(), 1, "{log}");
 
-    // A message after the restart goes to the same sidecar.
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-again" })).await;
     assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
@@ -228,25 +208,23 @@ async fn opencode_turn_goes_on(how: How) {
     let d = start(&sb);
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "[steps] TEST-acp", opencode()).await;
-    // In the pause inside the answer: the new yardd must finish a message
-    // the old one started.
     let delta = c.wait_event(&sid, "assistant_delta", 0).await;
     assert_eq!(delta["text"], "Echo: ");
-    // ACP takes no input mid-turn: this waits for the next turn.
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-queued" })).await;
-    c.wait_for("the message queued", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())).await;
+    c.wait_for("the message queued", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())
+    })
+    .await;
     wait_saved_pending(&sb, &sid);
     drop(c);
     let d = restart(&sb, d, how);
 
     let mut c = d.client().await;
     assert_eq!(snapshot_session(&c, &sid)["status"], "running");
-    // The text streamed before the restart is still in the thread.
     let history = c.history(&sid).await;
     assert!(history.iter().any(|e| e["type"] == "assistant_delta" && e["text"] == "Echo: "), "{:?}", types(&history));
     let first = c.wait_turn_done(&sid, 0).await;
     assert_eq!(first["status"], "completed");
-    // Then the queued message is the next turn.
     let second = c.wait_turn_done(&sid, first["seq"].as_u64().unwrap() + 1).await;
     assert_eq!(second["status"], "completed");
     let history = c.history(&sid).await;
@@ -302,7 +280,6 @@ async fn terminal_lives_on(how: How) {
     let opened = c.wait_after(from, "term.opened", |m| m["op"] == "term.opened").await;
     let term = opened["termId"].as_str().unwrap().to_string();
     let from = c.mark();
-    // A shell variable proves it is the same shell afterwards.
     c.send(json!({ "op": "term.input", "termId": term, "data": "KEPT=still-here; echo before-$((40+2))\n" })).await;
     terminal_output_until(&mut c, &term, from, "before-42").await;
     drop(c);
@@ -315,7 +292,6 @@ async fn terminal_lives_on(how: How) {
     let from = c.mark();
     c.send(json!({ "op": "term.attach", "termId": term, "cols": 80, "rows": 24 })).await;
     let again = c.wait_after(from, "term.opened", |m| m["op"] == "term.opened" && m["termId"] == term).await;
-    // The scrollback comes back with it, from where it began.
     let deadline = std::time::Instant::now() + WAIT;
     let mut scroll = String::from_utf8_lossy(&b64(again["data"].as_str().unwrap())).into_owned();
     while !scroll.contains("before-42") {
@@ -357,7 +333,6 @@ async fn without_a_keeper_yardd_runs_its_engines_itself_as_before() {
     drop(c);
     d.crash_yardd();
 
-    // Its engines went with it: the turn is closed out, as before keepers.
     let d = sb.start_with(&[("YARD_KEEPER", "off")]);
     let mut c = d.client().await;
     assert_eq!(snapshot_session(&c, &sid)["status"], "idle");
@@ -375,7 +350,6 @@ async fn a_keeper_whose_yardd_never_comes_back_leaves_when_idle() {
     let sid = c.create(&sb.folder("proj"), "TEST-quick", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     let keeper = d.keeper_pid().unwrap();
-    // Asked to stop with a process running, it refuses; forced, it goes.
     let socket = sb.data().join("keeper-v1.sock");
     let ask = |msg: Value| -> Value {
         use std::io::{BufRead, Write};
@@ -396,7 +370,6 @@ async fn a_keeper_whose_yardd_never_comes_back_leaves_when_idle() {
     let done = ask(json!({ "op": "shutdown", "ref": 3, "force": true }));
     assert_eq!(done["op"], "ok");
     let deadline = std::time::Instant::now() + WAIT;
-    // Gone, or a zombie its new parent has not reaped yet.
     let running = || fs::read_to_string(format!("/proc/{keeper}/status")).is_ok_and(|s| !s.contains("State:\tZ"));
     while running() {
         assert!(std::time::Instant::now() < deadline, "the keeper did not exit");

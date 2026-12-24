@@ -1,7 +1,5 @@
 import CoreGraphics
 
-/// Stable layered placement of the semantic graph. Explicit pins are reserved
-/// first, and automatic boxes from the previous live revision keep their room.
 struct BoardLayout {
     struct Box: Identifiable {
         let node: BoardDocument.Node

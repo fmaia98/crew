@@ -25,6 +25,7 @@ yv iso down
 ## Recipes
 
 ### selected-host-tabs
+
 Viewports: both
 Only one inspector appears. Engine logins and queue policy are in separate tabs.
 
@@ -33,6 +34,7 @@ yv drive 'hosts' --steps '[{"expect":"role:button:Select iso-host"},{"expect":"c
 ```
 
 ### usage-bar-chips-and-card
+
 Viewports: both
 The usage bar is one short row with a chip per account: Default's 47%,
 TEST-Work's 91%, Codex. A chip's card is contained by the viewport and closes
@@ -45,6 +47,7 @@ yv drive 'new' --viewport mobile --steps '[{"eval":"document.querySelector(\".us
 ```
 
 ### usage-chip-marks-the-session-account
+
 Viewports: both
 In a session, the chip of the account it runs on is marked, so the meters
 that matter for it are found at a glance; with no session (Settings) none is.
@@ -55,6 +58,7 @@ yv drive 'session:{{sid_claude}}' --viewport mobile --steps '[{"expect":{"css":"
 ```
 
 ### usage-bar-spans-the-main-column
+
 Viewports: both
 The usage bar runs the full width of the main column, under the page, and
 leaves the sidebar's host rows alone.
@@ -65,6 +69,7 @@ yv drive 'new' --viewport mobile --steps '[{"eval":"(() => { const b = document.
 ```
 
 ### subscriptions-page
+
 Viewports: both
 Accounts appear once, with reset times (a time and a countdown) and source host badges. Reload preserves the route.
 
@@ -73,6 +78,7 @@ yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"exp
 ```
 
 ### account-picker-separate-from-model
+
 Viewports: both
 Choosing a named account updates a separate chip, preserves the task draft, and the model menu contains models without segmented account buttons.
 
@@ -82,6 +88,7 @@ yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Session setup"}
 ```
 
 ### other-engine-account-and-fixed-session
+
 Viewports: both
 An account on another engine switches both together. Sending uses that account, which stays read-only in the resulting session.
 
@@ -91,6 +98,7 @@ yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Session setup"}
 ```
 
 ### sessions-search-and-archive
+
 Viewports: both
 The session page searches active conversations, opens a result, and finds an archived conversation through its filter.
 
@@ -101,6 +109,7 @@ yv api '{"op":"session.update","sessionId":"{{sid_think}}","archived":false}'
 ```
 
 ### sessions-visibility-tabs
+
 Viewports: both
 The Sessions page opens on Active, which leaves archived sessions out. All
 sessions lists active and archived together, the archived row labelled
@@ -117,6 +126,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_think}}","archived":false}]}'
 ```
 
 ### archived-waiting-session-says-needs-approval
+
 Viewports: both
 Archived sessions still open and run, so an archived row keeps its status:
 one waiting for approval reads "Archived · Needs approval", not only
@@ -135,6 +145,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval","a
 ```
 
 ### sessions-search-no-match-says-so
+
 Viewports: both
 A search that matches nothing says so and offers to clear it. It used to say
 "No sessions to show. Start a session whenever you're ready." with a New
@@ -145,6 +156,7 @@ yv drive 'sessions' --steps '[{"expect":"role:heading:Sessions"},{"expect":{"css
 ```
 
 ### sessions-search-finds-the-account
+
 Viewports: both
 Each row names the account its session runs on, so searching for that name
 lists the session. Until 2026-11-24 the search skipped the account and said
@@ -156,6 +168,7 @@ yv drive 'sessions' --steps '[{"expect":{"css":".focused-session-row","hasText":
 ```
 
 ### host-rows-line-up-with-the-page
+
 Viewports: both
 Host rows and the "Run sessions on another machine" tile span the same column
 as the host details under them. They used to start 8 px left of it (and the
@@ -166,6 +179,7 @@ yv drive hosts --steps '[{"expect":"role:button:Select iso-host"},{"expect":"css
 ```
 
 ### session-rows-line-up-with-the-page
+
 Viewports: both
 Session rows on the Sessions page span the same column as the tabs and the
 search box above them. They used to start 8 px left of it (and their dividers
@@ -176,6 +190,7 @@ yv drive sessions --steps '[{"expect":{"css":".focused-session-row","hasText":"T
 ```
 
 ### session-rows-have-straight-dividers
+
 Viewports: both
 The line under each session row on the Sessions page is straight end to end,
 like the dividers on Subscriptions and Import. The rows are quiet buttons,
@@ -187,6 +202,7 @@ yv drive sessions --steps '[{"expect":{"css":".focused-session-row","hasText":"T
 ```
 
 ### offline-host-and-selection-fallback
+
 Viewports: both
 An unreachable host shows its problem, retains System actions, and removing it returns selection to the local host.
 
@@ -198,6 +214,7 @@ yv drive 'hosts' --viewport mobile --steps '[{"click":"role:button:Select TEST-o
 ```
 
 ### workspace-widths-and-views
+
 Viewports: desktop
 Across eight pane widths the header stays one row and every control stays inside it. Terminal and Processes switch without discarding the shell.
 
@@ -206,6 +223,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"(async () 
 ```
 
 ### manage-accounts-opens-logins
+
 Viewports: both
 Manage accounts opens Engine logins on the selected host and keeps that destination after a reload. The composer has no standalone login email. On a phone the account picker sits in the Session setup chip.
 
@@ -215,6 +233,7 @@ yv drive new --viewport mobile --steps '[{"expect":"css:.composer-identity","cou
 ```
 
 ### sidebar-skips-duplicate-page-links
+
 Viewports: desktop
 Sessions and Subscriptions stay accessible from page navigation. The sidebar
 keeps its session list and Usage entry.
@@ -224,6 +243,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button"
 ```
 
 ### subscriptions-page-signed-out-account
+
 Viewports: both
 An account that needs sign-in shows Sign in, not its last usage, as the
 sidebar usage popover does (#396). Sign in opens the Engine logins tab.
@@ -234,10 +254,11 @@ yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"exp
 ```
 
 ## Gotchas
+
 - On New session the popover follows the draft's account by design
   (`compact-usage-popover` expects Default there); elsewhere, with no account
   selected, it opens on the account the trigger reads (`leadRow` in
-  `ui/src/UsageMeters.tsx`, #323). Until 2026-11-21 it led with Default, and
+  `ui/src/features/usage-meters`, #323). Until 2026-11-21 it led with Default, and
   `compact-usage-popover` expected TEST-Work on New session with TEST-Work
   signed out (no percent since #358), so it failed for two reasons.
 - Below 700 px the new-session composer folds the account, model, effort and

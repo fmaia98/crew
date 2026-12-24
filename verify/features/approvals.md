@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### pending-shows-card
+
 Expect at both viewports: the card with its three buttons, and the row status
 (in the sidebar drawer at 390 px).
 
@@ -30,6 +31,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval"}]}
 ```
 
 ### allow-once
+
 Allowing runs the command; the fake answers "Ran it." and the session goes idle.
 
 ```sh
@@ -38,6 +40,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"idle"}]}'
 ```
 
 ### allow-then-follow-up
+
 After an allowed command the turn ends and the session is idle, so the next
 message starts a turn instead of waiting in the queue. (The answer used to be
 logged after the engine heard it; a fast engine could end the turn first and
@@ -50,6 +53,7 @@ yv state --expect '{"sessions":[{"id":"{{follow_sid}}","status":"idle"}]}'
 ```
 
 ### deny
+
 Denying skips the command; the fake answers "Skipped it.".
 
 ```sh
@@ -58,6 +62,7 @@ yv drive 'session:{{deny_sid}}' --viewport desktop --steps '[{"click":{"role":"b
 ```
 
 ### waiting-then-denied-command-did-not-run
+
 Viewports: both
 While the card asks, the command's row reads "Waiting to run" with no live
 pulse: nothing runs before the answer. Denied, the turn's fold counts "1
@@ -76,6 +81,7 @@ done
 ```
 
 ### waiting-then-denied-edit-was-not-made
+
 Viewports: both
 The same for a file edit (Grok and OpenCode, whose edit rows the engine
 titles "Edited"): while the card asks, the row reads "Waiting to edit";
@@ -94,6 +100,7 @@ done
 ```
 
 ### always-allow
+
 "Always allow" runs it and records the choice.
 
 ```sh
@@ -102,6 +109,7 @@ yv drive 'session:{{always_sid}}' --viewport desktop --steps '[{"click":"role:bu
 ```
 
 ### double-click-allow-once
+
 A double click on "Allow once" sends one decision: the buttons are disabled
 once it is sent, so the second click does nothing. (They used to stay live
 until yardd answered, and the second click got "approval is no longer
@@ -115,6 +123,7 @@ yv state --expect '{"sessions":[{"id":"{{dbl_sid}}","status":"idle"}]}'
 ```
 
 ### approval-wait-is-not-work
+
 "Worked for" times the agent, not the user: a command that waited 5 s for
 "Allow once" in a turn that otherwise takes well under a second reads
 "Worked for 0s" or "1s", not "5s". (The wait used to be counted: an approval
@@ -128,6 +137,7 @@ done
 ```
 
 ### claude-question-answered
+
 Claude's AskUserQuestion is a question card, not "Allow this?", even in Full
 access: options to pick (one choice or several), Send stays off until every
 question has an answer, and Claude hears the answers. (It used to show the
@@ -145,6 +155,7 @@ done
 ```
 
 ### claude-question-something-else-and-skip
+
 "Something else" answers in the user's own words (it replaces a picked
 option for a one-choice question); Skip tells Claude the user chose not to
 answer and the card says "Skipped".
@@ -157,6 +168,7 @@ yv drive 'session:{{skip_sid}}' --viewport desktop --steps '[{"click":{"role":"b
 ```
 
 ### tool-row-status-stays-on-one-line
+
 Viewports: both
 A step's state after its ellipsized text ("· waiting", "· not answered",
 "· denied", "· failed") stays on the row's one line; the text gives way, not
@@ -171,6 +183,7 @@ done
 ```
 
 ### codex-question-answered
+
 Codex's request_user_input is the same card, titled "Codex has 2 questions",
 in Full access too. (Codex used to get "not supported", and outside Plan mode
 it never asked: yardd now starts it with
@@ -190,6 +203,7 @@ done
 ```
 
 ### approvals-page
+
 Everything waiting on the owner is on one page, Approvals: the sidebar's
 row counts it, each entry says who waits, for what and how long, and answers
 it with the thread's own card. Answered, it leaves the list. (Mates' channel
@@ -205,6 +219,7 @@ yv drive approvals --viewport mobile --steps '[{"expect":{"css":".approval-entry
 ```
 
 ## Gotchas
+
 - A decided approval folds into the turn's "Worked for … · Ran 1 command" row; open it to read "Allowed", "Always allowed" or "Denied". One the turn ended on (Stop, a failure, a yardd restart) reads "Not answered before the turn ended".
 - `role:button:Allow` matches "Allow once" and "Always allow"; name buttons in full or use `exact`.
 - A question card (Claude's AskUserQuestion, Codex's request_user_input) has no Allow buttons: its options are `role:radio` (one choice) or `role:checkbox` (several), the field is labelled "Something else: <question>", and Send reads "Send answer" or "Send answers". A Codex question with no options has only a field, labelled "Answer: <question>"; one whose options exclude other answers has no field.

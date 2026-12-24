@@ -1,31 +1,45 @@
-"use strict";
-
-import { boardGraphFromMermaid, mermaidLimits } from "../../ui/src/board/mermaidGraph";
+import { boardGraphFromMermaid } from "../../ui/src/entities/board/lib/mermaidGraph";
+import { mermaidLimits } from "../../ui/src/shared/config/mermaid";
 
 const stage = document.getElementById("stage");
 let generation = 0;
 let activeImage;
 
 const light = {
-  bg: "#ffffff", fg: "#202124", muted: "#5e616a", line: "#5e616a",
-  surface: "#f2f2f7", "surface-alt": "#e6e6eb", border: "#8e8e93", accent: "#005bc0",
+  bg: "#ffffff",
+  fg: "#202124",
+  muted: "#5e616a",
+  line: "#5e616a",
+  surface: "#f2f2f7",
+  "surface-alt": "#e6e6eb",
+  border: "#8e8e93",
+  accent: "#005bc0",
 };
 const dark = {
-  bg: "#1c1c1e", fg: "#f2f2f7", muted: "#aeaeb2", line: "#aeaeb2",
-  surface: "#2c2c2e", "surface-alt": "#3a3a3c", border: "#8e8e93", accent: "#64aeff",
+  bg: "#1c1c1e",
+  fg: "#f2f2f7",
+  muted: "#aeaeb2",
+  line: "#aeaeb2",
+  surface: "#2c2c2e",
+  "surface-alt": "#3a3a3c",
+  border: "#8e8e93",
+  accent: "#64aeff",
 };
 
-// Only the trusted page runs script. Agent input goes through Pele, and the
-// SVG is displayed in an image document with links and images disabled.
-globalThis.renderDiagram = async function (source, darkMode) {
+globalThis.renderDiagram = async (source, darkMode) => {
   const request = ++generation;
   let url;
   try {
     const { svg, type } = pele.render(source, {
       ...mermaidLimits,
-      fontFamily: "system-ui", fontSize: 14, links: false, images: false,
+      fontFamily: "system-ui",
+      fontSize: 14,
+      links: false,
+      images: false,
     });
-    const theme = Object.entries(darkMode ? dark : light).map(([name, value]) => `--pele-${name}:${value}`).join(";");
+    const theme = Object.entries(darkMode ? dark : light)
+      .map(([name, value]) => `--pele-${name}:${value}`)
+      .join(";");
     const themed = svg.replace(/^<svg\b[^>]*>/, (root) => `${root}<style>:root{${theme}}</style>`);
     url = URL.createObjectURL(new Blob([themed], { type: "image/svg+xml" }));
     const image = new Image();
@@ -51,8 +65,7 @@ globalThis.renderDiagram = async function (source, darkMode) {
   }
 };
 
-// The conversion is on demand. Only the semantic JSON crosses back to Swift.
-globalThis.convertDiagram = function (source) {
+globalThis.convertDiagram = (source) => {
   try {
     return { graph: boardGraphFromMermaid(pele.parse(source, mermaidLimits)) };
   } catch (error) {

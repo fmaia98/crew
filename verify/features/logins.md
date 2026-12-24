@@ -28,6 +28,7 @@ yv iso down
 ## Recipes
 
 ### hosts-page-shows-logged-out
+
 Viewports: both
 Engine logins lists each engine as not logged in, with its own Log in action.
 
@@ -36,6 +37,7 @@ yv drive 'hosts' --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":"
 ```
 
 ### usage-chip-skips-signed-out-account
+
 Viewports: both
 An account that needs sign-in shows **Sign in** on its usage chip, no
 percent, matching its card's "Sign in to see usage". The fake Claude reports
@@ -50,6 +52,7 @@ yv drive new --viewport mobile --steps '[{"wait":2000},{"expect":"role:button:Cl
 ```
 
 ### new-session-log-in-fits
+
 Viewports: both
 The new-session page's notice for a logged-out engine keeps **Log in** on one
 line inside its button, even at phone width where the message wraps.
@@ -59,6 +62,7 @@ yv drive new --steps '[{"expect":"css:.engine-notice","text":"isn\u0027t logged 
 ```
 
 ### closing-a-login-cancels-it
+
 Viewports: desktop
 Closing the Claude Code login dialog part way (Close, then Escape) cancels
 the login (`login.cancel`): the dialog goes, Claude Code still reads "not
@@ -75,6 +79,7 @@ sleep 1
 ```
 
 ### an-abandoned-login-stops-on-time
+
 Viewports: both
 A Claude Code login nobody finishes ends on its own (15 minutes; 4 s here
 through `YARD_CLAUDE_LOGIN_TIMEOUT_MS`). A dialog left open says "The sign-in
@@ -98,6 +103,7 @@ yv iso down --name map-logins-timeout
 ```
 
 ### codex-device-login
+
 Log in to Codex: the dialog shows the device code; the fake completes and the
 host shows Codex logged in.
 
@@ -106,6 +112,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ### claude-code-login
+
 A wrong code is refused ("That code was not accepted. Start again…", which the UI also reports as a failed `login` reply, hence `--allow-errors`); after Try again the right one ("good-code" for the fake) logs in.
 
 ```sh
@@ -113,6 +120,7 @@ yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:En
 ```
 
 ### grok-device-login
+
 Log in to Grok: the dialog shows the device link and code (GROK-1234 for the
 fake, which confirms 2.5 s later), then the host shows Grok logged in.
 
@@ -121,6 +129,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ### gemini-check-login-says-still-logged-out
+
 Viewports: both
 Gemini logs in from a terminal on the host. **Check login** in its dialog asks
 again; while Gemini is still logged out the dialog says so, instead of looking
@@ -131,6 +140,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engin
 ```
 
 ### antigravity-check-login-says-still-logged-out
+
 Viewports: both
 Antigravity logs in from a terminal on the host (`agy login`). **Check login**
 in its dialog runs the prompt-free check again; while it is still logged out
@@ -141,6 +151,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"click":"css:.engin
 ```
 
 ### opencode-api-key
+
 Expect at both viewports: Add provider lists OpenCode's providers with a
 filter; picking Fake Provider asks for its API key; saving adds it, and the
 host lists it among OpenCode's providers. Viewports: mobile adds the key,
@@ -152,6 +163,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ### opencode-device-sign-in
+
 A provider with two ways in shows both; its device code (FAKE-4321) shows
 until the fake's server finishes, 2.5 s later.
 
@@ -160,6 +172,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{
 ```
 
 ## Gotchas
+
 - The fake Codex finishes a device login 300 ms after it starts, so the dialog with the code (FAKE-1234) is gone before a script can read it.
 - The order of the Log in buttons on a host card is Claude Code, then Codex, then Grok; OpenCode's button is Add provider.
 - The fake OpenCode lists models only for `fakeprov`, so a provider added by sign-in (`fakeauth`) does not show among the host's providers.

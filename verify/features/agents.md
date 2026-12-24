@@ -56,6 +56,7 @@ yv iso down --name map-agents-mac2 || true
 ## Recipes
 
 ### opencode-mate-bounds-history
+
 OpenCode's last step reaches 200,000 tokens. The next ask keeps the same
 conversation and memory but opens a fresh engine session with a brief recap.
 
@@ -67,6 +68,7 @@ CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents opencode_mate_refreshes_a_l
 ```
 
 ### cards-show-the-users-agents
+
 The user's agent shows its mention name, what it is for and how it runs, and
 has no message yet; there is no Scout. Its face blinks (its eyelids close), and
 the drawn face stands alone: every gradient and clip it uses is inside its own
@@ -79,6 +81,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### cards-in-a-row-line-up
+
 Viewports: desktop
 A two-line description does not push one card's status line and buttons below
 its neighbours': cards in a row share its height, with the status line and
@@ -91,6 +94,7 @@ yv drive agents --viewport desktop --steps '[{"expect":{"css":".agent-card","has
 ```
 
 ### agent-views-on-a-phone
+
 Viewports: mobile
 At 390 px an agent with no messages shows its empty conversation inside the
 window.
@@ -100,6 +104,7 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 ```
 
 ### colours-line-up-under-the-faces
+
 The edit form's colours sit one under each face, at both widths (eight in a
 row, four on a phone), and each swatch is round (owner review: the colour row
 was misaligned and its dots squeezed into ovals).
@@ -110,6 +115,7 @@ yv drive agents --viewport mobile --steps '[{"click":"role:button:Edit: TEST-Rev
 ```
 
 ### at-mention-from-new-session-goes-to-the-agents-conversation
+
 `@` offers the agents, filtered by what follows; Enter picks one. A message
 that starts with the mention says where it goes, and Send opens the agent's
 conversation instead of a new session. The engine got the preamble; the
@@ -121,6 +127,7 @@ yv state --expect '{"sessions":[{"title":"~TEST-look at the diff","agent":"{{rev
 ```
 
 ### at-mention-in-a-session-goes-to-the-agents-conversation
+
 In a coding session's reply box a leading `@Name` says the message goes to
 that agent, not this session; sent, it opens the agent's conversation with
 the message as its next turn. Escape closes only the list.
@@ -130,6 +137,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"fill":"label:Mess
 ```
 
 ### one-conversation-and-the-agents-mark
+
 Every message to an agent lands in its one conversation. An answer the user
 has not opened marks the individual agent row and its card, which quotes
 it. The section heading stays clear of the blue unread dot. Opening the
@@ -145,6 +153,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### agent-row-read-actions
+
 The sidebar menu marks an agent conversation unread or read. Its unread
 badge is cleared by opening the conversation. The menu fits its actions on
 desktop, and keeps 44 px touch targets in the drawer.
@@ -173,6 +182,7 @@ yv drive new --viewport mobile --steps "$(jq -cn --argjson steps "$steps" '[{"cl
 ```
 
 ### agents-message-each-other-with-badges
+
 An agent's `message_agent` call puts the message into the other agent's one
 conversation, badged "From @Builder" with the sender's face; when that turn
 ends its answer comes back into the sender's conversation, badged "Reply from
@@ -187,6 +197,7 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 ```
 
 ### an-agent-that-needs-you
+
 An agent's `notify_owner` call shows an OS notification (recorded here) that
 opens its conversation, and marks its card "Needs you · <message>" and the
 Agents row with an amber dot until the user opens the conversation.
@@ -200,6 +211,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### an-agents-own-memory-shows-in-the-form
+
 An agent's `remember` call adds a line to its memory: the thread shows a
 "Remembered" step, and its form shows the new memory.
 
@@ -210,6 +222,7 @@ yv drive agents --viewport mobile --steps '[{"click":"role:button:Edit: TEST-Rev
 ```
 
 ### new-agent-sets-itself-up-in-its-conversation
+
 Viewports: desktop
 New agent opens no form: a new agent's conversation, greeting the user, with
 ideas to start from. Its first message carries an `update_setup` marker, so
@@ -225,6 +238,7 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","
 ```
 
 ### new-agent-on-a-phone
+
 Viewports: mobile
 At 390 px the new agent's greeting and box fit the window; Discard deletes an
 agent nobody has written to and returns to the cards.
@@ -234,6 +248,7 @@ yv drive agents --viewport mobile --steps '[{"click":"role:button:New mate"},{"e
 ```
 
 ### a-working-agent-looks-busy
+
 Viewports: desktop
 While its turn runs, the agent's face in its header and on its card bounces,
 looks around and talks; Stop calms it.
@@ -243,6 +258,7 @@ yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-labe
 ```
 
 ### edit-an-agent-in-the-form
+
 The form says a name's problem by the name field (the foot of the form is
 below the fold), takes a face and a colour, and Save mate goes back to the
 agent's conversation.
@@ -255,6 +271,7 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","
 ```
 
 ### a-name-of-a-few-words-is-mentioned-by-its-handle
+
 A name can have spaces and punctuation; the agent is `@mentioned` by a handle
 made from it (`TEST Custom Domains` is `@TEST-Custom-Domains`). The card
 shows the handle under the name; `@` and any word of the name offers it, with
@@ -269,6 +286,7 @@ yv drive agents --viewport mobile --steps '[{"eval":"document.querySelector(\".a
 ```
 
 ### face-name-and-what-it-is-for-change-in-place
+
 In an agent's header the face opens a small popover of faces and colours,
 saved as they are picked, its own face showing the pick; the name and what
 it is for become a field when clicked: Enter saves, Escape cancels, and a
@@ -285,6 +303,7 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","
 ```
 
 ### the-boxs-pickers-save-the-agent
+
 An agent's start page and its conversation's reply box have New session's
 pickers (model, effort, permission; the account where the engine has more
 than one; the host): a pick saves the agent at once, and its conversation
@@ -302,6 +321,7 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","
 ```
 
 ### add-to-slack-walks-through-the-tokens
+
 Add to Slack, in an agent's header, opens the steps for its own Slack app:
 the configuration token first, with where to get it. A pasted Access Token is
 told apart from the Refresh Token before anything reaches Slack (the rest of
@@ -314,6 +334,7 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 ```
 
 ### switchys-address-lands-on-the-agents
+
 The old `#/assistant` (bookmarks, the Mac app's history) opens the Agents
 page; Cmd-K finds it by Switchy's name and lists each agent, which opens its
 conversation.
@@ -325,6 +346,7 @@ yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/assistant
 ```
 
 ### deleting-an-agent-deletes-its-conversation
+
 Delete asks once more and says the conversation goes too.
 
 Viewports: desktop
@@ -335,6 +357,7 @@ yv api '{"op":"session.open","sessionId":"{{away}}"}' --wait '{"op":"history"}' 
 ```
 
 ### form-host-and-account-pickers
+
 The form's Where and how card starts with the host picker (as on New
 session). This host has one account per engine, so there is no account picker;
 TEST-agents-box has two Codex accounts, so picking it and a Codex model
@@ -352,6 +375,7 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","
 ```
 
 ### a-mention-reaches-an-agent-on-a-remote-host
+
 Viewports: desktop
 A leading `@Name` of an agent on a remote host goes to its conversation
 there: its header names the host, and its answer comes back through the
@@ -363,6 +387,7 @@ yv drive new --viewport desktop --steps '[{"fill":"label:Message","value":"@TEST
 ```
 
 ### a-remote-agents-conversation-on-a-phone
+
 Viewports: mobile
 At 390 px the remote agent's conversation keeps its host in the header and
 takes a reply in the same thread.
@@ -372,6 +397,7 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 ```
 
 ### a-hosts-agents-tools-act-on-its-host
+
 An agent on a remote host belongs to it, and so do its tools: its
 `remember` lands in its record there (its form here shows it), and its
 `notify_owner` reaches this window and marks its card until the
@@ -389,6 +415,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### a-second-mac-lists-the-hosts-agents
+
 Another Mac (a second hub) that adds the same host lists that host's agents
 with its own, each naming the host, and opens and messages them: the agent
 lives on the host, not on the Mac that made it.
@@ -402,6 +429,7 @@ yv drive agents --iso map-agents-mac2 --viewport mobile --steps '[{"expect":{"cs
 ```
 
 ### moving-an-agent-says-what-happens-to-its-conversation
+
 Picking another host for an agent with a conversation says, before saving,
 that the conversation stays readable where it is and the next message
 starts a new one on the new host with its notes and the latest messages.
@@ -412,6 +440,7 @@ yv drive agents --viewport mobile --steps '[{"click":"role:button:Edit: TEST-Rem
 ```
 
 ### a-host-picked-in-the-box
+
 The host picker sits under a new agent's box, as on New session, and in a
 conversation's reply box. Before the first message a pick just moves the
 agent; after it, the box first says that the conversation stays where it is
@@ -426,6 +455,7 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --expect '{"op":"agents","
 ```
 
 ### a-remote-agents-host-offline
+
 While its host is down, the card says so instead of a stale state, the
 conversation's header and dock say messages can't be sent (Send is
 disabled), and Edit cannot save. Runs last: it stops the remote.
@@ -439,6 +469,7 @@ yv api '{"op":"agent.ask","agentId":"{{remote_agent}}","text":"TEST-anyone there
 ```
 
 ### agents-in-the-sidebar
+
 Mates are listed in the sidebar like direct messages: a "Mates" section,
 the list's first, with each agent's face and name in the session rows' style.
 A row opens the agent's conversation and is highlighted there; a working
@@ -451,6 +482,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### a-mates-answers-are-bubbles-in-its-colour
+
 A mate's conversation reads as a chat, smaller than a coding session: each
 of its answers is a bubble in the mate’s accent on the left. Inline code, code blocks and
 links stay readable inside it. Type is smaller than in a session (13 px against
@@ -539,6 +571,7 @@ approval card at both viewports in `allow-from-an-agents-app` and follows the
 Slack-origin badge in `answer-in-the-slack-thread`.
 
 ### matching-custom-colours
+
 Viewports: both
 The sidebar shows the Grok Bot swatch and the reply bubble uses a
 darker shade of it. A custom colour picked from the conversation is used as-is
@@ -583,6 +616,7 @@ done
 ```
 
 ### edit-a-mates-custom-colour
+
 Viewports: both
 The mate edit form can pick a custom colour and can still switch back to a
 named preset. The same choice is available in its conversation.
@@ -596,6 +630,7 @@ done
 ```
 
 ### mate-chat-keeps-coding-details-in-activity
+
 Viewports: both
 A mate chat uses grey for sent messages and the mate’s accent for replies. Replies and approval
 cards stay in the conversation, and tool details open on demand.

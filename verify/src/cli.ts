@@ -1,9 +1,5 @@
-// verify/yv: the one way agents drive Crew to prove a change works.
-// Every command prints a single JSON object, even on error.
-// Exit codes: 0 ok, 1 failed, 2 usage.
-
 import { parseArgs } from "./common";
-import { Fail, print, Usage, type Result } from "./out";
+import { Fail, print, type Result, Usage } from "./out";
 
 const HELP = `verify/yv <command> [args]   (every command prints one JSON object)
 
@@ -40,9 +36,11 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
 
   design-check [--base ref]      design-system lint on added ui lines
   annotate --before a.png --after b.png [--box x,y,w,h] [--caption t] [--out f]
+  term --cmd "..." [--lines 40] [--out f.png]   runs a command and draws its output and exit code as an image
   assets push <file>... [--label pr-123] | assets check [--base ref]
 
   pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]
+  pr visuals <pr> | pr visuals --body-file f [--base ref]   every PR shows an image; a ui/ change shows before and after at both viewports
   land check <pr> | land verdict <pr> --verdict PASS|PASS+NOTES|FAIL|HUMAN [--bundle dir] [--notes t] [--dry-run]
   land merge|watch <pr> [--dry-run] | land ledger [pr] | land review [--days 7]
   notify "<message>" [--title t] [--click url]   an OS notification in every open Crew window
@@ -53,7 +51,31 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
   selftest [--smoke]
 `;
 
-const BOOLS = ["force", "all", "keep", "logged-out", "pressure", "no-build", "full", "crash", "video", "show-scrollbars", "dry-run", "resolve", "smoke", "allow-spend", "help", "json", "fix-hint", "keep-open", "allow-errors", "no-fetch", "no-checkout", "apply", "scripted-claude"];
+const BOOLS = [
+  "force",
+  "all",
+  "keep",
+  "logged-out",
+  "pressure",
+  "no-build",
+  "full",
+  "crash",
+  "video",
+  "show-scrollbars",
+  "dry-run",
+  "resolve",
+  "smoke",
+  "allow-spend",
+  "help",
+  "json",
+  "fix-hint",
+  "keep-open",
+  "allow-errors",
+  "no-fetch",
+  "no-checkout",
+  "apply",
+  "scripted-claude",
+];
 
 async function main(argv: string[]): Promise<[string, Result]> {
   const [cmd, ...rest] = argv;
@@ -96,6 +118,8 @@ async function main(argv: string[]): Promise<[string, Result]> {
       return [label, (await import("./design")).designCheck(a)];
     case "annotate":
       return [label, await (await import("./annotate")).annotate(a)];
+    case "term":
+      return [label, await (await import("./term")).term(a)];
     case "assets":
       return [label, (await import("./assets")).assets(a)];
     case "pr":

@@ -1,12 +1,5 @@
 import Foundation
 
-// Slack's message markup (mrkdwn) read into a small tree, ported from
-// ui/src/slackText.ts: bold (*x*), italics (_x_), strikes (~x~), inline code,
-// code blocks, quotes (> at a line's start), links (<url|label>, only http,
-// https and mailto), mentions of people, channels and groups, @here, and
-// emoji shortcodes (a common few drawn, the rest kept as :name:). The text is
-// other people's: it becomes SwiftUI text, never markup the app interprets.
-
 indirect enum SlackNode: Equatable, Sendable {
     case text(String)
     case bold([SlackNode])
@@ -16,7 +9,6 @@ indirect enum SlackNode: Equatable, Sendable {
     case pre(String)
     case quote([SlackNode])
     case link(href: String, [SlackNode])
-    /// `user`: `id` is looked up in the page's names, `label` when it has none; others: `label` only.
     case mention(kind: String, id: String, label: String)
     case emoji(name: String, char: String?)
 }
@@ -31,11 +23,9 @@ enum SlackText {
         "partying_face": "🥳", "heart_eyes": "😍", "see_no_evil": "🙈", "facepalm": "🤦", "shrug": "🤷", "coffee": "☕", "bug": "🐛", "zap": "⚡",
     ]
 
-    /// Reactions a message offers: these first, the rest under More.
     static let quickReactions = ["thumbsup", "white_check_mark", "eyes"]
     static let moreReactions = ["joy", "pray", "tada", "heart", "fire", "raised_hands"]
 
-    /// An emoji shortcode's character, skin tone aside; nil when not one of ours.
     static func emojiChar(_ name: String) -> String? {
         var base = name
         if let r = base.range(of: "::skin-tone-") { base = String(base[..<r.lowerBound]) }
@@ -48,7 +38,6 @@ enum SlackText {
 
     static func parse(_ text: String) -> [SlackNode] {
         var out: [SlackNode] = []
-        // Code blocks first: nothing inside them is markup.
         let parts = text.components(separatedBy: "```")
         for (i, part) in parts.enumerated() {
             if i % 2 == 1 && i < parts.count - 1 {
@@ -60,7 +49,6 @@ enum SlackText {
         return merge(out)
     }
 
-    /// Lines starting with `>` (or `&gt;`) become quotes.
     private static func blocks(_ text: String) -> [SlackNode] {
         var out: [SlackNode] = []
         var quote: [String] = []
@@ -160,7 +148,6 @@ enum SlackText {
         return out
     }
 
-    /// What is between `<` and `>`: a mention, a special, or a link.
     private static func angle(_ inner: String) -> SlackNode {
         let bar = inner.firstIndex(of: "|")
         let target = bar.map { String(inner[..<$0]) } ?? inner
@@ -179,7 +166,6 @@ enum SlackText {
         return .text(label.isEmpty ? href : label)
     }
 
-    /// Neighbouring text nodes as one.
     private static func merge(_ nodes: [SlackNode]) -> [SlackNode] {
         var out: [SlackNode] = []
         for n in nodes {
@@ -192,7 +178,6 @@ enum SlackText {
         return out
     }
 
-    /// The text a message reads as in one line (previews).
     static func plain(_ text: String, names: [String: String] = [:]) -> String {
         func walk(_ nodes: [SlackNode]) -> String {
             nodes.map { n -> String in

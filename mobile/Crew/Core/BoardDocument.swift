@@ -108,7 +108,6 @@ struct BoardDocument {
     }
 }
 
-/// One navigable reference per turn, including edits made on the latest turn.
 struct BoardHistory: Equatable, Sendable {
     private var boards: [String: [ArtifactReference]] = [:]
 

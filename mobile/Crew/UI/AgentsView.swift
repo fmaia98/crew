@@ -7,7 +7,6 @@ func agentRunsOn(_ agent: AgentInfo, models list: [ModelInfo]) -> String {
     return [model, agent.effort.capitalized, agent.permission.label].filter { !$0.isEmpty }.joined(separator: " · ")
 }
 
-/// The same face and colour the desktop shows, using its artwork atlas.
 struct AgentAvatar: View {
     let id: String
     let color: String
@@ -46,7 +45,6 @@ struct AgentAvatar: View {
     var body: some View {
         let hash = id.utf16.reduce(UInt32(0)) { $0 &* 31 &+ UInt32($1) }
         let faceIndex = AgentRules.faces.firstIndex(of: face) ?? Int(hash % UInt32(AgentRules.faces.count))
-        // Use the neutral row of the existing artwork as a shaded base.
         let index = (AgentRules.colors.count - 1) * AgentRules.faces.count + faceIndex
         let paint = MatePaint(color)
         Group {
@@ -65,7 +63,6 @@ struct AgentAvatar: View {
     }
 }
 
-/// An agent with no conversation yet: its first message starts one.
 struct AgentStartView: View {
     let yard: Yard
     let agent: AgentInfo

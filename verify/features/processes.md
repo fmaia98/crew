@@ -30,6 +30,7 @@ yv iso down
 ## Recipes
 
 ### lists-the-process-tree
+
 Viewports: desktop
 The scripted Claude sidecar's `[subagent]` turn leaves a `sleep 30` running
 under the sidecar. The tab shows it, and the sidecar above it.
@@ -40,6 +41,7 @@ yv drive 'session:{{procs_sid}}' --viewport desktop --steps '[{"expect":"css:.th
 ```
 
 ### nothing-running
+
 Viewports: desktop
 A session with no processes says so.
 
@@ -48,6 +50,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### terminal-shell-is-listed
+
 Viewports: desktop
 The shell of the session's terminal shows, tagged as the terminal's.
 
@@ -56,6 +59,7 @@ yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:but
 ```
 
 ### stop-a-terminal-command
+
 Viewports: desktop
 A long command in the session's terminal shows in the tab; its Stop asks for a
 second click, then SIGTERM ends it and the row goes.
@@ -65,6 +69,7 @@ yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### force-kill-what-ignores-sigterm
+
 Viewports: desktop
 A command that ignores SIGTERM is still there after Stop: the row says so and
 offers Force kill, which asks again, then SIGKILL ends it.
@@ -74,6 +79,7 @@ yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:but
 ```
 
 ### double-click-on-stop-only-asks
+
 Viewports: both
 A double click on a process's Stop (x) leaves "Stop?" up and the process
 running. "Stop?" takes the x's own place, so the second click of a double click
@@ -89,6 +95,7 @@ yv drive 'session:{{sid_cmd}}' --viewport mobile --steps '[{"click": "role:butto
 ```
 
 ### stop-with-children
+
 Viewports: desktop
 A process with a child offers "Stop with children", which ends both.
 
@@ -97,6 +104,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### stop-with-children-fits-the-pane
+
 Viewports: desktop
 Arming Stop on a row with children keeps the table inside the pane: both
 choices show in full and the pane does not scroll sideways. Once, the two
@@ -109,6 +117,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### agent-offers-no-stop
+
 Viewports: desktop
 The Claude sidecar is the session's agent: its row has no Stop. The
 `sleep 30` it left running has one.
@@ -119,6 +128,7 @@ yv drive 'session:{{agent_sid}}' --viewport desktop --steps '[{"expect":"css:.th
 ```
 
 ### refused-outside-the-session
+
 The daemon refuses a pid that is not in the session's tree, with
 a reason rather than an error: pid 1, and pid 2 (on Linux the kernel's thread daemon, never a session's).
 
@@ -128,6 +138,7 @@ yv api '{"op":"session.kill","sessionId":"{{sid_echo}}","pid":2,"signal":"term"}
 ```
 
 ### listed-from-the-workspace-sheet
+
 Viewports: mobile
 Below 1100 px there is no docked pane: the header's Workspace button opens it
 over the thread, and its Processes view lists the process tree, Stop included.
@@ -139,6 +150,7 @@ yv drive 'session:{{sid_cmd}}' --viewport mobile --steps '[{"expect":{"role":"re
 ```
 
 ### full-command-on-tap
+
 Viewports: mobile
 A phone has no hover, so the command cell's tooltip never shows and the column
 clips a command to a few characters. Tapping the command shows all of it,
@@ -149,6 +161,7 @@ yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### narrow-command
+
 Viewports: mobile
 The command gets at least half the width of a small phone before expansion.
 
@@ -157,6 +170,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"resize":{"width":3
 ```
 
 ## Gotchas
+
 - Below 1100 px the docked pane is hidden (`@media (max-width: 1100px)`); the Processes view is reached through the header's Workspace button. Mobile recipes open it first with `role:button:Workspace`, then pick the view with `role:button:Processes` (the view switches are buttons, not tabs). `.workspace-open` is the class the session gets while that sheet is open, not the button: a `click` on it times out (patrol 2026-11-27).
 - The list is the host sampler's, up to 3 s old, so a process that started a moment ago shows on the next refresh.
 - An interactive shell ignores SIGTERM, so stopping a terminal's own shell reads "Still running after SIGTERM."; Force kill ends it and the terminal.

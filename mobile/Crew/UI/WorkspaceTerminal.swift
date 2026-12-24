@@ -1,20 +1,15 @@
 import SwiftUI
 import SwiftTerm
 
-/// One terminal of a session: a SwiftTerm view fed by yardd's PTY
-/// (`term.opened` scrollback, then `term.data`), typing sent as `term.input`.
-/// It outlives the screen that shows it, so switching tabs keeps it as it is.
 @MainActor
 final class TermTab: NSObject, @preconcurrency TerminalViewDelegate {
     let view: SwiftTerm.TerminalView
     private(set) var termId: String?
-    /// `term.open` or `term.new` while no PTY exists yet: the first fit sends it at that size.
     private(set) var pendingOp: String?
     private(set) var sized = false
     private(set) var exited = false
     private var stream = TermStream()
     private let post: (JSON) -> Void
-    /// The pane, told when a placeholder has its size.
     var onFitted: ((TermTab, Int, Int) -> Void)?
     private var dark: Bool?
 
@@ -31,8 +26,6 @@ final class TermTab: NSObject, @preconcurrency TerminalViewDelegate {
     var cols: Int { view.getTerminal().cols }
     var rows: Int { view.getTerminal().rows }
 
-    /// Laid out at its real size: nothing attaches before that, or the shell
-    /// draws its prompt for the wrong width (the web's TermView waits too).
     func fitted() {
         guard !sized, view.bounds.width > 60, view.bounds.height > 60 else { return }
         sized = true
@@ -48,7 +41,6 @@ final class TermTab: NSObject, @preconcurrency TerminalViewDelegate {
         post(["op": "term.attach", "termId": .string(termId), "cols": .number(Double(cols)), "rows": .number(Double(rows))])
     }
 
-    /// The PTY the placeholder asked for exists now.
     func adopt(_ id: String) {
         termId = id
         pendingOp = nil
@@ -84,7 +76,6 @@ final class TermTab: NSObject, @preconcurrency TerminalViewDelegate {
         Data(base64Encoded: b64).map { [UInt8]($0) } ?? []
     }
 
-    /// Light: the web terminal's palette, readable on white. Dark: xterm's.
     func apply(dark: Bool) {
         guard self.dark != dark else { return }
         self.dark = dark
@@ -108,8 +99,6 @@ final class TermTab: NSObject, @preconcurrency TerminalViewDelegate {
         0x2e2e2e, 0xf47067, 0x57ab5a, 0xc69026, 0x539bf5, 0xb083f0, 0x39c5cf, 0xc8c8c8,
         0x6e6e6e, 0xff938a, 0x6bc46d, 0xdaaa3f, 0x6cb6ff, 0xdcbdfb, 0x56d4dd, 0xf0f0f0,
     ]
-
-    // MARK: TerminalViewDelegate
 
     func send(source: SwiftTerm.TerminalView, data: ArraySlice<UInt8>) {
         guard let termId, !exited else { return }
@@ -135,15 +124,12 @@ final class TermTab: NSObject, @preconcurrency TerminalViewDelegate {
     func rangeChanged(source: SwiftTerm.TerminalView, startY: Int, endY: Int) {}
 }
 
-/// The session's terminals, one tab each, like the web's TerminalPane: yardd
-/// owns the PTYs and their scrollback; a reconnect re-attaches for what was missed.
 @MainActor
 @Observable
 final class TerminalPaneModel {
     let yard: Yard
     let sessionId: String
     private(set) var tabs: [TermInfo]?
-    /// The shown terminal; nil shows the placeholder while one opens.
     private(set) var active: String?
     private(set) var placeholder: TermTab?
     private(set) var error: String?
@@ -173,7 +159,6 @@ final class TerminalPaneModel {
         listener = nil
     }
 
-    /// The socket came back: ask again, and re-attach what is on screen for what was missed.
     func reconnected() {
         guard listener != nil else { return }
         yard.send(["op": "term.list", "sessionId": .string(sessionId)])
@@ -183,7 +168,6 @@ final class TerminalPaneModel {
     func select(_ termId: String) {
         _ = tab(termId)
         active = termId
-        // A placeholder that was never shown would never open.
         if awaiting == nil { placeholder = nil }
     }
 
@@ -251,7 +235,6 @@ final class TerminalPaneModel {
                 objects[id] = p
                 placeholder = nil
                 active = id
-                // The list may not have caught up yet; show the tab right away.
                 if !(tabs ?? []).contains(where: { $0.termId == id }), let info = TermInfo(msg) { tabs = (tabs ?? []) + [info] }
             }
         default:
@@ -261,7 +244,6 @@ final class TerminalPaneModel {
     }
 }
 
-/// Hosts whichever terminal is shown, at the pane's size.
 final class TermHost: UIView {
     var tab: TermTab? {
         didSet {
@@ -300,7 +282,6 @@ struct TermHostView: UIViewRepresentable {
     }
 }
 
-/// The Terminal tab: a strip of terminals above the one shown.
 struct TerminalPane: View {
     let model: TerminalPaneModel
     var focus = false

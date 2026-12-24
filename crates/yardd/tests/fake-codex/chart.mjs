@@ -1,7 +1,3 @@
-// For the fake engines: a JSON-RPC client to verify/fakes/mcp-chart, the MCP
-// server with a chart widget, started on first use. Lets the fakes report the
-// same tools, widget HTML and results a real engine would get from it.
-
 const SERVER = new URL("../../../../verify/fakes/mcp-chart", import.meta.url).pathname;
 
 let child = null;
@@ -43,7 +39,6 @@ export function rpc(method, params = {}) {
 
 export const CHART_URI = "ui://chart/view.html";
 
-/** What a `[chart]` turn's tool call returns, with the widget it declares. */
 export async function chartCall(args) {
   const result = await rpc("tools/call", { name: "show_chart", arguments: args });
   const read = await rpc("resources/read", { uri: CHART_URI });

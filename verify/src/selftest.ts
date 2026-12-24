@@ -1,6 +1,3 @@
-// `selftest`: the CLI's unit tests, and with --smoke a real round trip:
-// an isolated yardd, a seed, a screenshot and a drive, then teardown.
-
 import { join } from "node:path";
 import { type Args, run, VERIFY } from "./common";
 import type { Problem, Result } from "./out";
@@ -30,11 +27,36 @@ export function selftest(a: Args): Result {
       step(["iso", "seed"]) &&
       step(["state", "--expect", '{"sessions":[{"title":"TEST-say hello","status":"idle"}]}']) &&
       step(["shot", "session:{{sid_echo}}"]) &&
-      step(["drive", "session:{{sid_cmd}}", "--viewport", "desktop", "--steps", '[{"click":"role:button:Allow once"},{"expect":"css:.thread","text":"Ran it."}]']) &&
-      // A hand-off keeps the title, so a session route by id must not open the other one.
-      step(["api", '{"op":"session.handoff","sessionId":"{{sid_echo}}","engine":"claude","model":"claude-haiku-5-5","effort":"low"}', "--wait", '{"op":"created"}']) &&
-      step(["drive", "session:{{sid_echo}}", "--viewport", "desktop", "--steps", '[{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"}]']) &&
-      step(["drive", "session:{{sid_echo}}", "--viewport", "mobile", "--steps", '[{"click":"role:button:Session setup"},{"expect":"role:dialog:Session setup"},{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"}]']);
+      step([
+        "drive",
+        "session:{{sid_cmd}}",
+        "--viewport",
+        "desktop",
+        "--steps",
+        '[{"click":"role:button:Allow once"},{"expect":"css:.thread","text":"Ran it."}]',
+      ]) &&
+      step([
+        "api",
+        '{"op":"session.handoff","sessionId":"{{sid_echo}}","engine":"claude","model":"claude-haiku-5-5","effort":"low"}',
+        "--wait",
+        '{"op":"created"}',
+      ]) &&
+      step([
+        "drive",
+        "session:{{sid_echo}}",
+        "--viewport",
+        "desktop",
+        "--steps",
+        '[{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"}]',
+      ]) &&
+      step([
+        "drive",
+        "session:{{sid_echo}}",
+        "--viewport",
+        "mobile",
+        "--steps",
+        '[{"click":"role:button:Session setup"},{"expect":"role:dialog:Session setup"},{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"}]',
+      ]);
     step(["iso", "down"]);
     smoke = { ok, steps };
     if (!ok) problems.push({ code: "smoke", msg: "the smoke round trip failed", hint: "see smoke.steps" });

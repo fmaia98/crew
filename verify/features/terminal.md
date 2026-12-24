@@ -22,6 +22,7 @@ yv iso down
 ## Recipes
 
 ### runs-command
+
 Viewports: desktop
 Typing a command shows its output.
 
@@ -30,6 +31,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### keys-arrive-in-order
+
 Viewports: desktop
 Keys typed in a quick run reach the shell in the order typed: the echoed
 command and its output both match what was typed. Found 2026-11-15: the shell
@@ -41,6 +43,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### second-terminal
+
 Viewports: desktop
 "New terminal" adds tab 2 and selects it.
 
@@ -49,6 +52,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### scrollback-after-reload
+
 Viewports: desktop
 Output from before a reload is still there after it.
 
@@ -57,6 +61,7 @@ yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:but
 ```
 
 ### scrollback-keeps-wrapped-lines
+
 Viewports: desktop
 A prompt line longer than the pane wraps; after a reload the replay must show
 it exactly as before: both prompts intact, the command after the first one.
@@ -67,6 +72,7 @@ yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### scrollback-matches-after-reloads
+
 Viewports: desktop
 A terminal with history keeps exactly the same text across two reloads, after
 a long command that wraps over three rows. Found by the verifier on PR #1: an
@@ -77,6 +83,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### scrollback-does-not-reply-to-old-probes
+
 Viewports: desktop
 The emulator answers a live device query once. Reloading retains the output
 and the next byte to reach the waiting shell comes from the keyboard.
@@ -86,6 +93,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### last-terminal-closed-offers-a-new-one
+
 Viewports: desktop
 Closing the only tab leaves an empty state that says so, with a button that
 opens a terminal again. Found 2026-11-16: the pane went blank with only the
@@ -96,6 +104,7 @@ yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:but
 ```
 
 ### exited-shell-survives-reload
+
 Viewports: desktop
 A tab whose shell exited keeps its scrollback and the exited line after a
 reload, with no error. Found 2026-11-16: the fit before the attach resized
@@ -107,6 +116,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### lives-through-restart
+
 Viewports: desktop
 A restart of yardd (an update) leaves the shell running in the keeper: after
 the page reconnects the tab is the same, its scrollback is back, and the
@@ -119,6 +129,7 @@ yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:but
 ```
 
 ### close-terminal
+
 Viewports: desktop
 The selected tab has a "Close terminal" cross. Closing tab 2 removes it and
 selects tab 1 again. Read back: the daemon lists one terminal for the session.
@@ -129,6 +140,7 @@ yv api '{"op":"term.list","sessionId":"{{sid_fail}}"}' --wait '{"op":"term.list"
 ```
 
 ### folder-gone
+
 Viewports: both
 If a worktree is gone, the terminal explains it in Workspace. Conversation
 history remains visible without a global banner. The expected failure on the
@@ -143,6 +155,7 @@ yv api '{"op":"term.list","sessionId":"{{sid_cmd}}"}' --wait '{"op":"term.list"}
 ```
 
 ### attach-terminal-rows
+
 Viewports: desktop
 The Terminal's Attach menu puts terminal output in a card above the reply box
 (where from, line count, monospace, More, ×): the rows on screen, or the last
@@ -157,6 +170,7 @@ yv api '{"op":"session.open","sessionId":"{{sid_claude}}"}' --wait '{"op":"histo
 ```
 
 ### first-terminal-opens-at-the-pane-size
+
 Viewports: mobile, desktop
 The first terminal of a session shows one shell prompt, sized to its pane: the
 phone Workspace sheet and the desktop right pane (about 50 columns) are both
@@ -176,6 +190,7 @@ yv drive 'session:{{first_term_desk_sid}}' --viewport desktop --steps '[{"click"
 ```
 
 ### crowded-active-tab
+
 Viewports: both
 Open eight terminals. The entire selected tab, including Close, must be visible
 without scrolling by hand. A separate session keeps earlier recipes independent.
@@ -188,10 +203,12 @@ yv drive 'session:{{crowded}}' --viewport mobile --steps '[{"click":"role:button
 ```
 
 ### attach-terminal-selection (manual: needs a mouse selection inside xterm)
+
 Select text in the terminal, open Attach, pick Selection: the card holds the
 selection. Selecting through xterm's renderer is not scripted yet.
 
 ## Gotchas
+
 - Fixed 2026-11-15: the scrollback replayed after a reload used to be written at xterm's default 80 columns before the first fit and then reflowed, garbling wrapped lines and overwriting output. scrollback-after-reload and scrollback-keeps-wrapped-lines guard it.
 - Fixed 2026-11-24 (#376): the first terminal of a session showed the shell prompt twice, a stale copy cut off at the right edge above the real one, whenever its pane was narrower than 80 columns and the prompt wrapped (the phone Workspace sheet and the desktop right pane alike): `TerminalPane` sent `term.open` at 80x24 before any view had fitted. A placeholder view now fits the pane and opens the terminal at that size; a shell is started only once its pane is shown. first-terminal-opens-at-the-pane-size guards it.
 - Wait for the prompt (`expect` text `$`) before typing: keys sent before the shell is ready are echoed out of order.

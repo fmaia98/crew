@@ -71,6 +71,7 @@ yv iso down
 ## Recipes
 
 ### dictation
+
 In a session's reply box: the mic turns into "Stop dictation", interim and
 final words fill the box, Escape stops listening and the text stays unsent.
 
@@ -80,6 +81,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{windo
 ```
 
 ### dictation-new-session
+
 On the new-session page dictation adds to what is typed ("TEST-Please" then
 "add a voice test"); Voice mode sits next to it (#290). The Stop dictation
 button stops it.
@@ -90,6 +92,7 @@ yv drive 'new' --viewport mobile --steps '[{"eval":"(()=>{window.__recs=[];windo
 ```
 
 ### voice-mode-from-new-session
+
 Voice mode started on the new-session page sends the spoken task, opens the
 new session and stays on there: it reads the answer ("Echo: TEST-voice new
 <viewport>") aloud and listens again. It used to switch off as the session
@@ -102,6 +105,7 @@ done
 ```
 
 ### voice-mode-hands-free
+
 Voice mode greets, listens, sends "TEST-voice hello" after the pause, reads
 "Echo: TEST-voice hello" and listens again on a new recognition. A `[cmd]`
 turn's approval is announced with the command and nothing approves it: after
@@ -119,6 +123,7 @@ yv drive 'session:{{voice_m}}' --viewport mobile --steps '[{"eval":"(()=>{window
 ```
 
 ### voice-mode-webkit-results
+
 WebKit (Safari, the desktop app, the old iOS shell) reports one result whose
 transcript grows while it listens, instead of Chrome's result per phrase. The
 greeting's echo ("Voice mode on") is ignored, and what the user says next, in
@@ -133,6 +138,7 @@ yv drive 'session:{{voice_wk_m}}' --viewport mobile --steps '[{"eval":"(()=>{win
 ```
 
 ### voice-stop-word
+
 "stop" said over an answer (once final: an interim "stop" may grow into a
 request) silences it, back to listening with an empty box; Escape then turns
 voice mode off.
@@ -143,6 +149,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{windo
 ```
 
 ### voice-with-quote
+
 A quote card from "Comment" on part of an answer goes out with the spoken text
 when voice mode sends: the bubble shows the quote and the words.
 
@@ -154,6 +161,7 @@ yv drive 'session:{{voice_qm}}' --viewport mobile --steps '[{"eval":"(()=>{windo
 ```
 
 ### voice-unavailable
+
 Without speech recognition (Firefox) the mic is greyed out (`aria-disabled`,
 the reason as its tooltip), pressing it says why under the box and leaves the
 typed text alone, and voice mode is not offered. The click goes through the
@@ -165,6 +173,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{delet
 ```
 
 ### voice-unavailable-in-the-app
+
 Viewports: both
 The desktop app's window is a web view the page cannot open a microphone
 from, so the mic and voice mode cannot listen there. Pressing either says so
@@ -179,6 +188,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps "$APPSTEPS"
 ```
 
 ### voice-mic-blocked
+
 When recognition reports `not-allowed`, dictation and voice mode both say the
 microphone is blocked (with where to allow it) and stay off.
 
@@ -188,6 +198,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{class
 ```
 
 ### voice-settings
+
 Viewports: desktop and mobile. Its own iso, `voice-settings`, whose models
 folder holds a fake Base and Base (English) next to a stub `whisper-cli`, and
 whose catalogue is served by a local server holding a fake Tiny. Desktop:
@@ -217,6 +228,7 @@ yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status"
 ```
 
 ### voice-mode-reads-with-the-chosen-voice
+
 The reading voice and language chosen in Settings, Voice are what voice mode
 reads with: with Luciana kept in this browser, "Voice mode on." and the
 answer are spoken by Luciana in pt-BR; with only Portuguese kept (no voice),
@@ -229,6 +241,7 @@ done
 ```
 
 ### remote-session-dictation
+
 A hub with no model connects to a server with a scripted transcriber. The
 recorder must deliver its clip there and leave the transcript in the draft.
 
@@ -250,6 +263,7 @@ yv api '{"op":"host.remove","hostId":"{{remote_id}}"}' --wait '{"op":"hosts","ho
 ```
 
 ## Gotchas
+
 - The stubs stand in for the browser's speech engines: real recognition,
   real voices, the permission prompts and echo cancellation through real
   speakers are not exercised here (see docs/ARCHITECTURE.md, Voice).
@@ -257,6 +271,7 @@ yv api '{"op":"host.remove","hostId":"{{remote_id}}"}' --wait '{"op":"hosts","ho
   permissions are only checked on a Mac.
 
 ### dictation-by-the-host
+
 The real recording path, against an iso with whisper (`yv iso up --env
 YARD_WHISPER_DIR=$HOME/.local/share/crew/whisper`, after
 `scripts/install-whisper.sh`). Chromium's fake microphone plays a recording
@@ -272,6 +287,7 @@ done
 ```
 
 ### dictation-by-the-host-webkit-policy
+
 Safari, iOS Safari and the Mac app's web view keep an `AudioContext` suspended
 unless it is made (or resumed) inside the click's gesture; `getUserMedia`
 resolves after that gesture is gone, so a context made after the await reads
@@ -288,6 +304,7 @@ done
 ```
 
 ### voice-mode-by-the-host-webkit-policy
+
 Hands-free voice mode keeps hearing after its first message under the same
 WebKit policy: it listens again after reading the answer, outside any click's
 gesture, so the recorder reuses the AudioContext the click made (one per page,
@@ -303,6 +320,7 @@ done
 ```
 
 ### voice-mode-by-the-host
+
 Voice mode on the same iso and recording: it hears the words, sends them after
 the pause, and reads the echo aloud (`speechSynthesis` is stubbed: headless
 Chromium has no voices).

@@ -8,7 +8,6 @@ test("calls that leave work in the process after the turn are flagged for yardd"
   expect(started("ScheduleWakeup", { delaySeconds: 600 }).keepsAlive).toBe("wakeup");
   expect(started("CronCreate", { cron: "*/5 * * * *" }).keepsAlive).toBe("cron");
   expect(started("CronDelete", { id: "c1" }).endsCron).toBe(true);
-  // A command that ends with its call, and a background subagent (tracked apart), are not.
   expect(started("Bash", { command: "ls" }).keepsAlive).toBeUndefined();
   expect(started("Agent", { prompt: "x", run_in_background: true }).keepsAlive).toBeUndefined();
 });

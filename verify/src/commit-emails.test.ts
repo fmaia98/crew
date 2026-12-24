@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const script = resolve(import.meta.dir, "../../scripts/check-commit-emails.sh");
+const installer = resolve(import.meta.dir, "../../scripts/install-hooks.sh");
 const OWNER = "giovaniif@users.noreply.github.com";
 const STRANGER = "giovani@users.noreply.github.com";
 let dir = "";
 
 function run(cmd: string[], env: Record<string, string> = {}) {
-  // The caller's own GIT_* (a hook, a rebase) must not reach the test repository.
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
   const r = Bun.spawnSync(cmd, {
     cwd: dir,
@@ -26,7 +26,7 @@ beforeAll(() => {
   run(["git", "config", "user.name", "TEST"]);
   run(["git", "config", "user.email", OWNER]);
   expect(commit([], ["-m", "TEST first"]).code).toBe(0);
-  expect(run([script, "--install"]).code).toBe(0);
+  expect(run([installer]).code).toBe(0);
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -43,7 +43,6 @@ describe("commit emails", () => {
       const hook = commit(config, args, env);
       expect(hook.code).not.toBe(0);
       expect(hook.err).toContain(STRANGER);
-      // An agent can skip the hook; the range check still finds it.
       expect(commit(config, [...args, "--no-verify"], env).code).toBe(0);
       const ci = range();
       expect(ci.code).toBe(1);

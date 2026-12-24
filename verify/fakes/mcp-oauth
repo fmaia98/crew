@@ -1,20 +1,4 @@
 #!/usr/bin/env bun
-// A fake remote MCP server that signs in with OAuth, for verify/yv: what a
-// connector Crew holds itself (for OpenCode, Grok and Gemini) talks to.
-// Nothing leaves the machine. Add it on the Connectors page as
-// http://127.0.0.1:<port>/mcp.
-//
-//   mcp-oauth [--port N] [--port-file F]   prints {"port":N} when listening
-//
-// OAuth: protected-resource and authorization-server metadata, dynamic client
-// registration (/register), /authorize (redirects straight back to the
-// client's redirect_uri with a code and the state: there is no page to click
-// through), /token (authorization_code with PKCE S256, and refresh_token).
-// MCP (/mcp, Streamable HTTP, plain JSON answers): 401 without a token it
-// issued; initialize, tools/list (two tools) and tools/call.
-//
-// GET /state lists what it saw, never a token: registrations, authorizations
-// and the MCP methods called.
 import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 

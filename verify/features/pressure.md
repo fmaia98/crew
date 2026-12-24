@@ -35,6 +35,7 @@ yv iso down
 ## Recipes
 
 ### quiet-when-calm
+
 Viewports: both
 Nothing over the page while the host has room, even with a turn running: no
 banner, no note, and no episode on the System tab.
@@ -45,6 +46,7 @@ yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":"css:.pressure-ep
 ```
 
 ### full-swap-on-a-calm-host
+
 Viewports: both
 Linux leaves stale pages in swap long after the pressure is over. Swap full
 on a host with a low load and memory to spare (the readings of the owner's
@@ -59,6 +61,7 @@ printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
 ```
 
 ### overload-is-told-on-the-system-tab
+
 Viewports: both
 CPU at 99% on the host: nothing stands over the page, and the System tab says so
 — the episode going on, its peak, the session using the most CPU and a link to
@@ -71,6 +74,7 @@ yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":{"css":".pressure
 ```
 
 ### stop-from-the-sessions-own-thread
+
 Viewports: desktop
 While the host stays overloaded, the session's own Stop works from its thread
 (the way in is the System tab's link): the turn ends, the Stop goes, and no
@@ -85,6 +89,7 @@ yv state --expect '{"sessions":[{"id":"{{busy}}","status":"idle"}]}'
 ```
 
 ### stalled-turn-note
+
 Viewports: both
 The running turn has said nothing since its first words while the host is
 overloaded: its thread says why, below the turn, and the turn keeps running.
@@ -99,6 +104,7 @@ yv state --expect '{"sessions":[{"id":"{{busy}}","status":"running"}]}'
 ```
 
 ### history-on-the-system-tab
+
 Viewports: both
 Calm again: the episode is listed on the System tab with its peaks and top use,
 the session linking to its conversation, and nothing stands over a page.
@@ -109,6 +115,7 @@ yv drive hosts --steps '[{"click":"role:tab:System"},{"expect":{"css":".pressure
 ```
 
 ### a-stray-process-is-named
+
 Viewports: both
 The worst user belongs to no session (here a `sleep` the recipe started):
 nothing stands over a page, and the System tab lists it with its pid as not a
@@ -123,6 +130,7 @@ printf '{"cpu":0,"load":0,"swapUsed":0,"swapTotal":0}' > "$(v readings)"
 ```
 
 ### a-remote-hosts-own-episodes
+
 Viewports: both
 Each yardd records its own. A remote host overloaded: nothing stands over the
 hub's pages, and that host's System tab lists the episode with the session

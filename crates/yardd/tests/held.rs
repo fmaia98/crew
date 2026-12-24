@@ -1,8 +1,3 @@
-//! Connectors Crew holds itself (`engine: "crew"`), end to end:
-//! the sign-in against a fake OAuth-protected MCP server that runs inside
-//! the test, the tokens' file, the bridge a scripted ACP session is given,
-//! and `yardd mcp-proxy` run the way that session's agent would run it.
-
 mod common;
 
 use std::{
@@ -27,12 +22,10 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
 const ENGINE: &str = "crew";
 
-/// The fake server's state, which a test reads and steers.
 #[derive(Default)]
 struct Fake {
     base: String,
     n: u64,
-    /// Authorization codes not yet spent: code -> (challenge, redirect_uri, resource).
     codes: HashMap<String, (String, String, String)>,
     access: HashSet<String>,
     refresh: HashSet<String>,
@@ -40,12 +33,9 @@ struct Fake {
     authorizations: Vec<HashMap<String, String>>,
     token_forms: Vec<HashMap<String, String>>,
     refreshes: u64,
-    /// `expires_in` of the tokens a code buys; refreshed ones last an hour.
     code_expires_in: u64,
     fail_refresh: bool,
     no_registration: bool,
-    /// Every `/mcp` request with a valid token: method, session and version
-    /// headers, and whether it was answered as an event stream.
     seen: Vec<(String, String, String, bool)>,
     calls: Vec<Value>,
     posts: u64,
@@ -84,7 +74,6 @@ async fn register(State(f): State<Shared>, Json(body): Json<Value>) -> Response 
     (StatusCode::CREATED, Json(json!({ "client_id": id, "token_endpoint_auth_method": "none" }))).into_response()
 }
 
-/// The consent page, already agreed to: straight back with a code.
 async fn authorize(State(f): State<Shared>, Query(q): Query<HashMap<String, String>>) -> Response {
     let mut f = f.lock().unwrap();
     f.n += 1;
@@ -118,7 +107,6 @@ async fn token(State(f): State<Shared>, Form(form): Form<HashMap<String, String>
         }
         _ => return refuse("unknown grant"),
     };
-    // Rotation: the old access tokens stop working.
     f.access.clear();
     f.n += 1;
     let (access, refresh) = (format!("TEST-access-{}", f.n), format!("TEST-refresh-{}", f.n));
@@ -153,7 +141,6 @@ async fn mcp(State(f): State<Shared>, headers: HeaderMap, Json(msg): Json<Value>
         _ => Value::Null,
     };
     let answer = json!({ "jsonrpc": "2.0", "id": msg["id"], "result": result });
-    // One answer as plain JSON, the next as an event stream, and so on.
     f.posts += 1;
     let stream = f.posts % 2 == 0;
     f.seen.push((method.clone(), header("mcp-session-id"), header("mcp-protocol-version"), stream));
@@ -182,7 +169,6 @@ async fn fake_server() -> Shared {
     fake
 }
 
-/// A browser's GET: the status, the `Location` it was sent to, and the body.
 async fn browse(url: &str) -> (u16, String, String) {
     let rest = url.strip_prefix("http://").unwrap_or_else(|| panic!("not a local address: {url}"));
     let (host, path) = rest.split_once('/').unwrap();
@@ -208,8 +194,6 @@ async fn list_after(c: &mut Client, from: usize) -> Value {
     c.wait_after(from, "an `mcp` list", |m| m["op"] == "mcp" && m["engine"] == ENGINE).await
 }
 
-/// A list, asked for until `name` reads `status`: a list already on its way
-/// may be older than what the test just did.
 async fn settled(c: &mut Client, op: &str, name: &str, status: &str) -> Value {
     let mut last = Value::Null;
     for _ in 0..20 {
@@ -237,8 +221,6 @@ async fn add(c: &mut Client, name: &str, url: &str) -> Value {
     list_after(c, from).await
 }
 
-/// Start a sign-in and let the fake's consent page send the browser back:
-/// the `open` message and the address the browser ends on.
 async fn start_sign_in(c: &mut Client, name: &str) -> (Value, String) {
     let from = c.mark();
     c.send(json!({ "op": "mcp.auth", "engine": ENGINE, "server": name })).await;
@@ -252,7 +234,6 @@ fn file(sb: &Sandbox) -> String {
     std::fs::read_to_string(sb.data().join("held-connectors.json")).unwrap_or_default()
 }
 
-/// The `mcpServers` of each session the scripted agent opened or reopened.
 fn servers_given(sb: &Sandbox, method: &str) -> Vec<Value> {
     let tag = format!("opencode servers {method} ");
     std::fs::read_to_string(sb.fake_state().join("acp.log"))
@@ -267,8 +248,6 @@ fn names(servers: &Value) -> Vec<&str> {
     servers.as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect()
 }
 
-/// Run a bridge the way the agent does (the entry's command, args and env),
-/// send it these lines, and read what it prints until it has answered `ids`.
 async fn bridge(entry: &Value, lines: &[Value], ids: &[u64]) -> Vec<Value> {
     let mut cmd = tokio::process::Command::new(entry["command"].as_str().unwrap());
     cmd.args(entry["args"].as_array().unwrap().iter().filter_map(Value::as_str)).env_clear();
@@ -282,16 +261,20 @@ async fn bridge(entry: &Value, lines: &[Value], ids: &[u64]) -> Vec<Value> {
     let answered = |got: &[Value], id: u64| got.iter().any(|m| m["id"] == id);
     for line in lines {
         stdin.write_all(format!("{line}\n").as_bytes()).await.unwrap();
-        // A client waits for `initialize` before it says anything else.
         if line["method"] == "initialize" {
             while !answered(&got, line["id"].as_u64().unwrap()) {
-                let next = tokio::time::timeout(WAIT, out.next_line()).await.expect("the bridge did not answer initialize").unwrap().expect("the bridge closed");
+                let next =
+                    tokio::time::timeout(WAIT, out.next_line()).await.expect("the bridge did not answer initialize").unwrap().expect("the bridge closed");
                 got.push(serde_json::from_str(&next).unwrap());
             }
         }
     }
     while !ids.iter().all(|id| answered(&got, *id)) {
-        let next = tokio::time::timeout(WAIT, out.next_line()).await.unwrap_or_else(|_| panic!("the bridge did not answer {ids:?}: {got:?}")).unwrap().expect("the bridge closed");
+        let next = tokio::time::timeout(WAIT, out.next_line())
+            .await
+            .unwrap_or_else(|_| panic!("the bridge did not answer {ids:?}: {got:?}"))
+            .unwrap()
+            .expect("the bridge closed");
         got.push(serde_json::from_str(&next).unwrap());
     }
     drop(stdin);
@@ -329,7 +312,6 @@ async fn ask(c: &mut Client, agent: &str, text: &str) -> String {
     reply["sessionId"].as_str().unwrap().to_string()
 }
 
-/// Nothing a window was sent, and nothing yardd logged, holds a credential.
 fn no_secret_left_the_file(c: &Client, d: &Daemon) {
     for secret in ["TEST-access", "TEST-refresh", "TEST-code"] {
         assert!(!c.log.iter().any(|m| m.to_string().contains(secret)), "a broadcast carries {secret}");
@@ -344,9 +326,9 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     let sb = Sandbox::new("held-loopback");
     let d = sb.start();
     let mut c = d.client().await;
-    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
 
-    // Only the engines yardd knows connectors for; and only an address that is https or local.
     let from = c.mark();
     c.send(json!({ "op": "mcp.status", "engine": "gemini" })).await;
     assert!(c.wait_error(from, "mcp.status").await.contains("Unknown engine for connectors: gemini"));
@@ -365,17 +347,14 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     assert_eq!(r["origin"].as_str(), Some(fake.lock().unwrap().base.as_str()));
     let mode = std::fs::metadata(sb.data().join("held-connectors.json")).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
-    // A second one of the same name is refused, and says so.
     let from = c.mark();
     c.send(json!({ "op": "mcp.add", "engine": ENGINE, "name": "fake", "url": &url })).await;
     let again = c.wait_after(from, "mcp.change", |m| m["op"] == "mcp.change" && m["name"] == "fake").await;
     assert_eq!(again["state"], "failed", "{again}");
 
-    // A session opened before the sign-in gets no bridge yet.
     let early = c.create(&sb.folder("early"), "hi", opencode()).await;
     c.wait_turn_done(&early, 0).await;
     c.wait_status(&early, "idle").await;
-    // Only the server every session has (`request_connector`).
     assert_eq!(names(&servers_given(&sb, "session/new")[0]), ["crew"]);
 
     let (open, landed) = start_sign_in(&mut c, "fake").await;
@@ -396,12 +375,10 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     assert_eq!((registered["client_name"].as_str(), registered["token_endpoint_auth_method"].as_str()), (Some("Crew"), Some("none")));
     assert_eq!(registered["grant_types"], json!(["authorization_code", "refresh_token"]));
 
-    // A redirect with a state that is not this sign-in's is refused, and spends nothing.
     let (status, _, body) = browse(&format!("{redirect}?code=TEST-code-1&state=not-the-state")).await;
     assert_eq!(status, 400, "{body}");
     assert!(fake.lock().unwrap().token_forms.is_empty());
 
-    // The browser lands on yardd's own page, which finishes the sign-in.
     assert!(landed.starts_with(&redirect), "{landed}");
     let from = c.mark();
     let (status, _, body) = browse(&landed).await;
@@ -415,15 +392,12 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
         let form = &f.token_forms[0];
         assert_eq!((form["grant_type"].as_str(), form["resource"].as_str(), form["client_id"].as_str()), ("authorization_code", url.as_str(), "TEST-client-1"));
         assert_eq!(challenge_of(&form["code_verifier"]), q["code_challenge"]);
-        // The check answered once as JSON and once as an event stream.
         assert!(f.seen.iter().any(|s| s.3) && f.seen.iter().any(|s| !s.3 && s.0 != "notifications/initialized"), "{:?}", f.seen);
     }
-    // The same address a second time: the state was spent.
     let (status, _, body) = browse(&landed).await;
     assert_eq!(status, 400, "{body}");
     assert!(file(&sb).contains("TEST-access-"), "the token is kept in the file");
 
-    // A new session of the owner's gets the bridge; the idle one gets it with its next turn.
     let sid = c.create(&sb.folder("proj"), "hi", opencode()).await;
     c.wait_turn_done(&sid, 0).await;
     c.wait_status(&sid, "idle").await;
@@ -438,14 +412,12 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     c.wait_status(&early, "idle").await;
     let reopened = servers_given(&sb, "session/resume");
     assert_eq!(names(&reopened[0]), ["crew", "fake"], "{reopened:?}");
-    // Nothing changed since: its next turn does not reopen it.
     let next = c.next_seq(&early);
     c.send(json!({ "op": "session.send", "sessionId": early, "text": "and again" })).await;
     c.wait_turn_done(&early, next).await;
     c.wait_status(&early, "idle").await;
     assert_eq!(servers_given(&sb, "session/resume").len(), 1);
 
-    // The bridge, run as the agent runs it, reaches the fake's tools.
     fake.lock().unwrap().seen.clear();
     let got = bridge(
         &entry,
@@ -469,12 +441,14 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
         let f = fake.lock().unwrap();
         assert_eq!(f.calls.len(), 2);
         let after_init: Vec<_> = f.seen.iter().filter(|s| s.0 != "initialize").collect();
-        assert!(after_init.len() >= 4 && after_init.iter().all(|s| s.1 == "TEST-session" && s.2 == "2025-06-18"), "the session and version travel with every later message: {:?}", f.seen);
+        assert!(
+            after_init.len() >= 4 && after_init.iter().all(|s| s.1 == "TEST-session" && s.2 == "2025-06-18"),
+            "the session and version travel with every later message: {:?}",
+            f.seen
+        );
         assert!(f.seen.iter().any(|s| s.3) && f.seen.iter().any(|s| !s.3 && s.0.starts_with("tools/")), "{:?}", f.seen);
     }
 
-    // An agent's conversation is scoped: a new agent's list is empty, so it
-    // gets Crew's tools only; one whose list names the connector gets both.
     let ada = agent(&mut c, "Ada", None).await;
     let ada_sid = ask(&mut c, &ada, "hi").await;
     c.wait_turn_done(&ada_sid, 0).await;
@@ -484,11 +458,8 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     let given = servers_given(&sb, "session/new");
     assert_eq!(names(&given[2]), ["crew"], "{given:?}");
     assert_eq!(names(&given[3]), ["crew", "fake"], "{given:?}");
-    // Ada's key would not be honoured even if it were made: the bridge of a
-    // session answers for that session only, so Bo's entry differs from the owner's.
     assert_ne!(given[3][1]["env"], entry["env"]);
 
-    // Remove: gone from the list and the file, tokens and registration included.
     let from = c.mark();
     c.send(json!({ "op": "mcp.remove", "engine": ENGINE, "server": "fake" })).await;
     let change = c.wait_after(from, "mcp.change", |m| m["op"] == "mcp.change" && m["name"] == "fake").await;
@@ -496,7 +467,6 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     assert_eq!(list_after(&mut c, from).await["servers"], json!([]));
     assert!(!file(&sb).contains("TEST-"), "{}", file(&sb));
     assert!(!file(&sb).contains("fake"));
-    // Its bridge stops answering, and the idle session loses it with its next turn.
     let got = bridge(&entry, &[json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/list" })], &[9]).await;
     assert!(answer(&got, 9)["error"]["message"].as_str().unwrap().contains("unknown key"), "{got:?}");
     let next = c.next_seq(&sid);
@@ -514,10 +484,10 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     let sb = Sandbox::new("held-paste");
     let d = sb.start();
     let mut c = d.client().await;
-    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
     add(&mut c, "fake", &url).await;
 
-    // A server that takes no new clients: said plainly.
     fake.lock().unwrap().no_registration = true;
     let from = c.mark();
     c.send(json!({ "op": "mcp.auth", "engine": ENGINE, "server": "fake" })).await;
@@ -525,23 +495,19 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     assert!(failed["error"].as_str().unwrap().contains("registered with it in advance"), "{failed}");
     fake.lock().unwrap().no_registration = false;
 
-    // The first token is about to expire as soon as it arrives.
     fake.lock().unwrap().code_expires_in = 1;
     let (_, landed) = start_sign_in(&mut c, "fake").await;
     let state = query(&landed)["state"].clone();
 
-    // Another state is refused and leaves the real sign-in open.
     let from = c.mark();
     c.send(json!({ "op": "mcp.callback", "engine": ENGINE, "server": "fake", "url": landed.replace(&state, "someone-elses") })).await;
     let failed = auth_state(&mut c, from, "fake", "failed").await;
     assert!(failed["error"].as_str().unwrap().contains("not in progress"), "{failed}");
     assert!(fake.lock().unwrap().token_forms.is_empty());
 
-    // The address the browser ended on, pasted.
     let from = c.mark();
     c.send(json!({ "op": "mcp.callback", "engine": ENGINE, "server": "fake", "url": &landed })).await;
     auth_state(&mut c, from, "fake", "done").await;
-    // The list that follows had to refresh the token before it could ask.
     let after = settled(&mut c, "mcp.status", "fake", "connected").await;
     assert_eq!(row(&after, "fake")["tools"], 2);
     {
@@ -551,18 +517,15 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
         assert_eq!((form["refresh_token"].as_str(), form["resource"].as_str(), form["client_id"].as_str()), ("TEST-refresh-2", url.as_str(), "TEST-client-1"));
     }
     assert!(!file(&sb).contains("TEST-access-2"), "the first token was replaced: {}", file(&sb));
-    // Pasting it again: the state was spent.
     let from = c.mark();
     c.send(json!({ "op": "mcp.callback", "engine": ENGINE, "server": "fake", "url": &landed })).await;
     auth_state(&mut c, from, "fake", "failed").await;
 
-    // The server stops honouring the token before its time: one refresh, and it works again.
     let before = {
         let mut f = fake.lock().unwrap();
         f.access.clear();
         f.refreshes
     };
-    // A list already on its way may predate the change: wait for the refresh itself.
     for _ in 0..100 {
         settled(&mut c, "mcp.reconnect", "fake", "connected").await;
         if fake.lock().unwrap().refreshes > before {
@@ -573,7 +536,6 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     settled(&mut c, "mcp.reconnect", "fake", "connected").await;
     assert_eq!(fake.lock().unwrap().refreshes, before + 1, "one refresh, however many checks ran into the refusal");
 
-    // The refresh is refused: the tokens go, and it needs a sign-in again.
     {
         let mut f = fake.lock().unwrap();
         f.access.clear();
@@ -587,7 +549,6 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     c.wait_turn_done(&sid, 0).await;
     assert_eq!(names(&servers_given(&sb, "session/new")[0]), ["crew"], "a connector that needs a sign-in is given to no session");
 
-    // Signing in again reuses the registration.
     fake.lock().unwrap().fail_refresh = false;
     let (open, landed) = start_sign_in(&mut c, "fake").await;
     assert_eq!(query(open["url"].as_str().unwrap())["client_id"], "TEST-client-1");
@@ -600,9 +561,6 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     no_secret_left_the_file(&c, &d);
 }
 
-/// A window on one machine connects a service for the engines of another:
-/// the ops go to the host they name, its yardd signs in and keeps the tokens,
-/// and what comes back says whose it is. The hub's own set stays as it was.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_hosts_connectors_are_held_on_that_host() {
     let fake = fake_server().await;
@@ -614,7 +572,9 @@ async fn a_hosts_connectors_are_held_on_that_host() {
     let mut c = d.client().await;
     c.send(json!({ "op": "host.add", "name": "TEST-far", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the remote connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-far" && h["status"] == "connected")))
+        .wait_for("the remote connected", |m| {
+            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-far" && h["status"] == "connected"))
+        })
         .await;
     let host = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == "TEST-far").unwrap()["id"].as_str().unwrap().to_string();
     let theirs = |m: &Value, op: &str| m["op"] == op && m["engine"] == ENGINE && m["hostId"] == host.as_str();
@@ -626,7 +586,6 @@ async fn a_hosts_connectors_are_held_on_that_host() {
     let list = c.wait_after(from, "the remote's list", |m| theirs(m, "mcp")).await;
     assert_eq!(row(&list, "fake")["status"], "needs-auth", "{list}");
 
-    // Its sign-in page sends the browser to the remote's loopback, so the address is pasted back, through the hub.
     let from = c.mark();
     c.send(json!({ "op": "mcp.auth", "engine": ENGINE, "server": "fake", "host": host })).await;
     let open = c.wait_after(from, "the remote's sign-in page", |m| theirs(m, "mcp.auth") && m["state"] == "open").await;
@@ -649,7 +608,6 @@ async fn a_hosts_connectors_are_held_on_that_host() {
     assert_eq!(row(&connected, "fake")["status"], "connected", "{connected}");
     assert_eq!(row(&connected, "fake")["tools"], 2);
 
-    // The tokens are in the remote's file; the hub holds nothing and lists nothing of its own.
     assert!(file(&far).contains("TEST-access"), "{}", file(&far));
     assert!(!file(&sb).contains("fake"), "{}", file(&sb));
     let from = c.mark();

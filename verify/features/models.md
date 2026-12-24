@@ -23,6 +23,7 @@ yv iso down
 ## Recipes
 
 ### opencode-v2-models-in-new-session
+
 Viewports: both
 When the OpenCode CLI rejects `--verbose`, New session offers the Go model
 with its name and efforts from the local API catalog.
@@ -57,6 +58,7 @@ yv state --iso map-opencode-v2 --full --expect '{"sessions":[{"engine":"opencode
 ```
 
 ### a-long-opencode-name-keeps-the-model-picker-open
+
 Viewports: both
 A long OpenCode model name fits beside the separate permission control on
 desktop. The full name is available to assistive technology and the picker
@@ -89,6 +91,7 @@ yv drive agents --viewport mobile --steps '[
 ```
 
 ### model-list-scrolls-under-the-header
+
 Viewports: both
 A ten-model Codex catalog scrolls inside the picker. The speed control stays in
 place while scrolling, and reopening the picker shows the selected model.
@@ -116,6 +119,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --show-scrollbars --steps "$(j
 ```
 
 ### opencode-catalog-is-compact-and-searchable
+
 Viewports: both
 OpenCode's large catalog has readable labels and provider folds. A filter pinned
 above the scrolling list searches every provider, and a model with variants gets
@@ -159,6 +163,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"cl
 ```
 
 ### switch-model-same-engine
+
 Choosing Fake Deep in a Codex session saves the new model.
 
 ```sh
@@ -167,6 +172,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","model":"fake-deep"}]}'
 ```
 
 ### effort-is-its-own-chip
+
 Viewports: both
 Effort is a chip of its own next to the model's: the model chip and its menu
 show models only, the effort chip opens a menu of the model's efforts, and
@@ -181,6 +187,7 @@ yv drive 'session:TEST-effort chip' --viewport mobile --steps '[{"click":"role:b
 ```
 
 ### permission-mode
+
 Full access is saved on the session.
 
 ```sh
@@ -189,6 +196,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_think}}","permission":"full"}]}'
 ```
 
 ### hand-off-to-claude
+
 Picking a Claude model asks first; "Hand off" starts a Claude session with the
 same title in the same folder.
 
@@ -198,6 +206,7 @@ yv state --expect '{"sessions":[{"engine":"claude","title":"[edit] TEST-fix the 
 ```
 
 ### hand-off-notes-link-both-sessions
+
 Both sessions keep the same title, so each hand-off note opens the other
 session: "Handed off from Codex." goes back to the source, "Handed off to
 Claude." goes to the new one.
@@ -207,6 +216,7 @@ yv drive 'session:{{sid_fail}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### hand-off-note-links-survive-a-deleted-sibling
+
 A source handed off twice keeps each "Handed off to" note on the session that
 hand-off made: after the first new session is deleted, the first note has no
 link and the second still opens the second session. The source is the only
@@ -221,6 +231,7 @@ yv drive new --viewport desktop --steps '[{"click":{"css":".session-row:has-text
 ```
 
 ### codex-speed-reaches-the-turn
+
 Viewports: both
 A Codex model with service tiers (Fake Fast: Fast, Ultrafast) shows a Speed
 button in the model picker's header; Fake Deep has none. A speed picked in a
@@ -249,6 +260,7 @@ test "$(grep '"TEST-ultrafast start"' "$(v fake)/turn-inputs.jsonl" | jq -r .ser
 ```
 
 ### claude-lists-what-claude-reports
+
 Viewports: both
 Claude's models are what Claude Code reports for the account (the fake
 sidecar's `models`: Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5), not a list
@@ -264,7 +276,9 @@ yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-haiku-5-5
 ```
 
 ### effort-change-claude-mid-session (manual: not built, see ARCHITECTURE "Engines")
+
 Changing a Claude session's effort mid-session goes through `applyFlagSettings`, which is not wired yet.
 
 ## Gotchas
+
 - The model menu opens on the current engine; the other engine is one row ("Claude · N models · switching hands off") that expands, and its models are labelled "Picking one hands off to a new session." Plan usage in the picker is covered in [usage](usage.md).

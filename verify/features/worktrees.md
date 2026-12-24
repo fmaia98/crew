@@ -22,6 +22,7 @@ yv iso down
 ## Recipes
 
 ### session-gets-worktree
+
 Seeded sessions run on their own branches under the data dir.
 
 ```sh
@@ -29,6 +30,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","branch":"~yard/","cwd":"~/
 ```
 
 ### plain-folder-in-place
+
 A folder that is not a repository runs in place and says so.
 
 ```sh
@@ -38,6 +40,7 @@ yv drive 'session:{{place_sid}}' --viewport desktop --steps '[{"expect":"css:.th
 ```
 
 ### one-writer-per-folder
+
 A second in-place session in a folder with a running one is refused.
 
 ```sh
@@ -47,6 +50,7 @@ yv api '{"op":"session.interrupt","sessionId":"{{w1_sid}}"}'
 ```
 
 ### delete-removes-clean-worktree
+
 "Delete and remove worktree" on a clean session removes the folder.
 
 ```sh
@@ -57,6 +61,7 @@ test ! -d "$(v think_cwd)"
 ```
 
 ### sidebar-delete-refusal-names-the-session
+
 Viewports: both
 Deleting the edit session (uncommitted change) from the sidebar, with another
 session open, is refused, and the banner over the open session names the one
@@ -72,6 +77,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_edit}}"}]}'
 ```
 
 ### dirty-worktree-is-kept
+
 Removing the edit session's worktree (it has an uncommitted change) is refused.
 
 ```sh
@@ -80,6 +86,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_edit}}"}]}'
 ```
 
 ## Gotchas
+
 - Files a setup script creates count as untracked unless gitignored, so they block removal.
 - `plain-folder-in-place` failed on main (#309): the session page polls
   `pr.get` every 60 s, and for a folder that is not a repository yardd

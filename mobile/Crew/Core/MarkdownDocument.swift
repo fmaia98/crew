@@ -27,8 +27,6 @@ struct MarkdownChange: Equatable {
     let before: String
     let after: String
 
-    // Like markdownChanges.ts, keep the separators in the blocks and anchor
-    // unchanged paragraphs so an insertion doesn't mark the rest as rewritten.
     static func blocks(from before: String, to after: String) -> [Self] {
         let old = paragraphs(before)
         let new = paragraphs(after)

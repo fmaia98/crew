@@ -26,7 +26,6 @@ struct ImageMarkupInput {
     let placeText: (CGPoint) -> Void
 }
 
-/// Both pictures and the markup share a zooming view so they stay registered while panning.
 struct ImageZoomView: UIViewRepresentable {
     let image: CanvasBitmap
     let label: String

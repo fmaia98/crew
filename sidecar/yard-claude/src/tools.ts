@@ -1,12 +1,10 @@
-// Labels and patches for Claude Code tool calls, shared by a live session
-// (main.ts) and an imported one (history.ts).
 import { relative } from "node:path";
 import { ownToolLabel } from "./agentTools";
 
 export const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 export const short = (s: unknown, n = 160) => {
   const text = typeof s === "string" ? s : JSON.stringify(s ?? "");
-  return text.length > n ? text.slice(0, n) + "…" : text;
+  return text.length > n ? `${text.slice(0, n)}…` : text;
 };
 const rel = (cwd: string, p: unknown) => {
   if (typeof p !== "string") return "";
@@ -14,7 +12,6 @@ const rel = (cwd: string, p: unknown) => {
   return r && !r.startsWith("..") ? r : p;
 };
 
-/** A short human label for a tool call; paths are shown relative to `cwd`. */
 export function describe(name: string, toolInput: any, cwd: string): { kind: string; title: string; detail: string; input?: unknown } {
   switch (name) {
     case "Bash":
@@ -47,7 +44,6 @@ export function describe(name: string, toolInput: any, cwd: string): { kind: str
     default: {
       const own = ownToolLabel(name, toolInput);
       if (own) return { kind: "other", ...own };
-      // An MCP tool: `mcp__<server>__<tool>` reads better as the tool, then its server.
       const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
       if (mcp) return { kind: "other", title: mcp[2], detail: `${mcp[1]} · ${short(toolInput, 100)}` };
       return { kind: "other", title: name, detail: short(toolInput, 120) };
@@ -55,7 +51,6 @@ export function describe(name: string, toolInput: any, cwd: string): { kind: str
   }
 }
 
-/** The SDK gives old and new text, not a patch. Build a readable one. */
 export function patchFor(name: string, toolInput: any): string | null {
   const lines = (s: unknown, sign: string) =>
     String(s ?? "")
@@ -71,7 +66,6 @@ export function patchFor(name: string, toolInput: any): string | null {
   return null;
 }
 
-/** Old text -> new text, with the unchanged lines at both ends kept as context. */
 export function replacePatch(oldText: unknown, newText: unknown): string {
   const a = String(oldText ?? "").split("\n");
   const b = String(newText ?? "").split("\n");
@@ -84,10 +78,10 @@ export function replacePatch(oldText: unknown, newText: unknown): string {
     endB--;
   }
   return [
-    ...a.slice(Math.max(0, start - 2), start).map((l) => " " + l),
-    ...a.slice(start, endA).map((l) => "-" + l),
-    ...b.slice(start, endB).map((l) => "+" + l),
-    ...a.slice(endA, endA + 2).map((l) => " " + l),
+    ...a.slice(Math.max(0, start - 2), start).map((l) => ` ${l}`),
+    ...a.slice(start, endA).map((l) => `-${l}`),
+    ...b.slice(start, endB).map((l) => `+${l}`),
+    ...a.slice(endA, endA + 2).map((l) => ` ${l}`),
   ]
     .slice(0, 200)
     .join("\n");
@@ -104,17 +98,12 @@ export function resultText(content: unknown): string {
   return "";
 }
 
-/** The `tool_started` event for a `tool_use` block. An Agent call names its
- *  subagent's type (`agent`); a subagent's own call names the Agent call it
- *  runs under (`parent`). */
 export function toolStarted(block: { id: string; name: string; input?: any }, cwd: string, parent?: string) {
   const d = describe(block.name, block.input, cwd);
   const event: Record<string, unknown> = { type: "tool_started", itemId: block.id, kind: d.kind, title: d.title, detail: d.detail };
   if (d.input != null) event.input = d.input;
-  // Without a type, Claude Code runs its general-purpose agent. Untyped, the
-  // call read as an ordinary step: folded away when the turn ended while the
-  // agent still ran in the background, with nothing saying it was working.
-  if (d.title === "Agent") event.agent = typeof block.input?.subagent_type === "string" && block.input.subagent_type ? block.input.subagent_type : "general-purpose";
+  if (d.title === "Agent")
+    event.agent = typeof block.input?.subagent_type === "string" && block.input.subagent_type ? block.input.subagent_type : "general-purpose";
   if (parent) event.parent = parent;
   const keeps = keepsAlive(block.name, block.input);
   if (keeps) event.keepsAlive = keeps;
@@ -122,9 +111,6 @@ export function toolStarted(block: { id: string; name: string; input?: any }, cw
   return event;
 }
 
-/** Work a call leaves inside the Claude Code process after its turn: yardd
- *  keeps the sidecar running for it rather than releasing it when idle
- *  (yardd's release.rs). Subagents' Agent calls are tracked apart. */
 export function keepsAlive(name: string, input: any): "background" | "monitor" | "wakeup" | "cron" | null {
   if (name === "Bash" && input?.run_in_background === true) return "background";
   if (name === "Monitor") return "monitor";

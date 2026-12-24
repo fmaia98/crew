@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// An agent's Markdown as native text. Links open in Safari; nothing is HTML.
 struct MarkdownView: View {
     let text: String
     var ink: Color?

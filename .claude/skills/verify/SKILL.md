@@ -144,7 +144,7 @@ Verification section). Never commit screenshots to the PR branch
 
 ## UI changes: design validation
 
-Before writing code: read `ui/src/styles.css` (colour tokens in `:root`,
+Before writing code: read `ui/src/app/styles/styles.css` (colour tokens in `:root`,
 `.btn`, `.btn-text`, `.btn-icon`, `.btn-primary`, `.btn-quiet`, the font-size
 scale) and find the screen that already solves the same pattern. Use its
 components and tokens; no hardcoded colours, no magic numbers, no raw HTML
@@ -153,6 +153,34 @@ design-check` clean on added lines; screenshot the reference screen next to
 your after-shots; cover empty, loading, error and long-text states at both
 viewports. `verify/yv annotate --before a.png --after b.png --box x,y,w,h`
 makes before/after crops for the PR body.
+
+## Visual evidence on every PR
+
+Every PR body shows an image or a video, not only UI fixes. `verify/yv pr
+visuals <pr>` checks it; CI and the land gate refuse a PR without one.
+
+| Change | Show | Command |
+|---|---|---|
+| UI | before and after, mobile and desktop | `shot` / `drive` at the base and at the head, `annotate` for the crop |
+| A flow, a drag, an animation | a recording | `drive … --video` |
+| Daemon, sidecar | the screen that depends on it, or the test failing at base and passing at head | `shot`, or `term --cmd "cargo test -p yardd <test>"` |
+| CLI, CI, scripts, docs | the command and its output | `term --cmd "…"` |
+
+```sh
+verify/yv term --cmd "cargo test -p yardd queue" --out .verify/after.png   # runs it, draws output and exit code
+verify/yv assets push .verify/before.png .verify/after.png --label pr-<n>  # returns the Markdown
+verify/yv pr visuals --body-file body.md     # before you open the PR
+verify/yv pr visuals <n>                     # after
+```
+
+- Open each image with your Read tool before you push it: does it show the
+  claim? A blank page or a spinner is not evidence.
+- Name the files `before-mobile.png`, `after-desktop.png` and so on: the check
+  reads the file name, the alt text and the table around the image.
+- `assets push` is public. No real sessions, names, tokens or customer data:
+  shoot the isolated app, never the live one. `term` refuses output that looks
+  like a credential, but it cannot know what is private.
+- `evidence publish` already puts the bundle's screenshots in its Markdown.
 
 ## Cleanup
 

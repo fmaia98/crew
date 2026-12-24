@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// A full page with the prompt first, as on the desktop: what to do, then
-/// where and with which engine.
 struct NewSessionView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
@@ -218,7 +216,6 @@ struct NewSessionView: View {
     }
 }
 
-/// Recent projects and the host's directory browser.
 struct FolderPicker: View {
     let yard: Yard
     let host: String

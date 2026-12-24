@@ -2,7 +2,6 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
-/// A file on its way to the host, then ready to go with the message.
 struct UploadDraft: Identifiable, Equatable {
     let id = UUID()
     var name: String
@@ -17,13 +16,10 @@ struct UploadDraft: Identifiable, Equatable {
     var attachment: Attachment? { if case .ready(let a) = state { return a }; return nil }
 }
 
-/// The reply box: a floating glass bar. Voice mode turns it into a panel
-/// that says what it is doing.
 struct Composer: View {
     @Binding var text: String
     @Binding var uploads: [UploadDraft]
     var placeholder: String
-    /// The session is working: an empty box offers Stop.
     var running = false
     var allowVoiceMode = true
     var skillScope: PromptSkillScope?
@@ -188,7 +184,6 @@ struct Composer: View {
         }
     }
 
-    /// A 46-point glass circle, as big as the + beside the box.
     private func round(_ symbol: String, _ color: Color, _ label: String, glyph: Color = .white, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -297,7 +292,6 @@ struct VoiceErrorView: View {
     }
 }
 
-/// Voice mode's bar: what it is doing, what it heard, Stop and Turn off.
 struct VoicePanel: View {
     @Environment(VoiceController.self) private var voice
 
@@ -373,7 +367,6 @@ struct VoicePanel: View {
     }
 }
 
-/// A glowing orb whose bars follow the microphone, or the voice while it reads.
 struct VoiceOrb: View {
     let level: Float
     let phase: VoiceRules.Phase

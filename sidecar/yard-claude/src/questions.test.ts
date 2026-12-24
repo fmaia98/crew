@@ -4,15 +4,38 @@ import { describe as describeTool } from "./tools";
 
 const input = {
   questions: [
-    { question: "Which database?", header: "Database", multiSelect: false, options: [{ label: "Postgres", description: "Now." }, { label: "SQLite", description: "One file." }] },
-    { question: "Which checks?", header: "Checks", multiSelect: true, options: [{ label: "Unit", description: "" }, { label: "Lint", description: "" }] },
+    {
+      question: "Which database?",
+      header: "Database",
+      multiSelect: false,
+      options: [
+        { label: "Postgres", description: "Now." },
+        { label: "SQLite", description: "One file." },
+      ],
+    },
+    {
+      question: "Which checks?",
+      header: "Checks",
+      multiSelect: true,
+      options: [
+        { label: "Unit", description: "" },
+        { label: "Lint", description: "" },
+      ],
+    },
   ],
 };
 
 describe("AskUserQuestion", () => {
   test("becomes a question request naming its call", () => {
     const req = questionRequest("claude-1", input, "toolu_1");
-    expect(req).toMatchObject({ type: "approval_request", requestId: "claude-1", kind: "question", title: "Which database?", detail: "and 1 more", itemId: "toolu_1" });
+    expect(req).toMatchObject({
+      type: "approval_request",
+      requestId: "claude-1",
+      kind: "question",
+      title: "Which database?",
+      detail: "and 1 more",
+      itemId: "toolu_1",
+    });
     expect(req.questions).toEqual(input.questions);
   });
 

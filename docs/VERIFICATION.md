@@ -11,6 +11,7 @@ Set up 2026-11-15.
 | Verification skill | `.claude/skills/verify/SKILL.md` | written |
 | Feature map | `verify/features/*.md` | 17 areas, 71 recipes: 61 pass, 6 manual, 4 fail on known product bugs (mobile layout, terminal replay after reload) |
 | Evidence bundle | `verify/yv evidence` | the proof bar from the playbook, enforced by `evidence verify` |
+| Visual evidence | `verify/yv pr visuals`, `verify/yv term`, `.github/workflows/visual-evidence.yml` | every PR shows an image or video; `ui/` changes show before and after at both viewports |
 | Land gate | `verify/yv land`, `verify/land.json` | **live** for every category: merges PRs it finds landable (PASS or PASS+NOTES) |
 | Verifier | `.claude/skills/verifier/SKILL.md`, `loop run verify --pr N` | a fresh session that knows only the PR URL: a run of the manual automation `Loop verify`, on the Automations page |
 | Babysitting | `.claude/skills/babysit/SKILL.md`, `verify/yv pr …` | written |
@@ -56,7 +57,7 @@ real model.
    `verify-assets` branch and summarised in the PR body.
 4. An independent verifier's verdict comment (`<!-- land:verdict … -->`) on the head SHA.
 5. `verify/yv land check` (blockers: draft, stale or missing verdict, checks,
-   threads, merge state, irreversible effects, self-or-CI changes, unscanned
+   threads, merge state, missing visual evidence, irreversible effects, self-or-CI changes, unscanned
    files, removed recipes; guards: deploys, last deploy failed, time since
    the last merge, landing hours 08:00-22:00 São Paulo).
 6. The verifier runs `verify/yv land merge`: a landable PR is squash-merged,
@@ -80,7 +81,9 @@ covers it.
   A bot account or GitHub App would make this airtight.
 - No review bot is installed; the verifier's verdict is the review
   (`approval.verdictCounts`). Add bots under `review.bots` when there are any.
-- There is no branch protection; required checks come from `verify/land.json`.
+- Branch protection on `main` requires `yardd`, `ui`, `sidecar` and `verify`.
+  `visual-evidence` runs on every PR but blocks a hand merge only once the
+  owner adds it to that list; the land gate checks it either way.
 - Not driven by the CLI (marked manual in the map): the Finder dialog, real
   SSH hosts and the remote installer, paste and OS drag-and-drop, terminal
   selection, real Claude turns.

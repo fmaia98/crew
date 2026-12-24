@@ -1,7 +1,4 @@
 #!/usr/bin/env bun
-// A scripted Claude sidecar for the README screenshots (run.sh sets
-// YARD_SIDECAR to it). It speaks yard-claude's JSON lines and plays one
-// turn: search, read, an edit written to disk for real, a test run, a summary.
 
 import { readFileSync, writeFileSync } from "node:fs";
 

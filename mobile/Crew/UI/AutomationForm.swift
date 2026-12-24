@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Create or edit an automation: the web form's fields (ui/src/AutomationsPage.tsx `AutomationForm`).
 struct AutomationFormView: View {
     let yard: Yard
     let existing: Automation?
@@ -39,7 +38,6 @@ struct AutomationFormView: View {
         _cwd = State(initialValue: a?.cwd ?? (yard.recentFolders(host: host).first ?? yard.workspace[host] ?? ""))
         _base = State(initialValue: a?.base ?? "")
         let models = yard.modelsOn(host)
-        // An automation being edited keeps its saved model even when the host no longer lists it.
         _choice = State(initialValue: a.map { RunChoice(engine: $0.engine, model: $0.model, effort: $0.effort) } ?? .resolve(.claude, model: "", effort: "", models: models))
         _permission = State(initialValue: a?.permission ?? .ask)
         let s = a?.schedule ?? .daily(time: "09:00")
@@ -224,7 +222,6 @@ struct AutomationFormView: View {
         }
     }
 
-    /// Which days the window starts on; none picked is every day.
     private var dayChips: some View {
         HStack(spacing: 6) {
             ForEach([1, 2, 3, 4, 5, 6, 0], id: \.self) { d in
@@ -256,7 +253,6 @@ struct AutomationFormView: View {
         }
     }
 
-    /// An HH:MM string as a time of day for a DatePicker, and back.
     private func clock(_ text: Binding<String>) -> Binding<Date> {
         Binding(
             get: {
@@ -288,7 +284,6 @@ struct AutomationFormView: View {
         if let existing {
             a["id"] = .string(existing.id)
         } else {
-            // As on the web: a new automation's runs start with no connectors.
             a["mcp"] = []
         }
         saving = true

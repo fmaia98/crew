@@ -1,64 +1,4 @@
 #!/usr/bin/env bun
-// A scripted stand-in for `codex app-server`, for yardd's integration tests.
-// Tests put this folder first on PATH, so yardd runs it instead of the real
-// CLI and no turn ever reaches a model.
-//
-// A turn's behaviour is picked by a marker in the prompt:
-//   [question] Codex's request_user_input (`item/tool/requestUserInput`,
-//           shaped like a real one): a single choice with options and a
-//           secret free-text question; the reply is "Answered: <id>=<answer>
-//           | …" for the answers it got, or "No answers." (Skip)
-//   [cmd]   a command that needs approval, then runs or is declined; after
-//           an allowed run it waits 400 ms, and names steered input
-//           (turn/steer) in its answer
-//   [edit]  a file change with a diff (also written to disk when
-//           FAKE_CODEX_WRITE is set, as verify/yv's isolated environments do,
-//           so the Changes pane has a real git diff to show)
-//   [slow]  streams one chunk, then waits for turn/interrupt
-//   [stuck] streams one chunk, then never ends, whatever it is asked
-//   [context] fails as a thread whose context window is full
-//   [fail]  the turn fails with an error
-//   [crash] the app-server exits mid-turn, as a crashed or killed one does
-//   [think] a two-part reasoning summary, then a reply
-//   [tail]  one command, then 1 s of thinking before "Echo: <prompt>":
-//           a message sent in that second has no step left to join
-//   [steps] three commands, 400 ms apart, then "Echo: <prompt>"; input
-//           steered in meanwhile (turn/steer) is appended as " | steered: …"
-//   [chart] an MCP call to the `chart` server (verify/fakes/mcp-chart) whose
-//           tool declares a widget (`mcpAppUi`), then "Here is the chart."
-//   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
-//           server the thread was given (`mcp_servers.crew` in
-//           thread/start or thread/resume `config`; see agent-tools.mjs), as
-//           `mcpToolCall` items, then "Called NAME: <result>" per call
-//   [instant] a plain reply whose events all go out before the turn/start
-//           answer: what yardd reads when it gets to the answer late
-//
-// MCP: `mcpServerStatus/list` lists `chart` (connected, from mcp-chart) and
-// `fake-oauth` (not logged in until its sign-in completes); `app/list` one
-// ChatGPT app that is not connected. `mcpServer/oauth/login` answers with a
-// sign-in link whose redirect is a real loopback page on this host: a GET of
-// /callback?code=… there completes it (`mcpServer/oauthLogin/completed`).
-// `mcpServer/resource/read` and `mcpServer/tool/call` go to mcp-chart.
-//   other   a plain streamed reply: "Echo: <prompt>"
-//
-// CODEX_HOME (set for an extra account) moves the login state and the thread
-// list into that folder, makes the account's email `<folder name>@example.com`
-// and its usage 77% (12% otherwise), and is named on the `start` log line and
-// in every turn-inputs.jsonl row, so a test can tell which account ran a turn.
-//
-// FAKE_CODEX_DIR (set by the tests) gets `codex.log`, one line per start and
-// per request, `turn-inputs.jsonl` with the input items of every turn/start,
-// `thread-starts.jsonl` / `thread-resumes.jsonl` with their params (`config`
-// holds the MCP overrides), and `threads.json`, so a restarted fake can resume
-// a thread the previous one started, and refuses one it never saw.
-//
-// Loaded threads: thread/start and thread/resume load one; thread/unsubscribe
-// answers `unsubscribed` (`notLoaded` for one that is not) and, as the real
-// app-server does, unloads it at once (sending `thread/closed`) only when the
-// thread's config set `thread_unload_delay_secs` to 0; otherwise it stays
-// loaded. thread/loaded/list lists them. A turn on a thread that is
-// not loaded fails, as it would on a released one. Each change logs
-// `loaded=<n>` to codex.log.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { CHART_URI, chartCall, rpc } from "./chart.mjs";
@@ -71,11 +11,8 @@ const log = (line) => {
 
 const home = process.env.CODEX_HOME || "";
 const state = home || dir;
-// How many reset credits this account has spent; kept beside the login state.
 const resetsUsed = () => (state && existsSync(`${state}/codex-resets-used`) ? Number(readFileSync(`${state}/codex-resets-used`, "utf8")) || 0 : 0);
 log(`start pid=${process.pid} args=${process.argv.slice(2).join(" ")} home=${home}`);
-// Servers written with `config/value/write` (`mcp_servers.<name>`): "name
-// url" lines in codex-mcp.txt in the state folder, listed like fake-oauth.
 const mcpFile = `${state || "/nonexistent"}/codex-mcp.txt`;
 const addedServers = () =>
   (existsSync(mcpFile) ? readFileSync(mcpFile, "utf8") : "")
@@ -100,8 +37,7 @@ const saveThreads = () => {
   if (threadsFile) writeFileSync(threadsFile, JSON.stringify([...threads]));
 };
 
-// Threads loaded in this process (see the header).
-const loaded = new Map(); // thread id -> its thread_unload_delay_secs
+const loaded = new Map();
 const load = (tid, config) => {
   loaded.set(tid, config?.thread_unload_delay_secs);
   log(`loaded=${loaded.size}`);
@@ -113,7 +49,6 @@ const newId = (prefix) => `${prefix}-${process.pid}-${++counter}`;
 const write = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
 const notify = (method, params) => write({ method, params });
 
-// Server-to-client requests (approvals) waiting for the client's answer.
 let nextServerId = 1000;
 const waiting = new Map();
 const ask = (method, params) =>
@@ -123,7 +58,6 @@ const ask = (method, params) =>
     write({ id, method, params });
   });
 
-// Running turns, by turn id: whether each was interrupted, and how to wake a slow one.
 const running = new Map();
 
 const MODELS = [
@@ -202,10 +136,7 @@ async function handle(msg) {
     case "model/list":
       return reply({ data: MODELS, nextCursor: null });
     case "account/rateLimits/read": {
-      // Reset times are epoch seconds, as the real app-server sends them.
       const now = Math.floor(Date.now() / 1000);
-      // A spent reset credit (`account/rateLimitResetCredit/consume`) empties
-      // both windows and leaves one credit fewer.
       const used = resetsUsed();
       const main = {
         limitId: "codex",
@@ -216,8 +147,6 @@ async function handle(msg) {
         { id: "RateLimitResetCredit_fake1", resetType: "codexRateLimits", status: "available", grantedAt: now - 86400, expiresAt: now + 9 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
         { id: "RateLimitResetCredit_fake2", resetType: "codexRateLimits", status: "available", grantedAt: now - 3600, expiresAt: now + 29 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
       ].slice(used);
-      // Codex 0.171 also answers every limit by id (the main one included)
-      // and the free "Full reset" credits the account holds.
       return reply({
         rateLimits: main,
         rateLimitsByLimitId: {
@@ -227,7 +156,6 @@ async function handle(msg) {
         rateLimitResetCredits: { availableCount: credits.length, credits },
       });
     }
-    // Spends the first credit left (or the one named); logged as `reset <id>`.
     case "account/rateLimitResetCredit/consume": {
       if (typeof p.idempotencyKey !== "string" || !p.idempotencyKey) return fail("fake codex: idempotencyKey is required");
       const used = resetsUsed();
@@ -236,7 +164,6 @@ async function handle(msg) {
       if (state) writeFileSync(`${state}/codex-resets-used`, String(used + 1));
       return reply({ outcome: "reset" });
     }
-    // Logged out until a device-code login completes; the state outlives a restart.
     case "account/read": {
       const loggedIn = state && existsSync(`${state}/codex-logged-in`);
       const email = home ? `${home.split("/").filter(Boolean).pop()}@example.com` : "me@example.com";
@@ -257,7 +184,6 @@ async function handle(msg) {
     }
     case "thread/start": {
       if (dir) appendFileSync(`${dir}/thread-starts.jsonl`, `${JSON.stringify(p)}\n`);
-      // Codex converts JSON null to an empty TOML string, which is invalid for numeric timeouts.
       for (const [name, server] of Object.entries(p.config?.mcp_servers ?? {})) {
         if (server.tool_timeout_sec === null) return fail(`invalid type: string "", expected f64 in mcp_servers.${name}.tool_timeout_sec`);
       }
@@ -271,7 +197,6 @@ async function handle(msg) {
       if (!threads.has(p.threadId)) return fail(`no such thread: ${p.threadId}`);
       if (dir) appendFileSync(`${dir}/thread-resumes.jsonl`, `${JSON.stringify(p)}\n`);
       load(p.threadId, p.config);
-      // A resumed thread's servers are the ones it is resumed with.
       threads.get(p.threadId).tools = p.config?.["mcp_servers.crew"] ?? null;
       saveThreads();
       return reply(threadResponse(p.threadId, p));
@@ -292,19 +217,15 @@ async function handle(msg) {
       const thread = threads.get(p.threadId);
       if (!thread) return fail(`no such thread: ${p.threadId}`);
       if (!loaded.has(p.threadId)) return fail(`thread not loaded: ${p.threadId}`);
-      // Every input item, so tests can check what reached the engine.
       if (dir) appendFileSync(`${dir}/turn-inputs.jsonl`, `${JSON.stringify({ threadId: p.threadId, input: p.input, home, serviceTierForTurn: p.serviceTierForTurn })}\n`);
       const text = (p.input ?? []).filter((i) => i.type === "text").map((i) => i.text).join("\n");
       const turn = { id: newId("turn"), items: [], status: "inProgress", error: null };
-      // Registered before the reply, so an interrupt that arrives before the
-      // turn's first event still finds it.
       running.set(turn.id, { interrupted: false, wake: () => {} });
       if (typed(text).includes("[instant]")) {
         runTurn(p.threadId, thread.cwd, turn, text);
         return reply({ turn });
       }
       reply({ turn });
-      // After the reply, as the real server does.
       setTimeout(() => runTurn(p.threadId, thread.cwd, turn, text), 0);
       return;
     }
@@ -359,8 +280,6 @@ async function handle(msg) {
       return reply({ data, nextCursor: null });
     }
     case "app/installed":
-      // The account's own apps. GitHub is installed but Codex may not call it
-      // yet, so it comes back under Needs sign-in with its page to fix it.
       return reply({ apps: [{ id: "github", runtimeName: "GitHub", enabled: true, callable: false }] });
     case "app/read":
       return reply({
@@ -368,8 +287,6 @@ async function handle(msg) {
         missingAppIds: [],
       });
     case "app/list":
-      // The marketplace: a newer app-server lists every app it knows here, not
-      // the account's. yardd must not show any of them.
       return reply({
         data: [{ id: "00Todo", name: "00Todo", description: null, isAccessible: false, isEnabled: true, installUrl: "https://chatgpt.com/apps/00todo" }],
         nextCursor: "more",
@@ -446,14 +363,10 @@ async function handle(msg) {
   }
 }
 
-// An agent's session hands the engine a preamble, then the user's message.
-// Only what the user typed controls the scripted behaviour.
 const AGENT_MARK = "\nThe user's message:\n";
 const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text);
 
 async function runTurn(threadId, cwd, turn, text) {
-  // Retrieved records may contain markers from other sessions. Only this
-  // question controls the scripted engine's behavior.
   const behaviorText = typed(text);
   const turnId = turn.id;
   const item = (method, it) => notify(method, { threadId, turnId, item: it, startedAtMs: 0, completedAtMs: 0 });
@@ -469,9 +382,6 @@ async function runTurn(threadId, cwd, turn, text) {
 
   notify("turn/started", { threadId, turn });
 
-  // Session naming, before any marker: its prompt quotes the conversation.
-  // A title when the conversation has "[name]", none otherwise; "[name-fail]"
-  // fails the turn, so the namer falls back to Claude.
   if (text.startsWith("Name this coding session")) {
     if (text.includes("[name-fail]")) return finish("failed", { message: "scripted naming failure" });
     const title = text.includes("[name]") ? '"Fake named session."' : "";
@@ -479,8 +389,6 @@ async function runTurn(threadId, cwd, turn, text) {
     return finish("completed");
   }
 
-  // The review page's story (yardd's review.rs): the first hunk is the
-  // change, any others are tests; it cites the owner's first message.
   if (text.startsWith("You turn a pull request into a short story")) {
     if (text.includes("[story-fail]")) return finish("failed", { message: "scripted story failure" });
     const hunks = [...text.matchAll(/^(h\d+) /gm)].map((m) => m[1]);
@@ -705,8 +613,6 @@ async function runTurn(threadId, cwd, turn, text) {
     const decision = answer?.result?.decision;
     if (decision === "accept" || decision === "acceptForSession") {
       item("item/completed", { ...base, status: "completed", exitCode: 0, aggregatedOutput: "approved\n" });
-      // A real agent keeps working after a command, so input steered in
-      // meanwhile lands in this turn; the answer names it.
       await new Promise((r) => setTimeout(r, 400));
       const steered = running.get(turnId)?.steered;
       const answer = steered?.length ? `Ran it. | steered: ${steered.join(" / ")}` : "Ran it.";
@@ -760,18 +666,15 @@ function onLine(line) {
     return;
   }
   if (msg.method === undefined && msg.id !== undefined) {
-    // The client's answer to one of our requests.
     const resolve = waiting.get(msg.id);
     waiting.delete(msg.id);
     resolve?.(msg);
     return;
   }
-  if (msg.id === undefined) return; // a notification, such as `initialized`
+  if (msg.id === undefined) return;
   handle(msg).catch((e) => write({ id: msg.id, error: { code: -32603, message: String(e) } }));
 }
 
-// yardd owns our stdin: when it closes (yardd stopped or was killed), exit,
-// even in the middle of a slow turn.
 for await (const line of console) onLine(line);
 log(`exit pid=${process.pid}`);
 process.exit(0);

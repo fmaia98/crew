@@ -1,7 +1,6 @@
 import XCTest
 @testable import Crew
 
-/// Stands in for the socket: records what the store sends, plays what yardd says.
 @MainActor
 final class FakeTransport: YardTransport {
     var onMessage: ((JSON) -> Void)?
@@ -19,7 +18,6 @@ final class FakeTransport: YardTransport {
 
 @MainActor
 final class YardTests: XCTestCase {
-    /// Messages recorded from a real yardd with scripted engines (verify/yv iso seed).
     private func capture() throws -> JSON {
         let url = try XCTUnwrap(Bundle(for: YardTests.self).url(forResource: "yardd-capture", withExtension: "json"))
         return try XCTUnwrap(JSON.parse(Data(contentsOf: url)))
@@ -47,7 +45,6 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(yard.sessions.count, cap["snapshot"]["sessions"].list.count)
         XCTAssertFalse(yard.modelsOn("local")[.codex]?.isEmpty ?? true)
         XCTAssertTrue(yard.engines(on: "local").contains(.claude))
-        // A hub with setup state learns that a phone connected; once.
         let hello = t.sent.filter { $0["op"].string == "mobile.connected" }
         XCTAssertEqual(hello.count, 1)
         XCTAssertEqual(hello.first?["device"].string, "iPhone")
@@ -66,7 +63,6 @@ final class YardTests: XCTestCase {
         let tool = items.compactMap { if case .tool(let t) = $0 { return t }; return nil }.first
         XCTAssertEqual(tool?.asked, .waiting)
 
-        // Deciding marks it sent; a refusal gives the buttons back.
         yard.approve(id, requestId: a.requestId, decision: .allow)
         guard case .approval(let sending)? = yard.items(id).last else { return XCTFail() }
         XCTAssertTrue(sending.sending)
@@ -95,7 +91,6 @@ final class YardTests: XCTestCase {
             t.say(history)
             let items = yard.items(id)
             XCTAssertFalse(items.isEmpty, id)
-            // Nothing still streams once a turn has completed.
             if case .turn(_, _, _, let status)? = items.last(where: { if case .turn = $0 { return true }; return false }), status != "running" {
                 for it in items {
                     if case .assistant(_, _, _, let streaming) = it { XCTAssertFalse(streaming, id) }
@@ -122,7 +117,6 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(groups.count, 1)
         XCTAssertEqual(groups.first?.count, 1, "the subagent's steps sit under its call")
         XCTAssertEqual(groups.first?.first?.children.count, 2)
-        // "Worked for" closes the turn, under its answer.
         guard case .item(.turn(_, _, _, "completed"))? = rows.last else { return XCTFail("\(rows.map(\.id))") }
         guard case .item(.user)? = rows.first else { return XCTFail("\(rows.map(\.id))") }
     }
@@ -132,13 +126,11 @@ final class YardTests: XCTestCase {
         let (id, history) = try self.history(cap, titled: "TEST-say hello")
         yard.view(id)
         let count = history["events"].list.count
-        // An event that arrives before the history is kept, then applied after it.
         t.say(["op": "event", "sessionId": .string(id), "seq": .number(Double(count)), "event": ["type": "user_message", "text": "again"]])
         XCTAssertTrue(yard.items(id).isEmpty)
         t.say(history)
         guard case .user(_, let text, _, _)? = yard.items(id).last else { return XCTFail() }
         XCTAssertEqual(text, "again")
-        // A repeat of an event already applied changes nothing.
         let before = yard.items(id).count
         t.say(["op": "event", "sessionId": .string(id), "seq": .number(Double(count)), "event": ["type": "user_message", "text": "again"]])
         XCTAssertEqual(yard.items(id).count, before)

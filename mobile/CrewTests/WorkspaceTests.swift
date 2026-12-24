@@ -100,12 +100,10 @@ final class WorkspaceTests: XCTestCase {
 
     func testTerminalStreamDropsOverlap() {
         var s = TermStream()
-        // A chunk before the snapshot waits for it.
         XCTAssertEqual(s.data(offset: 5, bytes: Array("fgh".utf8)), [])
         XCTAssertEqual(s.opened(offset: 0, bytes: Array("abcdef".utf8)), Array("abcdefgh".utf8))
         XCTAssertEqual(s.data(offset: 6, bytes: Array("gh".utf8)), [])
         XCTAssertEqual(s.data(offset: 8, bytes: Array("ij".utf8)), Array("ij".utf8))
-        // A re-attach after a reconnect replays only what was missed.
         XCTAssertEqual(s.opened(offset: 2, bytes: Array("cdefghijkl".utf8)), Array("kl".utf8))
     }
 
@@ -120,7 +118,6 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(yard.work.changes["s1"]?.files.count, 1)
         t.say(["op": "session.procs", "sessionId": "s1", "procs": [["pid": 3, "ppid": 1, "cmd": "x"]]])
         XCTAssertEqual(yard.work.procs["s1"]?.first?.pid, 3)
-        // A failed `pr.get` names no session: it goes to the one asked about, not the banner.
         yard.loadPr("s1")
         t.say(["op": "error", "for": "pr.get", "message": "no such session"])
         XCTAssertEqual(yard.work.pr["s1"], .failed("no such session"))
@@ -141,7 +138,6 @@ final class WorkspaceTests: XCTestCase {
         let pane = TerminalPaneModel(yard: yard, sessionId: "d2")
         pane.start()
         try await Task.sleep(for: .milliseconds(300))
-        // No terminal yet: one starts by itself, once it knows its size.
         XCTAssertEqual(pane.tabs, [])
         let placeholder = try XCTUnwrap(pane.placeholder)
         placeholder.fitted()
@@ -152,7 +148,6 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertTrue(pane.current === placeholder)
         pane.stop()
 
-        // d1 has one already, with output in it.
         let d1 = TerminalPaneModel(yard: yard, sessionId: "d1")
         d1.start()
         try await Task.sleep(for: .milliseconds(300))

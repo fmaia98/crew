@@ -76,13 +76,11 @@ struct OfflineRow: View {
     }
 }
 
-/// The host this list belongs to, with its link state, and what to do with it.
 struct HostMenu: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
 
-    /// The host's page in Safari, on the open session when there is one.
     private var webPage: URL {
         var c = URLComponents(url: yard.host, resolvingAgainstBaseURL: false)!
         c.path = "/"
@@ -129,7 +127,6 @@ struct HostMenu: View {
     }
 }
 
-/// CPU and memory of the host, always in view as on the desktop.
 struct HostStatsPill: View {
     let yard: Yard
 

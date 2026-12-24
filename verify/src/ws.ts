@@ -1,13 +1,9 @@
-// A WebSocket client for an isolated yardd. No Origin header is sent, which
-// yardd allows (it only refuses foreign browser origins).
-
 import { matches, sleep } from "./common";
 import { fail } from "./out";
 
 export interface Client {
   ready(): Promise<any>;
   send(msg: object): void;
-  /** Every message received so far, in order. */
   log: any[];
   waitFor(what: string, pred: (m: any) => boolean, ms?: number, from?: number): Promise<any>;
   waitEvent(sid: string, type: string, ms?: number, from?: number): Promise<any>;
@@ -58,11 +54,9 @@ export async function connect(port: number): Promise<Client> {
       return m.sessionId;
     },
     sessions() {
-      // The newest snapshot, then every later `session` update.
       const out: Record<string, any> = {};
       for (const m of log) {
         if (m.op === "snapshot") for (const s of m.sessions ?? []) out[s.id] = s;
-        // A remote host's sessions arrive with `<hostId>~` ids through the hub.
         if (m.op === "host.snapshot") for (const s of m.sessions ?? []) out[s.id] = s;
         if (m.op === "session" && m.session) out[m.session.id] = m.session;
         if (m.op === "session.deleted" && m.sessionId) delete out[m.sessionId];

@@ -1,8 +1,6 @@
 import Foundation
 import Observation
 
-/// One host's live state, fed by its WebSocket: what ui/src/store.ts keeps
-/// for the web page, for the parts the phone shows.
 @MainActor
 @Observable
 final class Yard {
@@ -15,11 +13,9 @@ final class Yard {
     let host: URL
     let demo: Bool
     private(set) var link: Link = .connecting
-    /// The first snapshot arrived; until then the list is not known.
     private(set) var ready = false
     private(set) var pushAvailable = false
     private(set) var pushRegistered = false
-    // One opaque installation id per hub. Never persist the APNs token.
     var pushID: String {
         let key = "pushID." + host.absoluteString
         if let id = UserDefaults.standard.string(forKey: key) { return id }
@@ -42,24 +38,17 @@ final class Yard {
     private(set) var models: [String: Models] = [:]
     private(set) var hosts: [HostEntry] = []
     private(set) var agents: [AgentInfo] = []
-    /// Each host's own automations, by host id (`local` is this one).
     private(set) var automations: [String: [Automation]] = [:]
     private(set) var hostName = ""
     private(set) var stats: HostStats?
     private(set) var workspace: [String: String] = [:]
     private(set) var home: [String: String] = [:]
     private(set) var dirs: [String: DirListing] = [:]
-    /// His own Slack (Yard+Slack.swift sends its ops).
     var slack = SlackState()
-    /// Changes, pull requests, processes and terminals (Workspace.swift).
     let work = WorkspaceStore()
-    /// Text Stop or Edit took back from the queue, for that session's reply box.
     var returned: [String: String] = [:]
-    /// The last refusal or failure from yardd, shown as a banner.
     var problem: String?
-    /// Reply-box drafts by session id ("" is the new-session page).
     var drafts: [String: String] = [:]
-    /// How the host's setup card names this phone.
     @ObservationIgnored var deviceName = "iPhone"
 
     @ObservationIgnored private let transport: YardTransport
@@ -70,12 +59,10 @@ final class Yard {
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var started = false
-    /// How much of a long session the user has asked to see.
     @ObservationIgnored private var recentTurns: [String: Int] = [:]
     private(set) var loadingEarlier = Set<String>()
     @ObservationIgnored var onSessionsChanged: (() -> Void)?
     @ObservationIgnored var onConnected: (() -> Void)?
-    /// A session finished or needs approval while the user looked elsewhere.
     @ObservationIgnored var onAttention: ((SessionMeta) -> Void)?
 
     init(host: URL, transport: YardTransport, demo: Bool = false) {
@@ -97,8 +84,6 @@ final class Yard {
     func stop() {
         started = false
         retry?.cancel()
-        // When deliberately leaving a host, let the revoke frame go
-        // out before closing the socket. Backgrounding never calls stop.
         if pushAvailable && !demo && link == .online {
             transport.finish(with: registration(nil))
         } else {
@@ -116,7 +101,6 @@ final class Yard {
         }
     }
 
-    /// An explicit pull to refresh requests new snapshots.
     func refresh() {
         guard started else { return }
         retry?.cancel()
@@ -143,11 +127,8 @@ final class Yard {
         }
     }
 
-    // MARK: Sending
-
     func send(_ msg: JSON) { transport.send(msg) }
 
-    /// Sends an op with a fresh `ref` and waits for the reply carrying it.
     func ask(_ msg: JSON, timeout: Double = 30) async -> JSON {
         guard case .online = link else { return ["op": "error", "message": "Not connected to the host."] }
         nextRef += 1
@@ -174,10 +155,6 @@ final class Yard {
         for (_, c) in all { c.resume(returning: ["op": "error", "message": "The connection to the host dropped. Try again."]) }
     }
 
-    // MARK: Receiving
-
-    /// The first snapshot is a baseline. Later snapshots can contain a
-    /// completion or approval missed while the phone had no connection.
     private func checkAttention(_ current: SessionMeta, previous: SessionMeta?) {
         guard let previous else { return }
         let ended = current.turnEndedAt.map { $0 > (previous.turnEndedAt ?? 0) } ?? false
@@ -193,7 +170,6 @@ final class Yard {
     private func receive(_ msg: JSON) {
         if let ref = msg["ref"].string, waiting[ref] != nil {
             reply(ref, msg)
-            // A created session is also routed; everything else stops here.
             if msg["op"].string != "created" { return }
         }
         if work.take(msg) { return }
@@ -221,11 +197,9 @@ final class Yard {
             workspace["local"] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
             loadingEarlier.removeAll()
             slack.snapshot(msg, hosts: hosts.map(\.id))
-            // Events may have been missed while away: reload what is on screen.
             for id in threads.keys { threads[id]?.next = nil }
             opened.removeAll()
             for id in viewing.keys { open(id) }
-            // The hub shows which phone is connected now; an older host has no phone state.
             if msg["mobile"].object != nil { send(["op": "mobile.connected", "device": .string(deviceName)]) }
             onConnected?()
             onSessionsChanged?()
@@ -297,8 +271,6 @@ final class Yard {
             let what = msg["for"].text
             if what == "mobile.push" { pushRegistered = false }
             if what == "session.open" {
-                // A remote can go offline between the tap and the reply.
-                // Keep rendered rows, and let the user retry.
                 for id in loadingEarlier { opened.remove(id) }
                 loadingEarlier.removeAll()
                 for id in viewing.keys where threads[id]?.next == nil { opened.remove(id) }
@@ -306,7 +278,6 @@ final class Yard {
             if what == "session.approve" {
                 for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
             }
-            // Status queries an older host does not know are not worth a banner.
             if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read", "skills.list"].contains(what) { return }
             problem = msg["message"].string ?? "The host refused that."
         case let op where op.hasPrefix("slack"):
@@ -316,9 +287,6 @@ final class Yard {
         }
     }
 
-    // MARK: Sessions
-
-    /// A screen shows this session: load its history once per connection.
     func view(_ id: String) {
         viewing[id, default: 0] += 1
         open(id)
@@ -329,7 +297,6 @@ final class Yard {
         if viewing[id] == 0 { viewing.removeValue(forKey: id) }
     }
 
-    /// Start the fetch at selection time, before the navigation animation.
     func open(_ id: String) {
         guard case .online = link, !opened.contains(id), sessions[id] != nil else { return }
         opened.insert(id)
@@ -347,8 +314,6 @@ final class Yard {
         guard link == .online, hasEarlier(id), loadingEarlier.insert(id).inserted else { return }
         opened.insert(id)
         recentTurns[id, default: 8] += 8
-        // Keep the current rows visible and buffer live events until the
-        // replacement arrives, just as on the first open.
         threads[id]?.next = nil
         requestHistory(id)
     }
@@ -412,7 +377,6 @@ final class Yard {
         var attachments: [Attachment]
     }
 
-    /// Starts a session; resolves with its id, or the refusal to show.
     func create(_ s: NewSession) async -> Result<String, YardError> {
         var msg: [String: JSON] = [
             "op": "session.create", "engine": .string(s.engine.rawValue), "model": .string(s.model), "effort": .string(s.effort),
@@ -420,13 +384,11 @@ final class Yard {
         ]
         if s.host != "local" { msg["host"] = .string(s.host) }
         if !s.attachments.isEmpty { msg["attachments"] = JSON(s.attachments.map(\.id)) }
-        // A worktree can run its setup script first.
         let reply = await ask(.object(msg), timeout: 300)
         if reply["op"].string == "created", let id = reply["sessionId"].string { return .success(id) }
         return .failure(YardError(reply["message"].string ?? reply["error"].string ?? "The session did not start."))
     }
 
-    /// Stores a file on the host that will run the prompt.
     func upload(name: String, mime: String, data: Data, sessionId: String?, host: String) async -> Result<Attachment, YardError> {
         if data.count > 10 * 1024 * 1024 { return .failure(YardError("\(name) is over the 10 MB limit.")) }
         var msg: [String: JSON] = ["op": "attach.put", "name": .string(name), "mime": .string(mime), "data": .string(data.base64EncodedString())]
@@ -450,11 +412,8 @@ final class Yard {
         send(.object(msg))
     }
 
-    // MARK: Reading
-
     func modelsOn(_ host: String) -> Models { models[host] ?? [:] }
 
-    /// Engines a picker offers on a host: Claude and Codex always, others once installed.
     func engines(on host: String) -> [Engine] {
         let m = modelsOn(host)
         return Engine.allCases.filter { Engine.always.contains($0) || !(m[$0]?.isEmpty ?? true) }
@@ -465,7 +424,6 @@ final class Yard {
         return hosts.first(where: { $0.id == id })?.name ?? id
     }
 
-    /// Hosts a new session can start on.
     var launchHosts: [String] { ["local"] + hosts.filter(\.connected).map(\.id) }
 
     struct RecentProject: Identifiable {

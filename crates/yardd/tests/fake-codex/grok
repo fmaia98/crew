@@ -1,20 +1,4 @@
 #!/usr/bin/env bun
-// A scripted stand-in for xAI's `grok` CLI (Grok Build), for yardd's tests
-// and verify/yv's isolated environments. No turn reaches a model.
-//
-//   grok agent stdio         the ACP agent in acp-agent.mjs; its `initialize`
-//                            lists two models in `_meta.modelState`, and
-//                            session/new needs a login, as the real one does
-//   grok models              "You are not authenticated." or "You are logged
-//                            in as <account>@grok.example.", then the models
-//   grok login --device-auth the real output: a link with a code, the code,
-//                            "Waiting for authorization...", then after 2.5 s
-//                            the login is saved and it exits 0. A code of
-//                            FAIL-FAKE (FAKE_GROK_LOGIN_FAIL set) exits 1.
-//
-// The login lives in GROK_HOME (an added account's folder) or else
-// FAKE_CODEX_DIR/grok-home, as a `logged-in` file. Default also counts as
-// logged in with FAKE_CODEX_DIR/grok-logged-in, which `yv iso up` writes.
 
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { runAgent } from "./acp-agent.mjs";
@@ -40,7 +24,6 @@ if (args[0] === "--version") {
     `\r\nTo sign in, open this URL in your browser:\r\n\r\n  https://accounts.x.ai/oauth2/device?user_code=${code}\r\n\r\n` +
       `Confirm this code in your browser:\r\n\r\n  ${code}\r\n\r\n\x1b[90mOnly continue with a code you requested.\x1b[0m\r\n\r\nWaiting for authorization...\r\n`,
   );
-  // Long enough to see the code in a screenshot, as a person would.
   await Bun.sleep(2500);
   if (process.env.FAKE_GROK_LOGIN_FAIL) {
     process.stdout.write("Error: the code expired\r\n");

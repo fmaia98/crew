@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for looking. Crew is small and young, so issues and pull requests are both welcome. For anything bigger than a fix, open an issue first so we can agree on the shape. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the decisions and how each part works; read it before changing behaviour.
+Thanks for looking. Crew is small and young, so issues and pull requests are both welcome. For anything bigger than a fix, open an issue first so we can agree on the shape. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the decisions and how each part works; read it before changing behaviour. [docs/CODE_RULES.md](docs/CODE_RULES.md) has the rules CI enforces.
 
 ## Layout
 
@@ -10,9 +10,10 @@ Thanks for looking. Crew is small and young, so issues and pull requests are bot
 | `sidecar/yard-claude` | Bun/TypeScript bridge to the Claude Agent SDK, one process per Claude session, JSON lines over stdio. |
 | `ui` | React + Vite. Talks only to yardd's WebSocket. |
 | `app/src-tauri` | The Tauri window: starts yardd if needed and loads its page. |
+| `tools/quality` | The comment, architecture and import checks. |
 | `scripts` | Host installers and the screenshot generator. |
 
-Codex is driven directly from Rust through `codex app-server`. Both engines are normalized to one event list (`ui/src/protocol.ts` and yardd change together).
+Codex is driven directly from Rust through `codex app-server`. Both engines are normalized to one event list (`ui/src/shared/api/protocol.ts` and yardd change together).
 
 ## Run from source
 
@@ -44,9 +45,11 @@ open target/release/bundle/macos/Crew.app
 
 CI builds a signed, notarized DMG on every push to `main` and keeps it in the run's artifacts (`.github/workflows/macos-app.yml`). Signing reads the repository secrets listed in `.github/scripts/macos-sign.sh`; without them the DMG is ad-hoc signed. `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` sign the in-app update package (its public key is in `app/src-tauri/tauri.conf.json`); losing the private key means users must download the DMG again to get a build with a new key.
 
-## Commit emails
+## Commit hooks
 
-Run `scripts/check-commit-emails.sh --install` once per clone. It adds a commit hook that refuses an email GitHub would credit to someone else. CI runs the same check on every PR. Your GitHub noreply address (`<id>+<username>@users.noreply.github.com`) always passes; to commit with another address, add it to the list in the script.
+Run `scripts/install-hooks.sh` once per clone. Before a commit it checks the staged files for comments, lint and format, and the backend and frontend import rules. CI runs the same checks. [docs/CODE_RULES.md](docs/CODE_RULES.md) explains each one.
+
+It also refuses an email GitHub would credit to someone else. CI runs the same check on every PR. Your GitHub noreply address (`<id>+<username>@users.noreply.github.com`) always passes; to commit with another address, add it to the list in the script.
 
 ## Tests
 
@@ -59,6 +62,10 @@ cargo test -p yardd                       # unit tests and the daemon integratio
 The integration tests start the real yardd on free ports with temporary data folders and drive it over its WebSocket. A scripted `codex app-server` (`crates/yardd/tests/fake-codex`) stands in for Codex, and a fake `ssh` runs the remote installer locally, so nothing needs a login, the network or your subscriptions, and the suite is safe next to a running yardd.
 
 Compiling isn't proof: for anything user-visible, drive the feature through the WebSocket or the UI and check what comes back. `verify/yv` does that for you: `verify/yv iso up && verify/yv iso seed` starts an isolated daemon with scripted engines, `verify/yv shot new` screenshots it, and `verify/yv map run <area>` runs the feature map in `verify/features`. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+## Pull requests
+
+Every PR body shows at least one image or video. A change in `ui/` shows before and after, at mobile and desktop. A change with no screen shows the command you ran: `verify/yv term --cmd "cargo test -p yardd"` draws it. Uploading an image to the PR on GitHub counts too.
 
 ## Screenshots
 
@@ -80,4 +87,4 @@ Asset names never change, so `releases/latest/download/Crew.dmg` and the server 
 - Agent output is untrusted: render it as React elements, never as HTML.
 - yardd binds loopback by default and always checks the WebSocket `Origin`. Never match `Origin` against `Host`.
 - Add an event type only when no existing one fits. Add a dependency only when it earns its place.
-- Comments say why, not what.
+- No comments in code. See [docs/CODE_RULES.md](docs/CODE_RULES.md).

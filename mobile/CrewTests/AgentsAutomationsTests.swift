@@ -30,8 +30,6 @@ final class AgentsAutomationsTests: XCTestCase {
         return (yard, t)
     }
 
-    // MARK: Decoding
-
     func testAutomationDecodesAndEncodesItsSchedule() throws {
         let a = try XCTUnwrap(Automation(automation()))
         XCTAssertEqual(a.schedule, .interval(every: 2, hours: true))
@@ -50,7 +48,6 @@ final class AgentsAutomationsTests: XCTestCase {
         XCTAssertEqual(MatePaint.hex(amber.fill), "#c27400", "the bubble is the swatches board's amber")
         XCTAssertEqual(MatePaint.hex(amber.ink), "#ffffff")
 
-        // Blue, rose and violet already carry white text; the rest are deepened.
         let bubbles = ["blue": "#1084fe", "rose": "#ff309b", "violet": "#9159fe", "green": "#009b58",
                        "amber": "#c27400", "teal": "#009684", "orange": "#e35c00", "slate": "#868686"]
         for (name, hex) in bubbles {
@@ -82,8 +79,6 @@ final class AgentsAutomationsTests: XCTestCase {
         XCTAssertEqual(AgentInfo(["id": "x", "name": "X", "host": ""])?.host, "local")
     }
 
-    // MARK: Words
-
     func testSchedulesReadAsTheWebSaysThem() {
         let window = AutomationWindow(start: "08:00", end: "20:00", days: [1, 2, 3, 4, 5])
         XCTAssertEqual(AutomationText.describe(.interval(every: 2, hours: true), window: window), "Every 2 hours · 08:00–20:00, Mon–Fri")
@@ -102,7 +97,7 @@ final class AgentsAutomationsTests: XCTestCase {
     }
 
     func testNextRunWords() {
-        let now = 1_800_000_000_000.0 // 2027-01-15 08:00 UTC, a Friday
+        let now = 1_800_000_000_000.0
         XCTAssertEqual(AutomationText.next(nil, enabled: true, now: now), "off")
         XCTAssertEqual(AutomationText.next(now + 5 * minute, enabled: false, now: now), "off")
         XCTAssertEqual(AutomationText.next(now - 1, enabled: true, now: now), "due now")
@@ -149,8 +144,6 @@ final class AgentsAutomationsTests: XCTestCase {
         XCTAssertEqual(AgentStatus(agent, chat: chat, now: 1_000_000, offline: nil).text, "Answered 5 min ago · All green")
     }
 
-    // MARK: The store
-
     func testTheStoreKeepsEachHostsAutomations() {
         let (yard, t) = connected()
         XCTAssertEqual(yard.automations["local"]?.map(\.id), ["au1"])
@@ -172,7 +165,6 @@ final class AgentsAutomationsTests: XCTestCase {
         t.say(["op": "session", "session": ["id": "s2", "agent": "gone", "host": "local"]])
         t.say(["op": "session", "session": ["id": "box~s9", "agent": "rev", "host": "box"]])
         XCTAssertEqual(yard.agentOf(try XCTUnwrap(yard.sessions["s1"]))?.id, "rev")
-        // A tag naming no agent this host knows is an ordinary session, and a remote's tag counts only through `chat`.
         XCTAssertNil(yard.agentOf(try XCTUnwrap(yard.sessions["s2"])))
         XCTAssertNil(yard.agentOf(try XCTUnwrap(yard.sessions["box~s9"])))
     }

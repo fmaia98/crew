@@ -29,7 +29,7 @@ The iPhone Mermaid sheet follows C2 with a zoomable read-only diagram and a Sour
 ## Shared contract (W2 owns it; W1 and W3 build on it)
 
 W2's **first PR** is small and lands first. It adds:
-- **Artifact** in `ui/src/protocol.ts` and yardd: `{ id, sessionId, kind: "board" | "mermaid" | "images" | "todo" | "markdown" | "design", title, updatedAt, turn?, source? }` plus the kind's data. It is announced by a new event `artifact` (create and update; the latest version wins, and earlier versions stay readable by turn for the version scrubber). Persisted under `<data dir>/artifacts/<sessionId>/<id>.json`, and served to a session only for its own artifacts, the same rule as widgets.
+- **Artifact** in `ui/src/shared/api/protocol.ts` and yardd: `{ id, sessionId, kind: "board" | "mermaid" | "images" | "todo" | "markdown" | "design", title, updatedAt, turn?, source? }` plus the kind's data. It is announced by a new event `artifact` (create and update; the latest version wins, and earlier versions stay readable by turn for the version scrubber). Persisted under `<data dir>/artifacts/<sessionId>/<id>.json`, and served to a session only for its own artifacts, the same rule as widgets.
 - **ArtifactCard** (the inline thread card from C0) and **ArtifactView** (the workspace tab with Expand to canvas mode, and the full-screen sheet on phones). Each kind registers a card body and a view in one registry file, so W1 and W3 add kinds without editing the core.
 - **User edits back to the agent:** `artifact.edit { sessionId, id, patch }` saves the change. Changes reach the agent as a short context line on the next turn ("The user changed the board: moved X, added note Y"), or at once with "Send now".
 

@@ -1,6 +1,5 @@
 import Foundation
 
-/// The event announces a revision. Its payload is read separately with artifact.get.
 struct ArtifactReference: Identifiable, Equatable, Sendable {
     let id: String
     let sessionId: String

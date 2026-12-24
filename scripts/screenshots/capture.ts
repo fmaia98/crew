@@ -1,5 +1,3 @@
-// Drives the demo hub on :47820 (see run.sh): makes four sessions over the
-// WebSocket, adds the "build-box" remote, then screenshots the UI.
 import { chromium, type Page } from "playwright";
 
 const [outDir, home, remoteHome] = process.argv.slice(2);
@@ -26,11 +24,9 @@ async function create(input: object): Promise<string> {
   if (created.op === "error") throw new Error(created.message);
   return created.sessionId;
 }
-const turnDone = (sid: string) =>
-  waitFor(`turn of ${sid}`, (m) => m.op === "event" && m.sessionId === sid && m.event?.type === "turn_completed");
+const turnDone = (sid: string) => waitFor(`turn of ${sid}`, (m) => m.op === "event" && m.sessionId === sid && m.event?.type === "turn_completed");
 
-// Oldest first: the sidebar lists the newest at the top.
-const migration = await create({
+const _migration = await create({
   engine: "codex",
   model: "gpt-6.1-terra",
   effort: "medium",
@@ -89,14 +85,12 @@ const open = async (p: Page, title: RegExp) => {
   await p.waitForTimeout(1200);
 };
 
-// A finished turn folds its work; open it to show the steps.
 const unfold = async () => {
   for (const row of await page.locator(".fold-row").all()) await row.click();
 };
 
 await open(page, /retry test/);
 await unfold();
-// Start of the conversation: the prompt, the failing run and the fix.
 await page.evaluate(() => document.querySelector(".thread .scroll")?.scrollTo({ top: 0 }));
 await shot("session");
 await open(page, /rate limiting/);
@@ -104,7 +98,10 @@ await unfold();
 await shot("claude-session");
 await open(page, /migration/);
 await shot("approval");
-await page.locator(".session-row", { hasText: /PDF export/ }).first().click();
+await page
+  .locator(".session-row", { hasText: /PDF export/ })
+  .first()
+  .click();
 await page.waitForTimeout(3500);
 await shot("remote-session");
 

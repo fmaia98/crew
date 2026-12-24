@@ -1,12 +1,4 @@
 #!/bin/bash
-# Installs yardd on a Linux box as a remote host for Crew, from this
-# checkout: a release yardd, the compiled Claude sidecar and the UI go to
-# ~/.local/share/switchyard, and a systemd user unit keeps yardd running on
-# 127.0.0.1:47717. Rerun it to update. Needs Rust, Bun, git and systemd;
-# scripts/install-whisper.sh adds speech to text (YARD_VOICE=0 skips it).
-#
-# The engines are not installed here: `claude` and `codex` must already be on
-# PATH, logged in (`claude setup-token`, `codex login --device-auth`).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,15 +21,12 @@ mkdir -p target/sidecar
   && bun build --compile src/main.ts --outfile "$root/target/sidecar/yard-claude")
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" cargo build --release -p yardd
 
-# Copied out of the checkout: build folders get cleaned, the service must not break.
 echo "==> installing to $dest"
 mkdir -p "$dest/bin" "$dest/ui"
 install -m 755 target/release/yardd "$dest/bin/yardd.new" && mv "$dest/bin/yardd.new" "$dest/bin/yardd"
 install -m 755 target/sidecar/yard-claude "$dest/bin/yard-claude.new" && mv "$dest/bin/yard-claude.new" "$dest/bin/yard-claude"
 rm -rf "$dest/ui/dist" && cp -R ui/dist "$dest/ui/dist"
 
-# The service sees the PATH this login shell has, so it finds the same
-# `claude`, `codex`, `node` and `gh`.
 login_path="$(bash -lc 'printf %s "$PATH"')"
 for engine in claude codex; do
   PATH="$login_path" command -v "$engine" >/dev/null || echo "warning: $engine is not on the login PATH" >&2
@@ -63,9 +52,6 @@ RestartSec=3
 WantedBy=default.target
 EOF
 
-# Running turns and terminals live in yardd's keeper (`yardd keeper`, its own
-# user unit, started by yardd), so the restart below only swaps yardd. A yardd
-# from before keepers has none: its running turns stop this one time.
 live_before="$(curl -fsS "http://127.0.0.1:$port/live" 2>/dev/null || true)"
 running_before="$(curl -fsS "http://127.0.0.1:$port/health" 2>/dev/null || true)"
 
@@ -77,11 +63,8 @@ if [ "$live_before" = keeper ]; then
 elif [ -n "$running_before" ]; then
   echo "==> restarted yardd; the old one ran its engines itself, so turns that were running stopped (from now on they carry on through updates)"
 fi
-# Keep it running while logged out.
 loginctl show-user "$USER" -p Linger | grep -q yes || loginctl enable-linger "$USER"
 
-# Speech to text for dictation and voice mode, unless YARD_VOICE=0. A host
-# without it still works; voice then falls back to the browser's own.
 if [ "${YARD_VOICE:-1}" != 0 ]; then
   "$root/scripts/install-whisper.sh" || echo "==> speech to text not installed (see above); dictation uses the browser's own"
 fi

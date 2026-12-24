@@ -1,13 +1,4 @@
 #!/bin/sh
-# Shadows the real `claude` (and the Claude sidecar, through YARD_SIDECAR) in
-# yardd's integration tests, so a test can never start a Claude turn. Any run
-# is recorded. `auth status` and `auth login` act out a login: the code
-# `good-code` logs in (a file in FAKE_CODEX_DIR); anything else is refused.
-# With CLAUDE_CONFIG_DIR set (an extra account) the login state lives in that
-# folder instead, the account's email is `<folder name>@example.com` (plan
-# `team`, else `max`), and the log line names the folder: a test can tell
-# which account a run used.
-# Everything else fails.
 cfg="$CLAUDE_CONFIG_DIR"
 state="${cfg:-${FAKE_CODEX_DIR:-/nonexistent}}/claude-logged-in"
 email="me@example.com"
@@ -39,9 +30,6 @@ if [ "$1 $2" = "auth login" ]; then
     printf 'Invalid code. Please make sure the full code was copied.\r\n'
   done
 fi
-# `mcp add --transport http --scope user <name> <url>` and `mcp remove --scope
-# user <name>` keep "name url" lines in claude-mcp.txt (in the account's
-# folder, else FAKE_CODEX_DIR); the fake sidecar's `connectors` lists them.
 mcpfile="${cfg:-${FAKE_CODEX_DIR:-/nonexistent}}/claude-mcp.txt"
 if [ "$1 $2" = "mcp add" ]; then
   name="$7"; url="$8"

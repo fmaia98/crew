@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### terminal-first-and-external-pr
+
 Viewports: desktop
 The Workspace contains exactly three tabs and opens on Terminal. The branch's PR
 opens externally from the conversation header.
@@ -29,6 +30,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"expect":"css:.wor
 ```
 
 ### one-row-composers
+
 Viewports: both
 Attachments, dictation, voice, session settings and Send fit on a single row.
 On phones, the setup button opens all the settings.
@@ -39,6 +41,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### one-card-per-service
+
 Viewports: both
 A service is one card whatever account lists it, under Needs you, Connected or
 Available, with a mark per account that says where it works. The account
@@ -49,6 +52,7 @@ yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role
 ```
 
 ### compact-usage
+
 Viewports: desktop
 Each account opens its own compact card from its chip in the usage bar;
 Refresh reads that account again.
@@ -58,6 +62,7 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:Codex · Default
 ```
 
 ### phone-usage-opens-from-bar
+
 Viewports: mobile
 On a phone the usage bar is at the bottom of the page and a chip opens its
 account's sheet without opening the sidebar.
@@ -67,6 +72,7 @@ yv drive new --viewport mobile --steps '[{"expect":"role:contentinfo:Plan usage"
 ```
 
 ### usage-card-follows-prototype
+
 Viewports: both
 The approved Claude Design Option A (2026-11-27, revised the same day): the
 card opens 6 px above its chip, left-aligned with it, 300 px wide; on phones
@@ -80,6 +86,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### hosts-stays-in-host-status-and-page-search
+
 Viewports: desktop
 The top menu has no duplicate Hosts entry. The host status rows and page
 search still open the Hosts page.
@@ -89,6 +96,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button"
 ```
 
 ### toolbar-at-320-with-full-access
+
 Viewports: mobile
 The narrowest phone keeps a single toolbar row and a visible warning state.
 Its settings sheet and nested permission menu stay on screen.
@@ -98,6 +106,7 @@ yv drive new --viewport mobile --steps '[{"resize":{"width":320,"height":568}},{
 ```
 
 ### toolbar-groups-before-labels-compress
+
 Viewports: desktop
 A composer wide enough for its usual selectors can still need Setup when
 model names are longer.
@@ -107,6 +116,7 @@ yv drive new --viewport desktop --steps '[{"expect":"css:.composer-row .model-tr
 ```
 
 ### codex-speed-in-model-menu
+
 Viewports: both
 The Codex model menu offers reported speed tiers. An existing session keeps its selection.
 

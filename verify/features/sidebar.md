@@ -34,6 +34,7 @@ yv iso down
 ## Recipes
 
 ### agents-come-first-and-quiet
+
 Viewports: desktop
 The agents a window knows are the first section of the list, above Pinned and
 Sessions, and the heading carries no status dot any more (the owner asked for
@@ -46,6 +47,7 @@ yv api '{"op":"agent.delete","agentId":"{{first}}"}' --wait '{"op":"agents"}' >/
 ```
 
 ### rows-show-status
+
 Expect at both viewports: every seeded session has a row; the approval one
 carries "Needs approval" (shown as its badge, read out to screen readers). At
 390 px the sidebar is a drawer, opened first.
@@ -56,6 +58,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### compact-rows-with-engine-marks
+
 Viewports: both
 A row is one line (36 px at most): the harness's own mark (Claude's starburst,
 the Codex mark; never "CC" or "CX") with what the session is doing as a badge
@@ -81,6 +84,7 @@ yv drive new --viewport mobile --steps '[
 ```
 
 ### hover-shows-archive
+
 Viewports: both
 On a desktop, Archive and ⋯ appear at the row's end while the pointer is on
 it, and Archive takes one click. A phone has no hover: ⋯ stays, and Archive is
@@ -109,6 +113,7 @@ yv drive new --viewport mobile --steps '[
 ```
 
 ### rows-mark-what-needs-you
+
 Each row's mark and label say its state: a turning ring while running, an amber
 "!" while it waits for approval, a blue dot and "Answered" for a finished turn
 not opened yet (bold title), red "Failed". Opening an answered session clears
@@ -122,6 +127,7 @@ yv drive new --viewport mobile --steps '[{"eval":"(()=>{localStorage.setItem(\"y
 ```
 
 ### mark-chat-unread
+
 Marking a chat unread persists across reloads, including the open chat. Opening
 it deliberately or choosing Mark as read clears it.
 
@@ -130,9 +136,8 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for TEST
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as unread"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"shot":"marked-unread"},{"click":{"css":".session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread","text":"Echo: TEST-say hello"},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as unread"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"reload":true},{"click":"role:button:Open sessions"},{"expect":{"css":".session-row.unread","hasText":"TEST-say hello"},"text":"Unread"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Mark as read"},{"expect":{"css":".session-row","hasText":"TEST-say hello"},"text":"Idle"}]'
 ```
 
-
-
 ### rename-session
+
 Viewports: both
 The session menu starts with the current name selected. Save updates the row
 and conversation, and keeps the renamed session after reload. Cancel keeps
@@ -147,6 +152,7 @@ yv api '{"op":"session.rename","sessionId":"{{sid_think}}","title":"[think] TEST
 ```
 
 ### fold-a-section
+
 Viewports: both
 Every list in the sidebar folds from its heading: Sessions here (Pinned,
 Slack and Agents alike). Folded, the heading shows how many it holds and
@@ -159,6 +165,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### pin-and-unpin
+
 Pin moves the row under "Pinned"; the daemon stores it.
 
 ```sh
@@ -169,6 +176,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","pinned":false}]}'
 ```
 
 ### server-status-in-the-bottom-bar
+
 Viewports: both
 The host status stays at the right of the bottom bar and opens Hosts.
 
@@ -177,6 +185,7 @@ yv drive new --steps '[{"expect":"css:.sidebar .host-status-chip","count":0},{"e
 ```
 
 ### archive-and-restore
+
 Archive removes the row from the sidebar. Archived sessions opens a page with
 the row's existing actions, including Restore.
 
@@ -188,6 +197,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_think}}","archived":false}]}'
 ```
 
 ### archiving-the-open-session-keeps-the-list-closed
+
 Viewports: desktop
 Archiving the session you are looking at leaves the session open. Visiting the
 archive and opening that session preserves the browser history in both directions.
@@ -198,6 +208,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","archived":false}]}'
 ```
 
 ### delete-keeps-worktree
+
 "Delete…" then "Delete, keep the worktree" removes the session and leaves its folder.
 
 ```sh
@@ -207,6 +218,7 @@ test -d "$(v fail_cwd)"
 ```
 
 ### group-new
+
 "Move to group…", "New group…" and a name put the session under a header with the name and a count.
 
 ```sh
@@ -215,6 +227,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","group":"Release"}]}'
 ```
 
 ### group-move-to-existing
+
 The menu lists the existing group; choosing it joins the section.
 
 ```sh
@@ -223,6 +236,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_think}}","group":"Release"}]}'
 ```
 
 ### group-drag-out-to-ungrouped
+
 Viewports: desktop. Dragging a grouped row onto the ungrouped rows takes it out
 of its group (`session.update { group: null }`); the dragged row dims and the
 Sessions area lights up while it is held there. Phones (the drawer below
@@ -236,6 +250,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### group-drag-into-group
+
 Viewports: desktop. Dropping a row on a group's header moves it into the group;
 on a collapsed group, resting there for a moment opens it first.
 
@@ -245,6 +260,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","group":"Release"}]}'
 ```
 
 ### group-drag-noop
+
 Viewports: desktop. Dropping a row on the group it is already in sends nothing:
 the group refuses the drop, so the session's `updatedAt` does not move.
 
@@ -255,6 +271,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_think}}","group":"Release","updated
 ```
 
 ### group-collapse-persists
+
 Clicking the header hides the group's rows; the choice survives a reload (kept in this browser).
 
 ```sh
@@ -262,6 +279,7 @@ yv drive new --viewport desktop --steps '[{"click":{"css":".group-toggle","hasTe
 ```
 
 ### group-rename
+
 Rename in the header menu changes the group of every session in it.
 
 ```sh
@@ -270,6 +288,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","group":"Shipping"},{"id":"
 ```
 
 ### group-remove-from-group
+
 "Remove from group" takes one session out; the group keeps the rest.
 
 ```sh
@@ -278,6 +297,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_think}}","group":null},{"id":"{{sid
 ```
 
 ### group-ungroup
+
 Ungroup empties the group: the header is gone and the sessions are ungrouped.
 
 ```sh
@@ -286,6 +306,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","group":null}]}'
 ```
 
 ### group-count-clear-of-the-menu-button
+
 Viewports: both
 A group whose name is cut off still shows its session count. The header's ···
 button (always shown on touch, on hover or focus on desktop) sits after the
@@ -300,6 +321,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_echo}}","group":null}]}'
 ```
 
 ### collapsed-group-shows-a-waiting-approval
+
 Viewports: both
 A collapsed group hides its rows, so a session in it that waits for approval
 would leave no sign in the sidebar. The group's header carries the amber dot
@@ -316,6 +338,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","group":null}]}'
 ```
 
 ### collapsed-archive-menu-shows-a-waiting-approval
+
 Viewports: both
 Archived sessions can still need approval. The New session dropdown carries
 the same amber dot as a collapsed group. Open Archived sessions from that
@@ -331,6 +354,7 @@ yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval","a
 ```
 
 ### archive-menu-stays-above-scroll
+
 Viewports: both
 With many sessions the sidebar scrolls independently of the New session dropdown. Archived sessions opens a full page that survives a reload.
 
@@ -343,6 +367,7 @@ yv drive new --viewport mobile --steps "$(jq -cn --argjson page "$PAGE" '[{click
 ```
 
 ### hand-off-keeps-the-group
+
 A hand-off from a grouped session puts the new session in the same group.
 It uses the Claude session: earlier recipes delete `sid_fail` and archive `sid_think`.
 
@@ -354,6 +379,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".group-head","hasTex
 ```
 
 ### hand-off-from-a-pinned-session-stays-in-its-group
+
 Viewports: both
 A hand-off from a pinned, grouped session is not pinned. Its row is listed in
 the group it belongs to, not nested under the pinned parent, so the group's
@@ -368,6 +394,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### link-from-the-row-menu-and-thread
+
 Viewports: both
 The session row's context menu handles links. Drag a Codex session from
 the sidebar into an open Claude conversation to link it to that session.
@@ -406,6 +433,7 @@ yv drive 'session:{{link_menu_parent}}' --viewport mobile --out .verify/link-men
 ```
 
 ### linked-work-under-a-pinned-ancestor
+
 Viewports: both
 Ungrouped active work is visible beneath its pinned ancestor, including
 when the branch continues through an archived session.
@@ -423,6 +451,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{cli
 ```
 
 ### open-linked-sessions-across-providers
+
 Viewports: both
 A Codex hand-off can open its archived Claude parent, and the parent can
 open the continuation. The links work even when the two rows have different
@@ -456,6 +485,7 @@ yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/sessions/
 ```
 
 ### start-and-manage-a-linked-session
+
 Viewports: desktop
 A new session can keep its parent while it works independently. Changing or
 removing the link preserves both conversations.
@@ -466,6 +496,7 @@ yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"role:bu
 ```
 
 ### menu-on-a-row-below-the-fold
+
 With more sessions than the list shows, scrolling down to an older row and
 opening its … menu works at both viewports: the menu opens on screen and its Rename asks for the name. Scrolling
 closes an open row menu on purpose (a fixed menu would drift away from its
@@ -478,6 +509,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### session-named-from-the-conversation
+
 After the first turn the row shows the generated title instead of the task's first line.
 
 ```sh
@@ -486,6 +518,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".session-title","has
 ```
 
 ## Gotchas
+
 - Row menus render on document.body (a portal), so find menu items by role, not inside the row.
 - A click on a row's … button that first has to scroll the row into view
   (`drive` does that by itself) opens the menu and closes it again at once: the

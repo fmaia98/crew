@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The iPhone home, Mates first (design round 3, Home A): a header of glass
-/// pills, the Mates title, the mates that need you above the rest, and a
-/// floating glass bar for Mates, Sessions and Automations with search beside it.
 struct MatesHomeView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
@@ -32,10 +29,6 @@ struct MatesHomeView: View {
         }
     }
 
-    // MARK: Header
-
-    /// The header is an inset, not a row: the list's scroll edge effect then
-    /// starts under it instead of washing over the glass.
     private var topBar: some View {
         VStack(spacing: 0) {
             header
@@ -124,8 +117,6 @@ struct MatesHomeView: View {
         .onAppear { searchFocused = true }
     }
 
-    // MARK: Content
-
     @ViewBuilder private var content: some View {
         switch tab {
         case .mates: matesList
@@ -144,8 +135,6 @@ struct MatesHomeView: View {
                 || entry.agent.about.localizedStandardContains(search)
         }
         let groups = MateEntry.needsYouFirst(all)
-        // A plain session waiting for an approval or stopped by an error still
-        // needs you: it keeps the top of the home, above the mates.
         let sessions = yard.sessionsNeedingYou.filter { search.isEmpty || FeedItem.session($0).matches(search) }
         return List(selection: $app.selection) {
             title("Mates")
@@ -172,7 +161,6 @@ struct MatesHomeView: View {
         @Bindable var app = app
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let sessions = yard.sessionTabSessions.filter { search.isEmpty || FeedItem.session($0).matches(search) }
-        // Searching still finds what was archived, so it can be brought back.
         let archived = search.isEmpty ? [] : yard.homeSessions
             .filter { $0.archived && FeedItem.session($0).matches(search) }
             .sorted { $0.updatedAt > $1.updatedAt }
@@ -204,8 +192,6 @@ struct MatesHomeView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         }
     }
-
-    // MARK: Rows
 
     private func title(_ text: String) -> some View {
         Text(text)
@@ -292,8 +278,6 @@ struct MatesHomeView: View {
         }
     }
 
-    // MARK: The floating bar
-
     private var tabBar: some View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
@@ -348,8 +332,6 @@ struct MatesHomeView: View {
     }
 }
 
-/// One mate on the home: its face and its state, its name and time, then the
-/// one line that says what it is doing and the last thing it said.
 struct MateRow: View {
     let entry: MateEntry
 
@@ -407,7 +389,6 @@ struct MateRow: View {
 }
 
 extension MateMood {
-    /// The short line under the name; the last message sits below it.
     var phrase: String {
         switch self {
         case .idle: "Idle"

@@ -1,8 +1,5 @@
-// Builds the SDK user message for one prompt. Kept apart from main.ts so it
-// can be tested without starting the SDK.
 import { readFileSync } from "node:fs";
 
-/** An attachment as yardd sends it: saved on this host by `attach.put`. */
 export interface Attachment {
   id?: string;
   name: string;
@@ -11,9 +8,7 @@ export interface Attachment {
   path: string;
 }
 
-/** Image types the Messages API takes as base64 blocks. */
 const INLINE = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-/** The API refuses an image over 5 MB of base64, which is 3.75 MB of bytes. */
 export const MAX_INLINE_BYTES = Math.floor((5 * 1024 * 1024 * 3) / 4);
 
 export function humanSize(bytes: number): string {
@@ -22,7 +17,6 @@ export function humanSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Same wording as yardd's `attachments::prompt_text`, which Codex gets. */
 export function promptText(text: string, attachments: Attachment[], notes: Map<string, string> = new Map()): string {
   if (!attachments.length) return text;
   const lines = attachments.map((a) => {
@@ -30,17 +24,10 @@ export function promptText(text: string, attachments: Attachment[], notes: Map<s
     return `- ${a.path} (${a.mime}, ${humanSize(a.size)})${note ? `: ${note}` : ""}`;
   });
   const head = text.trimEnd();
-  return `${head ? head + "\n\n" : ""}Attached files:\n${lines.join("\n")}`;
+  return `${head ? `${head}\n\n` : ""}Attached files:\n${lines.join("\n")}`;
 }
 
-/** The `user` message for the SDK's streaming input. Every attachment is
- *  named by path in the text; images also go inline, ahead of the text as
- *  the API recommends. */
-export function userMessage(
-  text: string,
-  attachments: Attachment[] = [],
-  read: (path: string) => Buffer = (p) => readFileSync(p),
-) {
+export function userMessage(text: string, attachments: Attachment[] = [], read: (path: string) => Buffer = (p) => readFileSync(p)) {
   const wrap = (content: unknown) => ({
     type: "user" as const,
     message: { role: "user" as const, content },

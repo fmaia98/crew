@@ -19,6 +19,7 @@ yv iso down
 ## Recipes
 
 ### slack-for-mates
+
 Viewports: both
 By default Slack setup goes through the mates. Bot tool permissions stay accessible.
 
@@ -29,6 +30,7 @@ done
 ```
 
 ### compact-conversation-menu
+
 Viewports: both
 The New conversation options menu fits its three actions with compact
 spacing on desktop and full touch targets on mobile.
@@ -40,6 +42,7 @@ yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\
 ```
 
 ### command-k-navigation
+
 Viewports: both
 Open from the composer, search sessions and pages, select with arrows and Enter,
 and dismiss an empty search with Escape while restoring focus.
@@ -49,6 +52,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"lab
 ```
 
 ### command-k-prioritizes-attention
+
 Viewports: both
 The empty palette puts pending approvals first and unseen answers before recent
 sessions. A conversation whose answer was already seen stays under Sessions.
@@ -68,6 +72,7 @@ yv drive new --steps '[
 ```
 
 ### unread-button-scrolls-to-first-offscreen-reply
+
 Viewports: both
 Unread replies have a shortcut below the scrolling sidebar when a reply is
 off screen. Constrain the list height in both viewports to exercise the same
@@ -90,6 +95,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argj
 ```
 
 ### command-k-finds-agents
+
 Viewports: both
 The palette lists Mates, and Switchy's old name
 still finds it (Switchy's page became the Mates page).
@@ -99,6 +105,7 @@ yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session o
 ```
 
 ### command-k-rows-name-repo-and-branch
+
 Viewports: both
 A worktree session's row in the palette names its repository and branch
 ("Codex · iso-host · TEST-demo-app · yard/edit-…"), not the full worktree path
@@ -110,6 +117,7 @@ yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session o
 ```
 
 ### recent-list-skips-automation-runs
+
 Viewports: both
 Finished automation runs are archived and live on the Automations page. Nine
 of them, newer than every conversation, must not push the sidebar's sessions
@@ -123,6 +131,7 @@ yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session o
 ```
 
 ### selection-survives-a-re-sort
+
 Viewports: both
 The empty palette lists sessions by recency, so a turn starting elsewhere
 re-sorts it while it is open. The highlighted session must stay highlighted,
@@ -139,6 +148,7 @@ done
 ```
 
 ### the-palette-row-is-the-drawer-s
+
 Viewports: both
 A wide window's sidebar is the mates and the sessions alone: no search row, and
 ⌘K (Ctrl K off Apple platforms) opens the palette from the keyboard. The drawer
@@ -152,6 +162,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### back-and-forward-live-in-the-page-bar
+
 Viewports: both
 Back and forward are in each page's bar, beside the sessions button, on a narrow
 window whose sidebar is a drawer. A wide window's sidebar has no arrows: its
@@ -165,6 +176,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"css":".b
 ```
 
 ### collapsed-rail-keeps-places-and-people
+
 Viewports: desktop
 Collapsing the sidebar folds it to a column of icons, not an empty strip: New
 session, Approvals with its count, Automations, Connectors, then each mate's
@@ -180,6 +192,7 @@ yv api '{"op":"agent.delete","id":"{{rail_mate}}"}'
 ```
 
 ### palette-keyboard-hints-only-with-a-keyboard
+
 Viewports: both
 The Go to palette's footer ("↑ ↓ to navigate", "Enter to open") and its
 close button's "Esc" name keys. Where there is a keyboard they stay. On a touch
@@ -193,6 +206,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### native-app-menu
+
 Viewports: both
 Model the Mac shell capability and its DOM events. The Settings and Import
 sidebar rows disappear (Agents, which replaced Switchy, Automations and
@@ -205,6 +219,7 @@ yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":
 ```
 
 ### history-and-sent-file
+
 Viewports: both
 Open a sent text file and return to the same session, then use Back and
 Forward through pages. A reload on an earlier entry keeps Forward available.
@@ -215,6 +230,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/T
 ```
 
 ### bracket-keys-walk-history
+
 Viewports: both
 Cmd-[ and Cmd-] (Ctrl off Apple platforms) do what Go back and Go forward do,
 also while typing in the composer, whose draft stays. On the first entry Cmd-[
@@ -227,6 +243,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"press":"Meta+k"},
 ```
 
 ### cross-harness-skills
+
 Viewports: both
 The composer offers skills from the selected host and folder. Selecting one
 leaves the slash command in the transcript and sends its local instructions
@@ -246,6 +263,7 @@ yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","eff
 ```
 
 ## Gotchas
+
 - `.session-title` is also every sidebar row's title, so `document.querySelector(".session-title")` reads the top row, not the open session. The open session is `.session-row.active .session-title`; it is in the DOM on a phone too, inside the closed drawer.
 - A `wait` or `expect` on a target needs it visible: on a phone the drawer's rows are hidden, so wait on `css:.thread` and read the row with `eval`. `selection-survives-a-re-sort` timed out at mobile on `.session-row.active` until it did that (2026-11-26).
 - A message moves its session to the top of the empty palette for the rest of the area run. A recipe that re-sorts the list once per viewport needs a different target each time, checked to sit below the highlighted row first; otherwise the second viewport re-sorts nothing and passes on the bug (seen at mobile on 2026-11-26, before the guard).

@@ -1,12 +1,7 @@
-# Builds the web image (Dockerfile) and pushes it to
-# ghcr.io/giovaniif/crew: `latest` from main, the version (`0.1.0`) when
-# release.yml publishes one, and the short sha on every build.
-# docker-compose.yml pulls `latest`.
 name: Docker image
 
 on:
   workflow_dispatch:
-  # release.yml, after it publishes `version`.
   workflow_call:
     inputs:
       version:
@@ -21,8 +16,6 @@ permissions:
   packages: write
 
 concurrency:
-  # Called from release.yml, github.workflow is "Release": the release's
-  # build must not cancel, or be cancelled by, the one started by the same push.
   group: docker-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -52,8 +45,6 @@ jobs:
           sha="$(git rev-parse --short HEAD)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           tags="$IMAGE:$sha"
-          # A release build runs on main too, but `latest` stays with the push
-          # builds: main may have moved past the release commit by now.
           if [ -n "$VERSION" ]; then
             tags="$tags,$IMAGE:$VERSION"
           elif [ "$GITHUB_REF" = refs/heads/main ]; then
@@ -69,7 +60,6 @@ jobs:
           tags: ${{ steps.tags.outputs.tags }}
           build-args: |
             YARD_BUILD_ID=${{ steps.tags.outputs.sha }}
-          # Links the package to this repository on GitHub.
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

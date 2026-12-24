@@ -8,8 +8,16 @@
 
 ## Before and after
 
-<!-- Zoom crops first (verify/yv annotate), then full before/after pairs per viewport (mobile 390, desktop 1440).
+<!-- Required on every PR; `verify/yv pr visuals <pr>` checks it. No screen to show? `verify/yv term --cmd "…"` draws a
+     command and its output: the check failing before and passing after, the new CLI output, the tests.
+     ui/ changes: before and after at mobile and desktop, labelled so in the alt text or the table.
+     Zoom crops first (verify/yv annotate), then full before/after pairs per viewport (mobile 390, desktop 1440).
      Images are verify-assets URLs from `verify/yv assets push`; never commit screenshots to this branch. -->
+
+| | Before | After |
+|---|---|---|
+| Mobile | | |
+| Desktop | | |
 
 ## Test plan
 

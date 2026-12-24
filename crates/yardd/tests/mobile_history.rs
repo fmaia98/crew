@@ -1,5 +1,3 @@
-//! A phone opens the newest complete turns first. Original event numbers
-//! still line up with the live stream, and older clients get every event.
 mod common;
 use common::*;
 use serde_json::json;

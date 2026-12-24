@@ -1,99 +1,4 @@
 #!/usr/bin/env bun
-// A scripted stand-in for the Claude sidecar (sidecar/yard-claude), for the
-// tests that need a Claude session. Same JSON lines as the real one, no SDK
-// and no model. A turn's behaviour is picked by a marker in the prompt:
-//   [die]   the sidecar exits at once, as when Claude Code is killed
-//   [stuck] streams one chunk, then ignores interrupts
-//   [steps] three Bash tool calls, 400 ms apart, then "Echo: <prompt>";
-//           user messages that arrive meanwhile are folded into the same
-//           turn, as Claude Code does, and appended as " | also: …"
-//   [subagent] a Task call with a subagent of its own: the call, two nested
-//           steps of the subagent (events carry `parent`), the subagent's
-//           result with its duration (`ms`), then "Echo: <prompt>". It also
-//           leaves a `sleep 30` running under the sidecar, so a session's
-//           process list has something to show.
-//   [subagents] three subagents side by side, as a planner fans out: a long
-//           title, two still running with a long latest command for 30 s,
-//           then all done and "Echo: <prompt>"
-//   [background-agent] an Agent call run in the background, as Claude does by
-//           default: the turn answers and completes at once, and the
-//           subagent reports 1.5 s later (its `tool_completed` after the turn)
-//   [background-agents] the owner's shape: a command, two background Agent
-//           calls, a message between steps, then the turn completes; the
-//           two keep taking steps (`parent`) and report 20 s later
-//   [question] Claude's AskUserQuestion: a tool call and its approval_request
-//           of kind "question" with two questions (one single choice, one
-//           multi-select), as the real sidecar sends them; the answer
-//           (`permission` with `answers`) ends it with "Answered: <question> →
-//           <answer> | …", "The user did not answer the questions." when
-//           allowed without answers, or a failed call when denied (Skip)
-//   [wakeup] / [cron] / [cron-delete]  a ScheduleWakeup / CronCreate /
-//           CronDelete call, labelled by the real sidecar's toolStarted (so it
-//           carries `keepsAlive` / `endsCron`), then "Echo: <prompt>"
-//   [ask]   asks permission for a Bash command and waits for the answer
-//           (`permission`), then runs it ("Ran it.") or skips it ("Skipped it.")
-//   [chart] an MCP call to `chart` (verify/fakes/mcp-chart) that ends with
-//           its widget on `tool_completed` (`app`), then "Here is the chart."
-//   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
-//           server `start` gave (`tools`, the SDK's `mcpServers` entry; see
-//           agent-tools.mjs), labelled as the real sidecar labels it, then
-//           "Called NAME: <result>" per call
-//   other   replies "Echo: <prompt>"
-// A design session (`start` carries `design: { frames }`) answers every turn
-// as a designer would, with no marker: an Artifact call, the project's link
-// (`{ type: "design", link }`), one frame per direction and size the brief
-// names (A-desktop.html and A-iphone.html when it names none) written to the
-// frames folder, each a Write tool call (their text names the turn, so each
-// turn is a new round), a publish (`{ type: "design", published }`), then
-// "Designed: <link>". `[design-quiet]` writes the frames but never publishes;
-// `[design-slow]` waits 1.5 s after each frame. `[design-limit]`: the Default
-// account is out of usage, so a turn there writes the first frame, reports
-// its 5-hour window as refused (a `usage` line with status "rejected") and
-// fails; on another account it designs as usual. Asked for a hand-back spec
-// (" to <frames>/spec-B.md"), it writes one there with the four sections
-// and no frames.
-// A widget's calls (`mcp_call`) go to mcp-chart: a read-only tool runs, any
-// other is refused as Claude Code's permission check would without an answer.
-// `mcp_reconnect` is logged (`reconnect <server>`).
-//
-// `connectors <cwd>` (see sidecar/yard-claude/src/connectors.ts) lists four
-// servers: `claude.ai Datadog` (needs sign-in on claude.ai; a sign-in
-// completes by itself 1 s later), `plugin:engineering:sentry` (needs sign-in;
-// completes when its callback address with `code=` is pasted), `chart`
-// (connected, two widget tools) and a failed `plugin:engineering:gmail`.
-// Sign-ins are kept in FAKE_CODEX_DIR (or CLAUDE_CONFIG_DIR) as files.
-// Servers added with the fake `claude mcp add` (claude-mcp.txt there) are
-// listed too, needing sign-in until a pasted address with `code=` arrives.
-// Each start also reports plan usage (47% of 5 hours, 17% of the week, Sonnet 8%;
-// 91% of 5 hours when CLAUDE_CONFIG_DIR names an extra account).
-// FAKE_CODEX_DIR gets `sidecar.log`: one line per start, with
-// CLAUDE_CONFIG_DIR (`config=`, empty for the default account), the model it
-// starts on (`model=`), its resume id and the session's connector scope when
-// it has one (`mcp=only:a,b` / `mcp=except:a`); one per `set_model`
-// (`set_model <id>`), one per turn with the permission mode yardd named for it (`turn permission=plan`),
-// and one per one-shot `sessions` / `messages <id>` call.
-//
-// `usage` answers the plan limits the real one reads from Claude Code's usage
-// report, without a turn: 47% of 5 hours and 17% of the week, or 91% / 40%
-// when CLAUDE_CONFIG_DIR names an extra account. Logged as `usage config=…`
-// (`skip-resets` added when yardd asks it not to read the resets).
-// The default account also holds three limit resets, as a Max plan did on
-// 2026-11-27: one free full reset and two Fable resets (a spent monthly one
-// is listed with none left). `reset <id>` spends one (logged `reset <id>`,
-// kept in FAKE_CODEX_DIR): its windows read 0% after it.
-//
-// `models` answers the model list the real one reads from Claude Code
-// (`supportedModels()`, mapped to the picker's shape), without a turn: Opus
-// 5.5 (the default), Fable 5.2, Sonnet 5.5 and Haiku 5.5, or the same without
-// Fable when CLAUDE_CONFIG_DIR names an extra account. Logged as
-// `models config=…`. It also says whether the account can make Claude Design
-// projects (`design`): Default can, an extra account cannot (unless
-// YARD_FAKE_DESIGN_EVERY_ACCOUNT=1: then every account can).
-//
-// One-shot modes, like the real sidecar's, for importing Claude Code sessions:
-//   sessions        three TEST- sessions: two in FAKE_CLAUDE_CWD (else HOME),
-//                   one whose folder no longer exists
-//   messages <id>   that session's history as yardd events
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { CHART_URI, chartCall, rpc } from "./chart.mjs";
@@ -102,11 +7,8 @@ import { describe as describeTool, toolStarted } from "../../../../sidecar/yard-
 import { restrictedProfile } from "../../../../sidecar/yard-claude/src/restricted.ts";
 import { answeredInput, questionRequest } from "../../../../sidecar/yard-claude/src/questions.ts";
 
-// The connector scope `start` gave (see sidecar/yard-claude/src/scope.ts), for the log.
 const mcpScope = (m) => (m?.only ? ` mcp=only:${m.only.join(",")}` : m?.except ? ` mcp=except:${m.except.join(",")}` : "");
 
-// An agent's session hands the engine a preamble, then the user's message.
-// Only what the user typed controls the scripted behaviour.
 const AGENT_MARK = "\nThe user's message:\n";
 const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text);
 
@@ -300,7 +202,6 @@ async function runChart(text) {
 
 let n = 0;
 let stuck = false;
-// Crew's tools server, when `start` gave one (an agent's conversation).
 let tools = null;
 
 async function runTools(calls) {
@@ -316,9 +217,7 @@ async function runTools(calls) {
   emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: afterCalls(results) });
   emit({ type: "turn_completed", status: "completed" });
 }
-// A [steps] turn in progress: messages that arrive are folded into it.
 let steps = null;
-// [ask] questions waiting for their `permission`, by request id.
 const asking = new Map();
 
 async function runAsk(text) {
@@ -354,7 +253,6 @@ async function runSteps(text) {
   emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: `Echo: ${text}${also}` });
   emit({ type: "turn_completed", status: "completed" });
 }
-// A [question] waiting for its answer.
 let question = null;
 const QUESTIONS = [
   {
@@ -457,7 +355,6 @@ async function runSubagents(text) {
 }
 
 async function runSubagent(text) {
-  // A background process, as `npm run dev &` would be. Ends on its own after 30 s.
   if (!sleeper) {
     sleeper = Bun.spawn(["sleep", "30"], { stdout: "ignore", stderr: "ignore" });
   }
@@ -475,7 +372,6 @@ async function runSubagent(text) {
   emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: `Echo: ${text}` });
   emit({ type: "turn_completed", status: "completed" });
 }
-// A design session's turns so far, so each one's frames differ.
 let designTurns = 0;
 let designSizes = ["desktop", "iphone"];
 let designDirections = 1;
@@ -501,7 +397,6 @@ async function runDesign(text) {
   const frames = start.design.frames;
   mkdirSync(frames, { recursive: true });
   const frame = (label, w, h) => `<!doctype html><html><body style="margin:0"><div style="width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;font:600 32px system-ui">${label} · round ${turn}</div></body></html>`;
-  // The first turn is the brief: "Sizes: desktop, iphone", "Directions: 3, as A, B, C…".
   if (turn === 1) {
     const sizes = /^Sizes: (.+)$/m.exec(text)?.[1].split(", ").filter((s) => s === "desktop" || s === "iphone");
     const count = Number(/^Directions: (\d+)/m.exec(text)?.[1] ?? 1);
@@ -548,8 +443,6 @@ for await (const line of console) {
     log(`start pid=${process.pid} config=${process.env.CLAUDE_CONFIG_DIR ?? ""} model=${msg.model ?? ""} resume=${msg.resume ?? ""}${msg.restricted ? " restricted=true" : ""}${msg.tools ? " tools=crew" : ""}${mcpScope(msg.mcp)}${msg.design ? ` design=${msg.design.frames}` : ""}`);
     tools = msg.tools ?? null;
     out({ type: "session", claudeSessionId: msg.resume ?? `fake-claude-${process.pid}` });
-    // The shape the real sidecar sends (sidecar/yard-claude/src/usage.ts):
-    // utilization is a fraction, resetsAt epoch seconds.
     const at = (s) => Math.floor(Date.now() / 1000) + s;
     out({
       type: "usage",
@@ -568,8 +461,6 @@ for await (const line of console) {
   } else if (msg.type === "user") {
     const text = String(msg.text ?? "");
     if (msg.permission) log(`turn permission=${msg.permission}`);
-    // Session naming, before any marker: its prompt quotes the conversation.
-    // Claude is the fallback, so it answers a title for "[name-fail]" (Codex failed it).
     if (text.startsWith("Name this coding session")) {
       emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: text.includes("[name-fail]") ? "Claude named session" : "" });
       emit({ type: "turn_completed", status: "completed" });
@@ -663,8 +554,6 @@ for await (const line of console) {
       askQuestion();
       continue;
     }
-    // A tool that leaves work in the process after the turn, flagged as the
-    // real sidecar flags it (`keepsAlive`, `endsCron`).
     const keeper = { "[wakeup]": ["ScheduleWakeup", { delaySeconds: 600, prompt: "check again" }], "[cron]": ["CronCreate", { cron: "*/5 * * * *", prompt: "poll" }], "[cron-delete]": ["CronDelete", { id: "c1" }] };
     const kept = Object.keys(keeper).find((k) => behaviorText.includes(k));
     if (kept) {

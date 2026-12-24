@@ -2,8 +2,6 @@ import AVFoundation
 import XCTest
 @testable import Crew
 
-/// The path answers take to the speaker: the synthesizer writes buffers in
-/// its voice's format, converted to the player's before they are scheduled.
 final class SpeechTests: XCTestCase {
     func testWrittenSpeechConvertsToThePlayersFormat() throws {
         let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
@@ -24,7 +22,6 @@ final class SpeechTests: XCTestCase {
             guard pcm.frameLength > 0 else {
                 if !finished, frames > 0 {
                     finished = true
-                    // Wait a little: SpeechIO treats an empty buffer as the end only if nothing follows.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { done.fulfill() }
                 }
                 return

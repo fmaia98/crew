@@ -17,6 +17,7 @@ yv iso down
 ## Recipes
 
 ### fit-group-frame
+
 Viewports: both
 
 The initial fitted drawing and reset zoom include the Harnesses frame with padding.
@@ -26,6 +27,7 @@ yv drive 'session:{{sid}}' --steps '[{"click":"role:button:Open Crew architectur
 ```
 
 ### compact-tool-calls
+
 Viewports: both
 
 Create and update show a compact summary. The existing tool expansion keeps the original inputs.

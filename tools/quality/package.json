@@ -1,0 +1,18 @@
+{
+  "name": "crew-quality",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun src/cli.ts all",
+    "test": "bun test src"
+  },
+  "devDependencies": {
+    "@ast-grep/lang-bash": "0.0.9",
+    "@ast-grep/lang-rust": "0.0.8",
+    "@ast-grep/lang-swift": "0.0.9",
+    "@ast-grep/lang-toml": "0.0.10",
+    "@ast-grep/lang-yaml": "0.0.7",
+    "@ast-grep/napi": "0.51.4",
+    "@biomejs/biome": "2.6.12"
+  }
+}

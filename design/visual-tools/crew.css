@@ -1,11 +1,9 @@
-/* Crew shared look for the design canvas. Desktop classes are unprefixed; iPhone classes start with p-. */
 :root{--bg:#fff;--side:#fafafa;--line:#ebebeb;--line2:#dcdcdc;--fill:#f3f3f3;--fill2:#f0f0f0;--ink:#1a1a1a;--muted:#666;--faint:#8a8a8a;--ok:#1f9d55;--ok-ink:#17803d;--warn:#d99a00;--warn-ink:#8a5a00;--warn-fill:#fff8ec;--warn-border:#e3b877;--bad-ink:#b42318;--bad-fill:#fdf1f0;--info:#2f6fed;--info-soft:rgba(47,111,237,.12);--add:#e8f5ec;--del:#fcebea;--claude:#d97757;--claude-soft:#fbf1ec;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Inter",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}
 .app{width:1440px;height:900px;display:flex;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
 .mono{font-family:var(--mono)}
 .muted{color:var(--muted)}
 .faint{color:var(--faint)}
-/* Sidebar */
 .side{width:264px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .side .brand{font-weight:600;font-size:17px;padding:20px 20px 12px;letter-spacing:-.01em}
 .side .new{display:flex;align-items:center;gap:10px;padding:8px 20px;font-size:14px}
@@ -22,14 +20,12 @@
 .side .hosts{border-top:1px solid var(--line);padding:12px 20px;display:flex;flex-direction:column;gap:8px;font-size:13px}
 .side .hosts div{display:flex;align-items:center;gap:8px}
 .side .hosts span:last-child{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-/* status dots */
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .dot.ok,.st.ok{background:var(--ok)}
 .dot.warn,.st.warn{background:var(--warn)}
 .dot.idle,.st.idle{border:1.5px solid #b8b8b8;background:transparent}
 .dot.info{background:var(--info)}
 .spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(31,157,85,.22);border-top-color:var(--ok);display:inline-block;flex:none}
-/* Harness marks */
 .eng{width:16px;height:16px;border-radius:4px;display:inline-block;flex:none;position:relative;vertical-align:-3px}
 .eng.lg{width:22px;height:22px;border-radius:6px}
 .eng.claude{border-radius:50%;background:repeating-conic-gradient(var(--claude) 0 11deg,transparent 11deg 30deg);-webkit-mask:radial-gradient(circle,#000 0 66%,transparent 68%);mask:radial-gradient(circle,#000 0 66%,transparent 68%)}
@@ -40,7 +36,6 @@
 .eng.grok{background:#3a3a3f;border-radius:50%}
 .eng.grok::after{content:"";position:absolute;left:47%;top:15%;width:1.6px;height:70%;background:#fff;transform:rotate(35deg)}
 .eng.gemini{background:conic-gradient(#3186ff 0 25%,#08b962 0 50%,#fabc12 0 75%,#f94543 0);-webkit-mask:radial-gradient(circle at 0 0,transparent 70%,#000 71%) top left/50% 50% no-repeat,radial-gradient(circle at 100% 0,transparent 70%,#000 71%) top right/50% 50% no-repeat,radial-gradient(circle at 0 100%,transparent 70%,#000 71%) bottom left/50% 50% no-repeat,radial-gradient(circle at 100% 100%,transparent 70%,#000 71%) bottom right/50% 50% no-repeat;border-radius:0}
-/* Chips & badges */
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:99px;background:var(--fill);color:var(--muted);white-space:nowrap;line-height:18px}
 .chip.design{background:var(--claude-soft);color:#a4492b}
 .chip.ok{background:var(--add);color:var(--ok-ink)}
@@ -48,7 +43,6 @@
 .chip.info{background:var(--info-soft);color:#1d4fb8}
 .chip.line{background:#fff;border:1px solid var(--line)}
 .kbd{font:11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--muted)}
-/* Main column */
 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .top{height:56px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 24px}
 .top .ttl{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -66,7 +60,6 @@ code,.ic{font:12.5px var(--mono);background:var(--fill);border-radius:4px;paddin
 .composer .bar{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted)}
 .composer .send{margin-left:auto;width:30px;height:30px;border-radius:50%;background:var(--ink);display:grid;place-items:center;color:#fff}
 .composer .send.off{background:#d6d6d6}
-/* Cards */
 .card{border:1px solid var(--line);border-radius:12px;background:#fff}
 .card.pad{padding:16px 18px}
 .card.claude{border-color:#ecc9bb}
@@ -75,7 +68,6 @@ code,.ic{font:12.5px var(--mono);background:var(--fill);border-radius:4px;paddin
 .card .bd{padding:14px 16px}
 .card .ft{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
 .lbl{font-size:12px;color:var(--muted);font-weight:500}
-/* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:#fff;color:var(--ink);font:500 13.5px var(--sans);white-space:nowrap}
 .btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn.cl{background:var(--claude);border-color:var(--claude);color:#fff}
@@ -86,20 +78,17 @@ code,.ic{font:12.5px var(--mono);background:var(--fill);border-radius:4px;paddin
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .sw.on{background:var(--ok)}
 .sw.on::after{left:14px}
-/* Workspace */
 .ws{width:560px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;background:#fff;min-width:0}
 .tabs{height:56px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:stretch;gap:22px;padding:0 20px;font-size:14px;color:var(--muted)}
 .tab{display:flex;align-items:center;gap:6px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
 .tab .x{font-size:12px;color:var(--faint);margin-left:2px}
 .wsb{flex:1;overflow:hidden;position:relative}
-/* Diff */
 .diff{font:12px/1.65 var(--mono)}
 .diff div{padding:0 14px;white-space:pre}
 .diff .a{background:var(--add)}
 .diff .d{background:var(--del)}
 .diff .h{color:var(--faint)}
-/* Thumbs & frames */
 .thumb{border:1px solid var(--line);border-radius:8px;background:#fafafa;overflow:hidden;position:relative}
 .skel{background:var(--fill);border-radius:3px}
 .pinm{width:22px;height:22px;border-radius:50% 50% 50% 2px;background:var(--info);color:#fff;font:600 11px/22px var(--sans);text-align:center;position:absolute;box-shadow:0 2px 6px rgba(0,0,0,.18)}
@@ -111,7 +100,6 @@ code,.ic{font:12.5px var(--mono);background:var(--fill);border-radius:4px;paddin
 .ok-ring{outline:2px solid var(--ok);outline-offset:2px}
 .warn-ring{outline:2px solid var(--warn);outline-offset:2px}
 
-/* ---------- iPhone ---------- */
 .p{width:390px;height:844px;position:relative;overflow:hidden;background:#f2f2f7;color:#111114;font:15px/1.35 -apple-system,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .p-safe{height:54px}
 .p-glass{background:rgba(255,255,255,.66);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:.5px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.10)}

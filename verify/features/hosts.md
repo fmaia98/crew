@@ -23,6 +23,7 @@ yv iso down
 ## Recipes
 
 ### hosts-page
+
 Viewports: both
 The host summary shows its state and resources. The selected inspector separates logins from sessions.
 
@@ -31,6 +32,7 @@ yv drive 'hosts' --steps '[{"expect":"role:heading:Hosts"},{"expect":"role:butto
 ```
 
 ### empty-state-tile
+
 With no remote host, the dashed invitation opens Add host. Cancel restores it.
 
 ```sh
@@ -38,6 +40,7 @@ yv drive 'hosts' --steps '[{"click":"role:button:Run sessions on another machine
 ```
 
 ### sessions-list-collapsed
+
 Viewports: both
 The Sessions tab lists activity with clickable titles; logins and queue policy live in their own tabs.
 
@@ -46,6 +49,7 @@ yv drive 'hosts' --steps '[{"expect":{"css":".focused-session-row","hasText":"TE
 ```
 
 ### add-direct-host
+
 A direct host connects; its card and sidebar row appear.
 
 ```sh
@@ -54,6 +58,7 @@ yv drive hosts --viewport desktop --steps '[{"expect":"role:button:Select TEST-r
 ```
 
 ### remote-session
+
 A session created on the remote runs there and shows in the hub's sidebar.
 
 ```sh
@@ -63,6 +68,7 @@ yv state --iso map-hosts-remote --expect '{"sessions":[{"title":"TEST-on the rem
 ```
 
 ### hosts-grid
+
 Viewports: both
 Compact host rows share one full width. Selecting another host replaces the single inspector without growing either summary.
 
@@ -73,6 +79,7 @@ yv api '{"op":"host.remove","hostId":"{{grid_id}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### selecting-a-host-shows-its-details
+
 Viewports: both
 On a phone the iPhone setup card and the host rows fill the screen, so the
 inspector starts below the fold. Selecting a host brings its details into view;
@@ -87,6 +94,7 @@ yv api '{"op":"host.remove","hostId":"{{reveal_id}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### ssh-host-unreachable
+
 An SSH host that cannot be reached reports an error instead of hanging.
 
 ```sh
@@ -95,6 +103,7 @@ yv drive hosts --viewport desktop --steps '[{"expect":"role:button:Select TEST-s
 ```
 
 ### remove-host
+
 Viewports: desktop
 System asks for a second click to remove a host, which disappears across reloads.
 
@@ -104,6 +113,7 @@ yv drive 'hosts' --viewport desktop --steps '[{"click":"role:button:Select TEST-
 ```
 
 ### double-click-on-remove-host-only-asks
+
 Viewports: both
 A double click on Remove host leaves "Click again to remove" up and keeps the
 host. The ask takes the button's own place, so the second click of a double
@@ -118,6 +128,7 @@ yv drive 'hosts' --steps '[{"click": "role:button:Select TEST-dbl-host"}, {"clic
 ```
 
 ### refused-add-keeps-the-form
+
 Viewports: desktop
 A value yardd refuses (remote port 99999) shows the error and keeps the form
 with what was typed; fixing the field and adding again closes it once the host
@@ -128,6 +139,7 @@ yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button
 ```
 
 ### local-name-right-after-start
+
 Viewports: desktop
 Right after yardd starts, before its first stats sample (about 3 s), the
 local host already shows its own name (`iso-host`, from YARD_HOST_NAME), not
@@ -141,6 +153,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".host-status-chip .h
 ```
 
 ### no-memory-limit-says-load-only
+
 Viewports: both
 When the memory limit is disabled System explains the load rule alone.
 
@@ -151,6 +164,7 @@ yv iso down --name map-hosts-nomem
 ```
 
 ### ip-destination-keeps-the-whole-address
+
 Viewports: both
 An SSH destination that is an IP address names the host by the whole address,
 not its first part: `test@100.64.0.7` offers "Add 100.64.0.7" and saves that
@@ -164,6 +178,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"f
 ```
 
 ### long-name-fits-the-add-button
+
 Viewports: both
 A long host name keeps the Add button on one line inside the card, with
 Cancel beside it: on a phone the label ends in an ellipsis, and the button's
@@ -179,6 +194,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"f
 ```
 
 ### long-derived-name-asks-for-a-shorter-one
+
 Viewports: both
 An SSH destination whose first DNS label is over 40 characters (a label may
 be up to 63) derives a name yardd refuses. The form says so before sending:
@@ -194,10 +210,12 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"f
 ```
 
 ### install-on-host (manual: needs a real SSH server)
+
 "Install Crew" runs scripts/remote-install.sh over ssh; the daemon suite
 covers it with a fake ssh and a file:// release.
 
 ### engine-status-keeps-cards-aligned
+
 Viewports: both
 Long login details cannot change summary row height or create horizontal overflow.
 
@@ -206,6 +224,7 @@ yv drive 'hosts' --steps '[{"click":"role:tab:Engine logins"},{"eval":"window.__
 ```
 
 ### processes-say-the-host-is-offline
+
 Viewports: desktop
 A remote session's Processes tab, open when its host goes away, says the list
 comes back when the host reconnects. Once, it kept saying "Nothing is running
@@ -229,6 +248,7 @@ wait
 ```
 
 ### new-session-says-the-remembered-host-is-offline
+
 Viewports: both
 New session keeps a remembered remote host selected while it is offline, with
 Send disabled, and says why next to the chips. Until 2026-11-21 Send was just
@@ -243,6 +263,7 @@ yv drive new --steps '[{"eval":"(localStorage.setItem(\"yard.host\", \"{{later_i
 ```
 
 ### sessions-stay-listed-while-their-host-is-down
+
 Viewports: both
 A page opened (a reload, another window) while a remote host is down still
 lists that host's sessions, marked Offline, and opening one says the host is
@@ -262,6 +283,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ```
 
 ### subscriptions-sign-in-opens-the-accounts-host
+
 Viewports: both
 Sign in on a signed-out account's Subscriptions row opens Engine logins on
 the host that account lives on, as the sidebar usage popover does. Until
@@ -279,6 +301,7 @@ yv iso down --name map-hosts-signin
 ```
 
 ### handover-to-another-host
+
 Viewports: both
 Handover can continue on another host using a destination project. The
 brief reaches the new session, the sidebar shows it under the pinned source,
@@ -314,6 +337,7 @@ yv api '{"op":"host.remove","hostId":"{{handover_host}}"}' --wait '{"op":"hosts"
 ```
 
 ### handover-round-trip-keeps-the-manual-parent
+
 Viewports: both
 A session sent back to its original host can be the original session's
 manually chosen parent. The sidebar keeps that choice even if following every
@@ -345,4 +369,5 @@ yv api '{"op":"host.remove","hostId":"{{roundtrip_host}}"}' --wait '{"op":"hosts
 ```
 
 ## Gotchas
+
 - Isolated environments replace `ssh` with `verify/fakes/ssh`, which always fails like an unreachable host.

@@ -68,7 +68,6 @@ struct TodoPlan {
         patch(items + [["id": .string("user-\(UUID().uuidString)"), "text": .string(text), "status": "pending", "user": true]])
     }
 
-    // A merge patch replaces the items array. Preserve every field of each existing item.
     private func patch(_ items: [JSON]) -> [String: JSON] {
         let done = items.count(where: { $0["status"].text == TodoStatus.done.rawValue })
         return ["data": ["items": .array(items)], "summary": .string("\(done) of \(items.count)")]

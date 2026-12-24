@@ -1,9 +1,4 @@
 #!/bin/bash
-# Regenerates the README screenshots in docs/screenshots with scripted
-# engines (bin/codex, bin/demo-claude): no account, no model calls. Starts two
-# throwaway yardds (a hub and a "build-box" remote) on ports 47820-47821
-# with their own HOME and data, captures with Playwright, then stops them.
-#   scripts/screenshots/run.sh   (needs bun, git and a built target/debug/yardd)
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -16,7 +11,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-repo() { # name, then files as path=content pairs
+repo() {
   local dir="$1"; shift
   mkdir -p "$dir"
   for pair in "$@"; do
@@ -94,7 +89,7 @@ repo "$home/code/invoices-service" "package.json={ \"name\": \"invoices-service\
 repo "$remote_home/code/pdf-renderer" "package.json={ \"name\": \"pdf-renderer\", \"private\": true }
 "
 
-start() { # port, home, host name
+start() {
   mkdir -p "$2/.yard"
   (cd "$root" && HOME="$2" YARD_PORT="$1" YARD_DATA_DIR="$2/.yard" YARD_ROOT="$root" YARD_HOST_NAME="$3" \
     YARD_SIDECAR="$here/bin/demo-claude" PATH="$here/bin:$PATH" SHELL=/bin/bash \

@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// A scripted stand-in for Google's Antigravity CLI (`agy`), for yardd's tests
-// and verify/yv's isolated environments. No turn reaches a model.
-//
-//   agy acp                  the ACP agent in acp-agent.mjs on the user's own
-//                            sign-in: models per effort beside the model
-//                            option, modes default/accept-edits/plan, and
-//                            session/new answering -32000 "Authentication
-//                            required" while logged out, as agy 1.5 does
-//   agy acp --gemini-dir D --app-data-dir antigravity-acp
-//                            the same on an added account's profile D; it
-//                            refuses to start without the variables that keep
-//                            agy's sign-in in D (GEMINI_HOME, file storage, SSH)
-//   ... --login              signs that profile in and exits
-//   agy login                signs the default profile in
-//
-// Every launch refuses an environment that could sign agy in some other way
-// (an API key, a Cloud project) or update it under a running session. The
-// login is a `logged-in` file in the profile; Default also counts as logged in
-// with FAKE_CODEX_DIR/antigravity-logged-in, which `yv iso up` writes.
 
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";

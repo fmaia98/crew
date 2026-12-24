@@ -1,96 +1,4 @@
 #!/usr/bin/env bun
-// A fake Slack for tests and verify/yv: the Web API methods yardd's slack.rs
-// calls, and Socket Mode's WebSocket. Nothing leaves the machine. Point yardd
-// at it with YARD_SLACK_API=http://127.0.0.1:<port>/api/.
-//
-//   fake-slack [--port N] [--port-file F]   prints {"port":N} when listening
-//
-// The workspace is TEST-workspace (T0TEST); the bot is @crew (UBOT,
-// BBOT). Users: UOWNER "TEST-Owner", USTRANGER "TEST-Stranger", any other id
-// "TEST-<id>". Channels: C0GENERAL #general, C0OPS #ops, C0DEV #dev, C0INCIDENT
-// #incidents; a D… id is a DM.
-// A token containing "bad" is refused (invalid_auth).
-//
-// Web API (form or JSON bodies, bearer token): auth.test,
-// apps.connections.open, chat.postMessage, chat.postEphemeral, reactions.add,
-// reactions.remove, users.info, users.list (every user, plus UGONE who left
-// and the app UDATADOG; only Ana has a picture, served at /_fake/face/UANA),
-// conversations.info. #general also holds an alert from "TEST-Datadog": no
-// text, one attachment (a green bar, a linked title, a field, a footer).
-// Every call is recorded
-// with its token's kind (bot, app), never the token.
-// Each post also records which bot made it (`app`: agent or shared).
-//
-// Socket Mode (/socket): sends hello on connect, records every ack.
-//
-// An agent's own app (slack.rs `slack.grant` and `slack.app.*`): a
-// configuration refresh token is any `xoxe-…` without "bad";
-// tooling.tokens.rotate turns it into `xoxe.xoxp-1-TEST`, which
-// apps.manifest.create (recorded under `manifests`) and apps.manifest.delete
-// take. oauth.v2.access takes code TEST-code with client secret TEST-secret
-// and installs it for UOWNER: its bot token `xoxb-agent-TEST` is @agent
-// (UAGENT), and an app-level token with "agent" in it opens a socket of its
-// own. Code TEST-code-2 installs a second agent's bot instead:
-// `xoxb-agent-2-TEST`, @agent-2 (UAGENT2), on the same socket. A message's `app` ("agent" or "shared") picks the socket it goes down;
-// without one, every socket gets it. apps.manifest.update is recorded under
-// `updates`; apps.icon.set (multipart, like Slack's) under `icons` with the
-// PNG's size, never its bytes. The app's signing secret is
-// TEST-signing-secret: /_fake/event signs with it.
-//
-// The owner's own app (slack.rs `slack.me.*`): a manifest with user scopes
-// and no bot user is made as A0YOU (client C0YOU); oauth.v2.access for it
-// installs a user token `xoxp-you-TEST` for UOWNER (@test-owner), with no bot
-// token. Its app-level token has "you" in it and opens the `you` socket. A
-// user token works for auth.test, users.info and conversations.info.
-//
-// The owner's own DMs (his user token): users.conversations lists D0ANA (a DM
-// with UANA "TEST-Ana": two messages 70-80 days old, three in the last days,
-// one with a thread reply; read up to two days ago, so one is unread),
-// G0TRIO (a group DM with Ana and the stranger, one unread message 5 days old) and
-// D0QUIET (a DM with UOLD whose only message is 100 days old), and D0OWNER,
-// his DM with an agent's app, once its bot opens it or he writes there: a DM
-// with the bot (UAGENT), holding what both say in it. His channels:
-// C0GENERAL #general (two messages in the last days) and G0PRIV
-// #secret-plans (private, one message); users.conversations lists them for
-// types public_channel / private_channel.
-// conversations.history (oldest, latest, limit, cursor; top-level messages,
-// newest first), conversations.replies, conversations.members and
-// conversations.info (`last_read`) read them. A message sent to the `you`
-// socket (`app: "you"`) is added to its conversation (a new D… id becomes a DM
-// with its sender) with a real-time ts. POST /_fake/raw {app, event} sends one
-// event as it is (an edit, a deletion, a reaction).
-//
-// Control, for tests:
-//   POST /_fake/message {user, text, channel?, thread_ts?, bot_id?, app_id?, subtype?, mention?,
-//                        username?, bot_profile?, attachments?, blocks?}
-//        Slack's events for a message: in a DM `message` (channel_type im);
-//        in one of his group DMs `mpim`;
-//        in a channel `message`, plus `app_mention` when the text mentions
-//        <@UBOT> (as Slack sends both). `user: null` leaves the user out, as
-//        an integration's `bot_message` does. Answers {ts, envelopes}.
-//   POST /_fake/channel {id, name, private?}  he is in a new channel (joined or made just now)
-//   POST /_fake/disconnect {reason?}   a `disconnect` envelope, then a close
-//   POST /_fake/drop                   closes every socket at once
-//   POST /_fake/stall                  every socket goes quiet without closing, as after
-//        a laptop slept or changed networks: nothing passes either way, pings
-//        included. Needs YARD_TEST_SLACK_RELAY=1, which sends Socket Mode
-//        through a relay that can do that (Bun answers pings itself). A
-//        connection opened afterwards works.
-//   POST /_fake/event {url, user, text, channel?, thread_ts?, sign?, retry?, event_id?}
-//        Slack's Events API instead of Socket Mode: the same events for a
-//        message to the agent's app, POSTed to `url` (yardd's /slack/events)
-//        and signed (`sign`: good, the default; bad; stale, 10 minutes old;
-//        none). `retry` sends X-Slack-Retry-Num and reuses `event_id`.
-//        Answers {ts, results: [{status, body}]}.
-//   POST /_fake/challenge {url, sign?}  Slack's url_verification of `url`
-//   POST /_fake/share {channel, user?, name, text?, thread_ts?}   someone shares a file there
-//   POST /_fake/old-app                his app has no file scopes until updated and approved again
-//   POST /_fake/read {channel, ts?}    he read it in Slack: conversations.info answers the new `last_read`
-//   POST /_fake/rename {channel, name} a group DM was named in Slack: its `name` is the new one
-//   POST /_fake/lapse                  the configuration tokens given so far stop working
-//   GET  /_fake/state                  {connections, opens, acks, calls, posts, ephemerals, reactions, manifests, updates, icons, deleted, marks}
-// The owner's posts (his user token: chat.postMessage, reactions, conversations.mark)
-// are recorded too, posts with `app: "you"`.
 
 const args = process.argv.slice(2);
 const arg = (name) => {
@@ -104,20 +12,12 @@ const AGENT_BOT_2 = "UAGENT2";
 const USERS = { UOWNER: "TEST-Owner", USTRANGER: "TEST-Stranger", UANA: "TEST-Ana", UOLD: "TEST-Old", UNEWDM: "TEST-Fresh DM" };
 const CHANNELS = { C0GENERAL: "general", C0OPS: "ops", C0DEV: "dev", C0INCIDENT: "incidents" };
 
-// Profile photos are served by /_fake/face/.
 let origin = "";
 const member = (id) => {
   const name = USERS[id] ?? `TEST-${id}`;
   return { id, name: name.toLowerCase(), real_name: name, profile: { display_name: name, real_name: name, ...(["UANA", "UOWNER"].includes(id) && origin ? { image_72: `${origin}/_fake/face/${id}` } : {}) } };
 };
 
-// His files. A file's bytes are at /_fake/file/<id> (`?thumb=1`: the smaller
-// picture, the same bytes), for his user token only, as files.slack.com
-// answers: without the token, or while his app was approved before files
-// were asked for (POST /_fake/old-app), Slack's sign-in page comes instead.
-// POST /_fake/share {channel, user?, name, text?, thread_ts?} is someone
-// sharing a file there: a `file_share` message with one file (a small PNG for
-// a .png, else a few bytes) and its event.
 const files = {};
 let fileN = 0;
 let youFiles = true;
@@ -144,8 +44,6 @@ import { createHmac } from "node:crypto";
 const SIGNING_SECRET = "TEST-signing-secret";
 const history = new Map();
 const state = { opens: 0, acks: [], calls: [], posts: [], ephemerals: [], reactions: {}, manifests: [], updates: [], icons: [], deleted: [] };
-// Configuration tokens: each rotation hands out the next; /_fake/lapse
-// refuses every one handed out before it, as when a token goes unused.
 let issued = 0;
 let lapsedUpTo = 0;
 const lapsed = (token) => {
@@ -154,12 +52,9 @@ const lapsed = (token) => {
 };
 const sockets = new Set();
 
-// The owner's own conversations, with real-time timestamps.
 let realN = 0;
 const realTs = (secondsAgo = 0) => `${Math.floor(Date.now() / 1000) - secondsAgo}.${String(++realN).padStart(6, "0")}`;
 const DAY = 86400;
-// YARD_TEST_SLACK_SLOW: JSON of "method" or "method:channel" to a delay in ms,
-// a Web API call Slack is slow to answer.
 const SLOW = JSON.parse(process.env.YARD_TEST_SLACK_SLOW || "{}");
 
 const inbox = {
@@ -185,7 +80,6 @@ const inbox = {
   inbox.G0TRIO.last_read = "1000000000.000000";
   inbox.D0QUIET.messages.push({ type: "message", user: "UOLD", text: "TEST-ancient", ts: realTs(100 * DAY) });
   inbox.C0GENERAL.messages.push({ type: "message", user: "USTRANGER", text: "TEST-standup in 5", ts: realTs(2 * DAY) });
-  // An alert as an app posts one: no text, one attachment.
   inbox.C0GENERAL.messages.push({
     type: "message", subtype: "bot_message", bot_id: "B0DATADOG", username: "TEST-Datadog", text: "", ts: realTs(2 * DAY - 600),
     attachments: [{ color: "36a64f", title: "TEST-Recovered: load balancer", title_link: "https://example.com/monitors/1", text: "TEST-0.002 of requests failed, see <https://example.com/explorer|the breakdown>", fields: [{ title: "TEST-Metric value", value: "0.002", short: true }], footer: "TEST-Datadog" }],
@@ -226,10 +120,6 @@ async function params(req) {
   return { ...out, ...Object.fromEntries(new URLSearchParams(body)) };
 }
 
-/** His DM with an agent's app, as his own token lists it: a DM with the
- *  agent's bot. Made the first time a bot opens it or he writes in it. Every
- *  agent's app shares D0OWNER here (in Slack each has its own), so it is the
- *  DM with the bot that opened it or wrote there last. */
 function ownerDm(bot) {
   const dm = (inbox.D0OWNER ??= { kind: "im", user: bot, members: ["UOWNER", bot], messages: [] });
   dm.user = bot;
@@ -254,7 +144,6 @@ function api(method, p, auth, port) {
       return { ok: true, url: `ws://127.0.0.1:${relay?.port ?? port}/socket?ticket=TEST-ticket-${state.opens}&app=${token.includes("agent") ? "agent" : token.includes("you") ? "you" : "shared"}` };
     case "tooling.tokens.rotate": {
       if (!(p.refresh_token ?? "").startsWith("xoxe-") || p.refresh_token.includes("bad") || lapsed(p.refresh_token)) return { ok: false, error: "invalid_refresh_token" };
-      // Already expired (clock is in 2023): yardd rotates before each use.
       const n = ++issued;
       return { ok: true, token: `xoxe.xoxp-1-TEST-${n}`, refresh_token: `xoxe-1-TEST-next-${n}`, team_id: "T0TEST", user_id: "UOWNER", iat: clock, exp: clock + 43200 };
     }
@@ -295,8 +184,6 @@ function api(method, p, auth, port) {
       return { ok: true, access_token: "xoxb-agent-TEST", token_type: "bot", bot_user_id: AGENT_BOT, app_id: "A0AGENT", team: { id: "T0TEST", name: "TEST-workspace" }, authed_user: { id: "UOWNER" } };
     case "chat.postMessage": {
       if (kind === "user" && !token.includes("bad")) {
-        // His own DM with an agent's app: conversations.open made it for the
-        // bot, and he is in it, so he may post there too.
         const c = p.channel === "D0OWNER" ? (inbox.D0OWNER ?? ownerDm(AGENT_BOT)) : inbox[p.channel];
         if (!c) return { ok: false, error: "channel_not_found" };
         if (!p.text) return { ok: false, error: "no_text" };
@@ -311,10 +198,7 @@ function api(method, p, auth, port) {
       if (!p.text) return { ok: false, error: "no_text" };
       const ts = nextTs();
       const blocks = p.blocks ? JSON.parse(p.blocks) : [];
-      // Which bot posted: an agent's own (@agent) or the shared one.
       state.posts.push({ channel: p.channel, thread_ts: p.thread_ts ?? null, text: p.text, ts, blocks, app: token.includes("agent") ? "agent" : "shared" });
-      // His DM with an agent's app holds what its bot says there too, and his
-      // own app hears it, as Slack sends his DMs' messages to it.
       if (p.channel === "D0OWNER" && token.includes("agent")) {
         const bot = token.includes("agent-2") ? AGENT_BOT_2 : AGENT_BOT;
         ownerDm(bot);
@@ -331,7 +215,6 @@ function api(method, p, auth, port) {
     }
     case "conversations.open": {
       if (kind === "bot" && p.users === "UOWNER") {
-        // In his own Slack the DM with an agent's app is a DM with its bot.
         if (token.includes("agent")) ownerDm(token.includes("agent-2") ? AGENT_BOT_2 : AGENT_BOT);
         return { ok: true, channel: { id: "D0OWNER" } };
       }
@@ -416,7 +299,6 @@ function api(method, p, auth, port) {
       return { ok: true, channels, response_metadata: { next_cursor: "" } };
     }
     case "conversations.history": {
-      // An agent's bot reads what a test put there (/_fake/history).
       if (kind === "bot") return { ok: true, messages: history.get(p.ts ? `${p.channel}/${p.ts}` : p.channel) ?? [] };
       if (kind !== "user") return refused;
       const c = inbox[p.channel];
@@ -429,7 +311,6 @@ function api(method, p, auth, port) {
       return { ok: true, messages: page, has_more: more, response_metadata: { next_cursor: more ? String(from + limit) : "" } };
     }
     case "conversations.replies": {
-      // An agent's bot reads what a test put there (/_fake/history).
       if (kind === "bot") return { ok: true, messages: history.get(p.ts ? `${p.channel}/${p.ts}` : p.channel) ?? [] };
       if (kind !== "user") return refused;
       const c = inbox[p.channel];
@@ -470,7 +351,6 @@ function eventsFor(p) {
   const ts = p.ts ?? (p.app === "you" ? realTs() : nextTs());
   const im = channel.startsWith("D");
   const base = { user: p.user ?? "UOWNER", text: p.text ?? "", channel, ts, event_ts: ts, team: "T0TEST" };
-  // An integration's post (`subtype: bot_message`) often has no user at all.
   if (p.user === null) delete base.user;
   if (p.thread_ts) base.thread_ts = p.thread_ts;
   for (const k of ["bot_id", "app_id", "subtype", "username", "bot_profile", "attachments", "blocks", "files"]) if (p[k]) base[k] = p[k];
@@ -499,7 +379,6 @@ function events(p) {
   return { ts, envelopes };
 }
 
-/** One request as Slack's Events API sends it, signed as asked. */
 async function deliver(url, body, sign = "good", retry) {
   const now = Math.floor(Date.now() / 1000);
   const ts = String(sign === "stale" ? now - 600 : now);
@@ -552,7 +431,6 @@ const server = Bun.serve({
       if (slow > 0) await Bun.sleep(slow);
       return json(api(method, p, auth, server.port));
     }
-    // A person's picture: a plain green square.
     if (url.pathname.startsWith("/_fake/face/")) {
       return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#2eb67d"/></svg>', { headers: { "content-type": "image/svg+xml" } });
     }
@@ -613,8 +491,6 @@ const server = Bun.serve({
       const f = (files[id] = { id, name: b.name ?? "TEST-picture.png", badThumb: b.badThumb, bytes: mimeOf(b.name ?? "x.png") === "image/png" ? PNG : new TextEncoder().encode(`TEST-bytes of ${b.name}`) });
       return json({ file: id, ...events({ app: "you", user: b.user ?? "UANA", channel: b.channel, text: b.text ?? "", subtype: "file_share", files: [b.partial ? { id, file_access: "check_file_info" } : fileObject(f)], ...(b.thread_ts ? { thread_ts: b.thread_ts } : {}) }) });
     }
-    // His app as one approved before files were asked for: no file scopes
-    // until its manifest asks for them and he approves it again.
     if (url.pathname === "/_fake/old-app" && req.method === "POST") {
       youFiles = false;
       youAsksFiles = false;
@@ -624,7 +500,6 @@ const server = Bun.serve({
       youFiles = youAsksFiles;
       return json({ ok: youFiles });
     }
-    // He read a conversation in Slack itself: its mark moves to `ts`, or to its newest message.
     if (url.pathname === "/_fake/read" && req.method === "POST") {
       const b = await req.json();
       const c = inbox[b.channel];
@@ -632,7 +507,6 @@ const server = Bun.serve({
       c.last_read = b.ts ?? c.messages.map((m) => m.ts).sort().at(-1) ?? "0000000000.000000";
       return json({ ok: true, last_read: c.last_read });
     }
-    // Someone named a group DM in Slack: conversations.list/info answer the new `name`.
     if (url.pathname === "/_fake/rename" && req.method === "POST") {
       const b = await req.json();
       const c = inbox[b.channel];
@@ -647,7 +521,6 @@ const server = Bun.serve({
     if (url.pathname === "/_fake/disconnect" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       send({ type: "disconnect", reason: body.reason ?? "refresh_requested", debug_info: { host: "TEST" } });
-      // Only these: the client may already have opened its next one.
       const old = [...sockets];
       setTimeout(() => old.forEach((ws) => ws.close()), 50);
       return json({ ok: true, connections: sockets.size });
@@ -681,8 +554,6 @@ const server = Bun.serve({
   },
 });
 
-// Socket Mode through a TCP relay (YARD_TEST_SLACK_RELAY=1), so a test can
-// make a connection go quiet the way a dead network does: no close, no pong.
 const relayed = new Set();
 const pipe = (to, chunk) => {
   if (to.data.backlog.length) return void to.data.backlog.push(chunk);

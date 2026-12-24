@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { notify } from "./notify";
 
-// A stand-in for yardd's `notify` op: answers with whatever the test says.
 function fakeYardd(reply: (msg: any) => object) {
   const got: any[] = [];
   const server = Bun.serve({

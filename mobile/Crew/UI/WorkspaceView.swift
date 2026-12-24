@@ -12,11 +12,9 @@ enum WorkspaceTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The session's native terminals and processes.
 struct WorkspaceView: View {
     let yard: Yard
     let sessionId: String
-    /// Demo screenshots: focus the terminal.
     var focusTerminal = false
     @State private var tab: WorkspaceTab
     @State private var terminal: TerminalPaneModel
@@ -66,12 +64,9 @@ struct WorkspaceView: View {
     }
 }
 
-// MARK: Processes
-
 struct ProcessesPane: View {
     let yard: Yard
     let sessionId: String
-    /// The tab's last stop of each pid; yardd keeps no record of them.
     @State private var kills: [Int: KillState] = [:]
     @State private var expanded: Set<Int> = []
 
@@ -80,7 +75,6 @@ struct ProcessesPane: View {
         var signal: String
         var tree: Bool
         var result: KillResult?
-        /// SIGTERM did not end it: Force kill is next.
         var stillRunning: Bool { result == .running }
     }
 
@@ -98,7 +92,6 @@ struct ProcessesPane: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        // The host samples every 3 s.
         .task(id: yard.link == .online) {
             while !Task.isCancelled, yard.link == .online {
                 yard.loadProcs(sessionId)

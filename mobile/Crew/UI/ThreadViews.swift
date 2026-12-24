@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// What the thread draws: items, with consecutive tool calls grouped and a
-/// subagent's steps nested under its call.
 enum ThreadRow: Identifiable {
     case item(Item)
     case tools(key: String, nodes: [ToolNode])
@@ -16,7 +14,6 @@ enum ThreadRow: Identifiable {
     }
 
     static func build(_ items: [Item], compactWork: Bool = false, keepTiming: Bool = false) -> [ThreadRow] {
-        // Steps under an Agent call are drawn inside it.
         var children: [String: [ToolItem]] = [:]
         var agents = Set<String>()
         for it in items { if case .tool(let t) = it, t.agent != nil { agents.insert(t.itemId) } }
@@ -27,7 +24,6 @@ enum ThreadRow: Identifiable {
 
         var rows: [ThreadRow] = []
         var run: [ToolNode] = []
-        // A finished turn's "Worked for" goes under its last item, not where it started.
         var footer: Item?
         func flush() {
             if let first = run.first { rows.append(.tools(key: first.tool.key, nodes: run)) }
@@ -137,13 +133,10 @@ enum ThreadActivity: Identifiable {
     }
 }
 
-// MARK: Messages
-
 struct UserBubble: View {
     let text: String
     let attachments: [Attachment]
     let steered: Bool
-    /// It follows another message of yours, so its top corner tightens.
     var topFlush = false
     let openAttachment: (Attachment) -> Void
 
@@ -205,11 +198,8 @@ struct FlowChips: View {
 struct AssistantText: View {
     let text: String
     let streaming: Bool
-    /// The mate this reply belongs to: its bubble colour, white text.
     var mate: AgentInfo?
-    /// It follows another reply of the same mate, so its top corner tightens.
     var topFlush = false
-    /// The last reply of a run shows the mate's face under it.
     var showFace = false
     @State private var expanded = false
 
@@ -328,8 +318,6 @@ struct ReasoningView: View {
     }
 }
 
-// MARK: Tools
-
 struct ToolGroupView: View {
     let nodes: [ToolNode]
     var accent: Color = .primary
@@ -359,8 +347,6 @@ struct ToolGroupView: View {
         }
     }
 }
-
-// MARK: Cards
 
 struct DiffCard: View {
     let files: [ChangedFile]
@@ -490,7 +476,6 @@ struct NoteLine: View {
     }
 }
 
-/// "Worked for 1m 12s" under a finished turn.
 struct TurnFooter: View {
     let start: Double?
     let end: Double?
@@ -518,7 +503,6 @@ struct TurnFooter: View {
     private var line: some View { Rectangle().fill(.quaternary).frame(height: 0.5) }
 }
 
-/// Shown at the end of the thread while a coding session works between messages.
 struct WorkingIndicator: View {
     let since: Date?
     var engine: Engine = .claude
@@ -542,10 +526,6 @@ struct WorkingIndicator: View {
 }
 
 
-// MARK: The mate's chat (design round 3)
-
-/// An approval in the mate's own colour: "Firefighter wants to", the request,
-/// then Allow in white, Always and Not now.
 struct MateApprovalCard: View {
     let approval: ApprovalItem
     let mate: AgentInfo
@@ -610,11 +590,6 @@ struct MateApprovalCard: View {
     }
 }
 
-/// A single Cloudflare-style inline activity disclosure per turn, shared across
-/// both named mates and coding sessions. While live it shows the animated actor
-/// mark and shimmering ticker inline with the step count and elapsed time; once
-/// settled it folds into a quiet disclosure row that expands smoothly inline into
-/// `StepTimelineView`.
 struct ActivityCard: View {
     @Environment(AppModel.self) private var app
     let mate: AgentInfo?
@@ -730,7 +705,6 @@ struct MateWorkingLine: View {
 }
 
 enum MateWorking {
-    /// The line under the face, from the step the mate is on, in plain words.
     static func line(_ items: [Item]) -> String {
         for item in items.reversed() {
             switch item {

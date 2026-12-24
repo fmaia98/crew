@@ -1,20 +1,4 @@
 #!/usr/bin/env bun
-// A tiny MCP server with an MCP Apps (SEP-1865) widget, for tests and for
-// proving charts end to end with a real engine. Stdio, newline-delimited
-// JSON-RPC, no SDK.
-//
-// Tools:
-//   show_chart { metric?, points? }   returns a series as structuredContent;
-//                                     its `_meta.ui.resourceUri` is the chart
-//   refresh_chart { metric, points }  read-only, app-only: the chart's
-//                                     "More points" button calls it through
-//                                     the host (`tools/call`)
-//   delete_everything {}              not read-only: a host must not let an
-//                                     app run it unchecked
-// Resource: ui://chart/view.html, an SVG bar chart that speaks the MCP Apps
-// protocol over postMessage and tries a network fetch the CSP must block.
-//
-// MCP_CHART_LOG names a file that gets one line per request.
 
 import { appendFileSync } from "node:fs";
 

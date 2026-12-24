@@ -1,36 +1,27 @@
 import Foundation
 import Observation
 
-/// What a composer gives voice: its text, and sending it.
 @MainActor
 struct VoiceTarget {
-    /// The session, or "" for the new-session page.
     var id: String
     var text: () -> String
     var setText: (String) -> Void
     var submit: () -> Void
 }
 
-/// Dictation and hands-free voice mode for whichever reply box is on screen.
-/// One for the app, so voice mode started on the new-session page goes on in
-/// the session it opens (as the web page carries it). Drives VoiceRules'
-/// state machine with SpeechIO.
 @MainActor
 @Observable
 final class VoiceController {
     private(set) var dictating = false
     private(set) var mode = VoiceRules.Mode.off
     var error: String?
-    /// Microphone level, 0...1, for the waveform.
     private(set) var level: Float = 0
-    /// What voice mode heard since it last sent, for the panel.
     private(set) var heard = ""
 
     @ObservationIgnored private let io: SpeechIO?
     @ObservationIgnored private var target: VoiceTarget?
     @ObservationIgnored private var want: Want = .none
     @ObservationIgnored private var base = ""
-    /// Words of the current run's transcript already used (an echo, or typed over).
     @ObservationIgnored private var used = 0
     @ObservationIgnored private var transcript = ""
     @ObservationIgnored private var speakingText = ""
@@ -41,7 +32,6 @@ final class VoiceController {
     @ObservationIgnored private var lastCue: String?
     @ObservationIgnored private var detachTimer: Task<Void, Never>?
     @ObservationIgnored private var authorized = false
-    /// A demo phase to show once a reply box attaches (screenshots).
     @ObservationIgnored private var demoPhase: (VoiceRules.Phase, String)?
 
     private enum Want { case none, dictate, voice }
@@ -53,7 +43,6 @@ final class VoiceController {
         set { UserDefaults.standard.set(Double(newValue), forKey: "voiceRate") }
     }
 
-    /// `demo` draws voice without touching audio (screenshots, the simulator demo).
     init(demo: Bool = false) {
         io = demo ? nil : SpeechIO()
         io?.onTranscript = { [weak self] text, final in self?.onTranscript(text, final: final) }
@@ -62,15 +51,10 @@ final class VoiceController {
         io?.onInterrupted = { [weak self] in self?.turnOff() }
         io?.onLevel = { [weak self] level in
             guard let self else { return }
-            // Smoothed, so the bars breathe instead of flicker.
             self.level = self.level * 0.6 + level * 0.4
         }
     }
 
-    // MARK: Targets
-
-    /// A reply box appeared. `cueKey` is what the session would say now, so an
-    /// old answer is not read when voice mode is turned on later.
     func attach(_ target: VoiceTarget, cueKey: String?) {
         detachTimer?.cancel()
         let carried = self.target?.id == "" && target.id != "" && mode.phase == .waiting
@@ -88,8 +72,6 @@ final class VoiceController {
         }
     }
 
-    /// A reply box went away. The new-session page hands voice mode on to
-    /// the session it opened; leaving a session turns it off.
     func detach(_ id: String) {
         guard target?.id == id else { return }
         detachTimer?.cancel()
@@ -102,14 +84,11 @@ final class VoiceController {
         }
     }
 
-    /// What the session on screen has to say, numbered by its key.
     func observe(cueKey: String?, cue: VoiceRules.Cue?, for id: String) {
         guard target?.id == id, cueKey != lastCue else { return }
         lastCue = cueKey
         if let cue, voiceOn { dispatch(.cue(cue)) }
     }
-
-    // MARK: Buttons
 
     func toggleDictation() {
         if dictating { stopDictation(); return }
@@ -154,7 +133,6 @@ final class VoiceController {
         level = 0
     }
 
-    /// The composer sent a message.
     func sent() {
         heard = ""
         if voiceOn { dispatch(.sent); return }
@@ -164,7 +142,6 @@ final class VoiceController {
         idleSoon()
     }
 
-    /// The user typed: dictation carries on after their text.
     func typed(_ text: String) {
         base = text
         used = words(transcript).count
@@ -180,8 +157,6 @@ final class VoiceController {
         authorized = true
         return true
     }
-
-    // MARK: The state machine
 
     private func dispatch(_ input: VoiceRules.Input) {
         let step = VoiceRules.step(mode, input)
@@ -269,7 +244,6 @@ final class VoiceController {
                 return
             }
             if VoiceRules.isStopWord(spoken) {
-                // Wait for the words to settle: "stop" may go on to be a real request.
                 stopCheck?.cancel()
                 let mark = all.count
                 stopCheck = Task { [weak self] in
@@ -292,16 +266,13 @@ final class VoiceController {
 
     private func onListenEnded(_ problem: String?) {
         if let problem { fail(problem); return }
-        // A run ends on its own after a pause or a minute; keep listening for as long as wanted.
         guard want != .none else {
-            // The last words of a stopped dictation are in: the microphone can go.
             dictating = false
             idleSoon()
             return
         }
         restarts = Date().timeIntervalSince(runStarted) < 1.5 ? restarts + 1 : 0
         if restarts > 5 { fail("Voice input keeps stopping. Try again."); return }
-        // What the run heard is in the box now; the next run adds after it.
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(200))
             guard let self, self.want != .none else { return }
@@ -310,9 +281,6 @@ final class VoiceController {
         }
     }
 
-    // MARK: Demo
-
-    /// Shows voice mode in a phase without audio, for screenshots.
     func demo(_ phase: VoiceRules.Phase, heard: String) {
         demoPhase = (phase, heard)
     }

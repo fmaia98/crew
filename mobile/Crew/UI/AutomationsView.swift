@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// Each host's automations: schedule, next run, how the last one went, and
-/// their runs (sessions kept out of the Sessions list), which open as sessions.
 struct AutomationsView: View {
     let yard: Yard
     let query: String
     @Environment(AppModel.self) private var app
-    /// Automations showing every run, not just the newest few.
     @State private var expanded = Set<String>()
     @State private var starting = Set<String>()
     @State private var deleting: FormRoute?
@@ -30,7 +27,6 @@ struct AutomationsView: View {
                 }
                 ForEach(groups) { group in
                     ForEach(group.list) { a in
-                        // With more than one host, each host's first automation names it.
                         automation(a, host: group.host, now: now, header: groups.count > 1 && a.id == group.list.first?.id ? yard.hostLabel(group.host) : nil)
                     }
                 }
@@ -194,7 +190,6 @@ struct RunStatusMark: View {
     }
 }
 
-/// One run: when it started, how it went, how long it took.
 struct RunRow: View {
     let run: SessionMeta
     let now: Double

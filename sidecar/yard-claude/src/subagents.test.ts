@@ -2,9 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { createSubagents } from "./subagents";
 import { toolStarted } from "./tools";
 
-// Shapes taken from a real Haiku turn (2026-11-15, Agent SDK 0.3.323): the
-// Agent call, task_started, the subagent's own messages with
-// parent_tool_use_id set, task_notification, then the call's tool_result.
 const AGENT = "toolu_agent";
 
 const assistant = (parent: string | null, ...content: unknown[]) => ({ type: "assistant", parent_tool_use_id: parent, message: { content } });
@@ -45,9 +42,14 @@ describe("the Agent call", () => {
   });
 
   test("the older Task name is the same call; an ordinary tool has no agent field", () => {
-    expect(toolStarted({ id: "t", name: "Task", input: { description: "d", subagent_type: "Explore" } }, "/w")).toMatchObject({ title: "Agent", agent: "Explore" });
-    // A call that names no type runs the general-purpose agent, and still reads as an agent.
-    expect(toolStarted({ id: "t", name: "Agent", input: { description: "Live update", prompt: "…", run_in_background: true } }, "/w")).toMatchObject({ title: "Agent", agent: "general-purpose" });
+    expect(toolStarted({ id: "t", name: "Task", input: { description: "d", subagent_type: "Explore" } }, "/w")).toMatchObject({
+      title: "Agent",
+      agent: "Explore",
+    });
+    expect(toolStarted({ id: "t", name: "Agent", input: { description: "Live update", prompt: "…", run_in_background: true } }, "/w")).toMatchObject({
+      title: "Agent",
+      agent: "general-purpose",
+    });
     const bash = toolStarted({ id: "b", name: "Bash", input: { command: "ls" } }, "/w");
     expect(bash).toEqual({ type: "tool_started", itemId: "b", kind: "command", title: "Ran", detail: "ls" });
   });
@@ -96,9 +98,7 @@ describe("the task's life", () => {
     const s = createSubagents("/w");
     expect(s.task(started(false))).toEqual([]);
     s.child(assistant(AGENT, { type: "text", text: "The files are a.txt and b.txt." }));
-    expect(s.task(notification())).toEqual([
-      { type: "tool_completed", itemId: AGENT, ok: true, output: "The files are a.txt and b.txt.", ms: 3568 },
-    ]);
+    expect(s.task(notification())).toEqual([{ type: "tool_completed", itemId: AGENT, ok: true, output: "The files are a.txt and b.txt.", ms: 3568 }]);
   });
 
   test("without any words of its own, the summary stands in; a failure is not ok", () => {

@@ -31,6 +31,7 @@ yv iso down
 ## Recipes
 
 ### notifications-switch
+
 On the Settings page the switch turns on and off again, and the choice is kept
 in the browser. The sidebar has no switch any more.
 
@@ -40,6 +41,7 @@ yv drive settings --viewport mobile --steps '[{"eval":"(()=>{window.__n=[];windo
 ```
 
 ### notifications-permission-denied
+
 When the browser refuses permission the switch stays off and says why.
 
 ```sh
@@ -48,6 +50,7 @@ yv drive settings --viewport mobile --steps '[{"eval":"(()=>{window.__n=[];windo
 ```
 
 ### notifications-permission-revoked
+
 Turned on earlier, then the browser's permission was revoked (site settings):
 after a reload the switch is off and says why, instead of showing On while no
 notification can appear. Headless Chromium reports `denied` on its own.
@@ -58,6 +61,7 @@ yv drive settings --viewport mobile --steps '[{"eval":"(()=>{localStorage.setIte
 ```
 
 ### notifications-from-sessions
+
 Viewports: desktop
 A focused window on the session that is working says nothing. Once the window
 loses focus, a quick turn still says nothing; an approval request (with what it
@@ -71,6 +75,7 @@ yv drive 'session:{{note_d}}' --viewport desktop --steps '[{"eval":"(()=>{window
 ```
 
 ### notifications-from-sessions-mobile
+
 Viewports: mobile
 The same at 390 px, where Settings and New session are in the sidebar drawer.
 
@@ -80,6 +85,7 @@ yv drive 'session:{{note_m}}' --viewport mobile --steps '[{"eval":"(()=>{window.
 ```
 
 ### notifications-notify-op
+
 Viewports: desktop
 A `notify` op sent while the window is open shows one notification.
 
@@ -90,5 +96,6 @@ wait
 ```
 
 ## Gotchas
+
 - The recorder stands in for the browser's permission prompt and the OS: the
   real prompt and the real banner are not exercised here.

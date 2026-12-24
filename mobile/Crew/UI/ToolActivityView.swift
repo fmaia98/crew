@@ -1,15 +1,5 @@
 import SwiftUI
 
-// Reusable hybrid tool-calling and turn-activity components, shared across both
-// coding sessions and named mate conversations on iOS:
-// - Live thinking/working activity: Cloudflare-style calm header + animated
-//   actor glyph + warm-shimmering italic status ticker.
-// - Expanded steps & coding session tool groups: TanStack AI-style rounded card
-//   deck with monospace `$ command` chips, capsule lifecycle pills, and nested
-//   subagent cards.
-
-/// Who is doing the work: a named Mate (animated 3D face + its colour) or a
-/// coding session's Engine (engine badge + brand tint).
 enum ActivityActor {
     case mate(AgentInfo)
     case engine(Engine)
@@ -22,7 +12,6 @@ enum ActivityActor {
     }
 }
 
-/// Soft italic shimmer sweep across live status text, matching Cloudflare chat.
 struct ShimmerLabel: View {
     let text: String
     let accent: Color
@@ -57,7 +46,6 @@ struct ShimmerLabel: View {
     }
 }
 
-/// Animated actor glyph beside the live shimmer ticker.
 struct ActivityActorGlyph: View {
     let actor: ActivityActor
     let thinking: Bool
@@ -84,7 +72,6 @@ struct ActivityActorGlyph: View {
     }
 }
 
-/// Smooth spring-rotating downward chevron for inline activity disclosures.
 struct ActivityChevron: View {
     let open: Bool
 
@@ -97,7 +84,6 @@ struct ActivityChevron: View {
     }
 }
 
-/// Crisp circular category icon badge inside each tool card.
 struct StepNodeIcon: View {
     let symbol: String
     let tint: Color
@@ -114,7 +100,6 @@ struct StepNodeIcon: View {
     }
 }
 
-/// Capsule status pill matching the web TanStack AI card deck.
 struct StepLifecyclePill: View {
     enum State {
         case running, ok, failed, waiting, skipped
@@ -171,7 +156,6 @@ struct StepLifecyclePill: View {
     }
 }
 
-/// Single-line Cloudflare-style animated live status ticker.
 struct LiveActivityTicker: View {
     let actor: ActivityActor
     let label: String
@@ -204,7 +188,6 @@ struct LiveActivityTicker: View {
     }
 }
 
-/// Reusable spring-animated inline collapsible container for tool activity.
 struct ActivityDisclosure<Header: View, Content: View>: View {
     @Binding var open: Bool
     let expandable: Bool
@@ -246,7 +229,6 @@ struct ActivityDisclosure<Header: View, Content: View>: View {
     }
 }
 
-/// TanStack AI-style card deck of activity steps (tools, thoughts, subagents, diffs).
 struct StepTimelineView: View {
     let entries: [ThreadActivity]
     let accent: Color
@@ -261,7 +243,6 @@ struct StepTimelineView: View {
     }
 }
 
-/// One rounded TanStack AI-style step card inside `StepTimelineView` or `ToolGroupView`.
 struct ActivityTimelineStep: View {
     let entry: ThreadActivity
     let accent: Color

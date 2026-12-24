@@ -1,7 +1,5 @@
 import Foundation
 
-// Shapes from ui/src/protocol.ts, read leniently from JSON.
-
 enum Engine: String, CaseIterable, Identifiable, Sendable {
     case claude, codex, opencode, grok, gemini, antigravity
     var id: String { rawValue }
@@ -17,10 +15,8 @@ enum Engine: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Claude and Codex are always offered; others once their host reports models.
     static let always: [Engine] = [.claude, .codex]
 
-    /// Whether a message sent mid-turn can steer the running turn (yardd's `engines::can_steer`).
     var canSteer: Bool { true }
 }
 
@@ -117,10 +113,8 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var pending: [PendingMessage]
     var createdAt: Double
     var updatedAt: Double
-    /// When its last turn ended, and when a run (an automation's) finished.
     var turnEndedAt: Double?
     var finishedAt: Double?
-    /// The start of its last answer: an agent's row shows it.
     var lastMessage: String?
 
     init?(_ j: JSON) {
@@ -180,7 +174,6 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     }
     var updated: Date { Date(timeIntervalSince1970: updatedAt / 1000) }
     var isBusy: Bool { status == .running || status == .queued || status == .needsApproval }
-    /// The turn may finish before its background agents do.
     var rowStatus: SessionStatus { status == .idle && !background.isEmpty ? .running : status }
     var displayTitle: String { title.isEmpty ? "New session" : title }
 }
@@ -251,31 +244,23 @@ struct HostStats: Equatable, Sendable {
 struct AgentInfo: Identifiable, Equatable, Sendable {
     var id: String
     var name: String
-    /// What it is @mentioned by; older yardds send none (their names were handles).
     var handle: String
     var color: String
-    /// Empty: yardd picks one from its id.
     var face: String
     var about: String
     var engine: Engine
-    /// Empty: the host's default model for the engine.
     var model: String
     var effort: String
     var account: String
-    /// Empty: its own folder in yardd's data dir.
     var cwd: String
     var permission: Permission
     var instructions: String
     var memory: String
     var builtin: Bool
     var chat: String?
-    /// Where its conversation runs: `local`, or a remote host's id.
     var host: String
-    /// Conversations it left on a host it moved away from: readable, not answered from.
     var previous: [String]
-    /// Made with New agent and still setting itself up in its conversation.
     var setup: Bool
-    /// It asked for a folder, a permission or Slack and waits on the owner.
     var asks: Bool
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }

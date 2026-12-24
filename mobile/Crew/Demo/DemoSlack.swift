@@ -1,8 +1,5 @@
 import Foundation
 
-/// The demo's pretend Slack (slack-demo.json): an inbox, pages of messages
-/// and threads, and answers to the reply box, reactions, read and favorite,
-/// as yardd's slack/inbox.rs gives them. No workspace is ever reached.
 @MainActor
 final class DemoSlack {
     private var view: JSON = .null
@@ -10,10 +7,8 @@ final class DemoSlack {
     private var pages: [String: JSON] = [:]
     private var people: JSON = []
     private var sync: JSON = .null
-    /// Whole seconds the bundled times move by, so the messages look recent.
     private let shift: Int
     private var next = 0
-    /// Hands a message to the app after a pause (DemoTransport's).
     var deliver: (Double, @escaping () -> JSON) -> Void = { _, _ in }
 
     init(shiftMs: Double) {
@@ -33,7 +28,6 @@ final class DemoSlack {
         }
     }
 
-    /// A bundled ts as the demo shows it: the integer part moved, the rest kept exactly.
     func moved(_ ts: String) -> String {
         guard !ts.isEmpty else { return ts }
         let parts = ts.split(separator: ".", maxSplits: 1)
@@ -52,7 +46,6 @@ final class DemoSlack {
         .object((j.object ?? [:]).merging(fields) { $1 })
     }
 
-    /// What the snapshot carries about Slack.
     var snapshot: [String: JSON] { ["slack": view, "slackInbox": .array(inbox), "slackSync": sync] }
 
     private var nowTs: String {
@@ -72,7 +65,6 @@ final class DemoSlack {
         deliver(0.05) { ["op": "slack.inbox", "conversations": .array(list)] }
     }
 
-    /// Answers a `slack.inbox.…` op; false when it is not one.
     func handle(_ msg: JSON) -> Bool {
         let op = msg["op"].text
         guard op.hasPrefix("slack.inbox.") else { return false }
@@ -85,7 +77,6 @@ final class DemoSlack {
             var reply: [String: JSON] = ["op": "slack.inbox.messages", "team": .string(team), "channel": .string(channel), "more": false]
             reply["thread"] = JSON(thread)
             reply["before"] = msg["before"]
-            // Everything is in the first page: an older one is empty.
             reply["messages"] = msg["before"].isNull ? page["messages"] : .array([])
             reply["users"] = page["users"]
             reply["faces"] = page["faces"]
@@ -170,7 +161,6 @@ final class DemoSlack {
         if let page = pages[k] { pages[k] = Self.with(page, ["messages": .array(page["messages"].list + [m])]) }
     }
 
-    /// A thread's parent with one more reply, in every page that has it.
     private func bump(_ team: String, _ channel: String, _ thread: String) -> JSON? {
         var parent: JSON?
         for (k, page) in pages where k.hasPrefix("\(team)/\(channel)") {

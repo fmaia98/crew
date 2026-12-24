@@ -16,6 +16,7 @@ yv iso down
 ## Recipes
 
 ### reporter-removed
+
 The retired screenshot control and its switch stay gone, even for a browser
 with the legacy preference enabled.
 

@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The Slack reply box: posts as him to the conversation or a thread, with
-/// Slack's formatting and @ suggestions of the agents he can call and the
-/// workspace's people (ui/src/SlackPage.tsx's SlackComposer).
 struct SlackComposer: View {
     let yard: Yard
     let team: String
@@ -15,9 +12,7 @@ struct SlackComposer: View {
     @State private var selection: TextSelection?
     @State private var sending = false
     @State private var error: String?
-    /// People he picked from the list: of two with one name, the picked one is meant.
     @State private var picked: [String] = []
-    /// The text the @ list was closed on (it stays closed until he types).
     @State private var dismissed: String?
     @State private var formatting = false
     @State private var linking = false
@@ -32,7 +27,6 @@ struct SlackComposer: View {
     private var people: [SlackMentionable] { yard.slack.mentionablePeople }
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// The selection as character offsets; the end of the text when unknown.
     private var range: Range<Int> {
         let end = text.count
         guard let selection, case .selection(let r) = selection.indices,
@@ -112,7 +106,6 @@ struct SlackComposer: View {
             guard let draft = app.slackDraft else { return }
             app.slackDraft = nil
             text = draft
-            // The caret goes after it, where typing would leave it.
             selection = TextSelection(insertionPoint: text.endIndex)
         }
         .alert("Add a link", isPresented: $linking) {

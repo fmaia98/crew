@@ -1,7 +1,3 @@
-//! The review page's ops: `pr.review` (the PR, its hunks and the session's
-//! moments, linked), `pr.story` (written by the fake Codex, saved per head)
-//! and `pr.merge`. `gh` is the fake in `verify/fakes/gh` (needs Bun).
-
 mod common;
 
 use std::{fs, os::unix::fs::symlink, process::Command};
@@ -43,7 +39,6 @@ fn start(sb: &Sandbox) -> Daemon {
     sb.start_with(&[("PATH", &path), ("YARD_REVIEW_CODEX_MODEL", "fake-fast")])
 }
 
-/// A repository on the PR's branch, so the fake gh finds the PR.
 fn repo(sb: &Sandbox) -> String {
     let dir = sb.folder("proj");
     for args in [&["init", "-q", "-b", "test-fix"][..], &["config", "user.email", "t@example.com"], &["config", "user.name", "T"]] {
@@ -94,7 +89,6 @@ async fn the_review_links_code_to_the_session_and_a_story_is_written_once_per_he
     assert_eq!(chapters[1]["kind"], "tests");
     assert!(sb.data().join("reviews").read_dir().unwrap().count() == 1);
 
-    // Read back with the review; the private thread left no session behind.
     let reply = ask(&mut c, json!({ "op": "pr.review", "sessionId": sid }), "c").await;
     assert_eq!(reply["review"]["story"]["summary"], "Adds a second greeting function");
     assert_eq!(reply["review"]["writing"], false);

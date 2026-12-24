@@ -1,16 +1,10 @@
-// `api`: one op to an isolated yardd, optionally waiting for a reply and
-// saving values from it as variables for later commands (`{{name}}`).
-// `state`: the session list as the daemon sees it.
-
 import { existsSync } from "node:fs";
 import { type Args, DEFAULT_ISO, matches, parseJsonArg, pick, readJson, str, writeJson } from "./common";
 import { loadIso, varsFile } from "./iso";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 import { connect } from "./ws";
 
-/** Ops that spend a real subscription when the isolated yardd runs real engines. */
 const SPENDING = new Set(["session.create", "session.send", "session.setModel", "session.handoff", "session.startNow"]);
-/** The only real-engine turn allowed without --allow-spend (repo rule: cheap Codex only). */
 const CHEAP = { engine: "codex", model: "gpt-5.6-luna", effort: "low" };
 
 export function loadVars(name: string): Record<string, string> {
@@ -21,7 +15,6 @@ export function saveVars(name: string, add: Record<string, string>) {
   writeJson(varsFile(name), { ...loadVars(name), ...add });
 }
 
-/** Replaces `{{name}}` with saved variables; an unknown name is a `needs-var` failure. */
 export function substitute(text: string, vars: Record<string, string>): string {
   return text.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (vars[k] === undefined) fail("needs-var", `variable {{${k}}} is not set`, "run the recipe's Setup first, or `verify/yv iso seed`");
@@ -33,7 +26,7 @@ export async function api(a: Args): Promise<Result> {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const iso = loadIso(name);
   const vars = loadVars(name);
-  if (!a.pos[0]) throw new Usage("api needs an op as JSON, e.g. '{\"op\":\"session.open\",\"sessionId\":\"{{sid_echo}}\"}'");
+  if (!a.pos[0]) throw new Usage('api needs an op as JSON, e.g. \'{"op":"session.open","sessionId":"{{sid_echo}}"}\'');
   const msg = parseJsonArg(substitute(a.pos[0], vars), "the op");
   if (typeof msg.op !== "string") throw new Usage("the op needs an `op` field");
   const spends = SPENDING.has(msg.op) || (msg.op === "artifact.edit" && msg.sendNow === true);
@@ -43,7 +36,11 @@ export async function api(a: Args): Promise<Result> {
     const model = msg.model ?? sid?.model;
     const effort = msg.effort ?? sid?.effort;
     if (engine !== CHEAP.engine || model !== CHEAP.model || effort !== CHEAP.effort)
-      fail("spend-refused", `real engines: only ${CHEAP.engine} ${CHEAP.model} ${CHEAP.effort} turns run without --allow-spend`, "use the fake engines (the default), or the cheap Codex model");
+      fail(
+        "spend-refused",
+        `real engines: only ${CHEAP.engine} ${CHEAP.model} ${CHEAP.effort} turns run without --allow-spend`,
+        "use the fake engines (the default), or the cheap Codex model",
+      );
   }
   const wantText = str(a, "wait");
   const want = wantText ? parseJsonArg(substitute(wantText, vars), "--wait") : null;
@@ -58,7 +55,6 @@ export async function api(a: Args): Promise<Result> {
       reply = await ws.waitFor(`a message matching ${JSON.stringify(want)}`, (m) => matches(m, want) || (m.op === "error" && m.for === msg.op), timeout, from);
       if (reply.op === "error" && !matches(reply, want)) fail("api-error", `${msg.op} failed: ${reply.message}`, undefined, { reply });
     } else {
-      // No reply expected: give yardd a moment to refuse it.
       await new Promise((r) => setTimeout(r, Number(str(a, "collect", "400"))));
       const err = ws.log.slice(from).find((m) => m.op === "error" && m.for === msg.op);
       if (err) fail("api-error", `${msg.op} failed: ${err.message}`, undefined, { reply: err });
@@ -105,7 +101,6 @@ async function snapshotSessions(port: number) {
   }
 }
 
-/** The daemon's view: sessions (id, title, status, engine, branch, pinned, archived, group, automation, agent, needsYou, needsConnector, parent, kind, design, updatedAt), hosts, models. */
 export async function state(a: Args): Promise<Result> {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const iso = loadIso(name);
@@ -129,11 +124,9 @@ export async function state(a: Args): Promise<Result> {
       agent: s.agent ?? null,
       needsYou: s.needsYou ?? null,
       needsConnector: s.needsConnector ?? null,
-      // A design sub-session: its parent, and its project's link and rounds.
       parent: s.parent ?? null,
       kind: s.kind ?? null,
       design: s.design ?? null,
-      // Every session.update bumps it, so a recipe can prove nothing was sent.
       updatedAt: s.updatedAt,
     }));
     const out: Result = { ok: true, sessions, host: snap.host ? { name: snap.host.name, pressure: snap.host.pressure ?? null } : null, vars: loadVars(name) };
@@ -154,7 +147,6 @@ export async function state(a: Args): Promise<Result> {
   }
 }
 
-/** Sets or reads variables by hand: `var set name value`, `var get name`, `var ls`. */
 export function vars(a: Args): Result {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const [sub, k, v] = a.pos;

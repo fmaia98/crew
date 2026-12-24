@@ -1,7 +1,3 @@
-// `--scripted-claude`: a real-engine iso whose Claude engine is the scripted
-// sidecar, so the design chain (docs/VISUAL_TOOLS.md, W1) runs without a real
-// Claude turn. The flag decides env only; what it writes is checked here.
-
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +13,6 @@ describe("scriptedClaude", () => {
       const bin = join(dir, "scripted-claude");
       expect(env.PATH.split(":")[0]).toBe(bin);
       expect(env.YARD_SIDECAR.endsWith(join("fake-codex", "yard-claude"))).toBe(true);
-      // Its login state lives beside it, as the fake's does in fake mode.
       expect(existsSync(join(dir, "claude-logged-in"))).toBe(true);
       const shim = readFileSync(join(bin, "claude"), "utf8");
       expect(shim.startsWith("#!/bin/sh\n")).toBe(true);

@@ -1,17 +1,4 @@
 #!/usr/bin/env bun
-// A stand-in for `gh` inside isolated environments (verify/yv iso): the PR
-// pane gets a canned pull request instead of reaching GitHub.
-// `$FAKE_CODEX_DIR/gh-pr.json` ({ view, threads }) answers `gh pr view --json`
-// on the branch named in `view.headRefName` and the review-threads query.
-// Any other branch has no PR; any other command fails.
-// `gh pr view <url> --json` (the hover card on a PR link) answers from the
-// fixture's `peeks` (canonical URL -> view) or `view` when its URL matches,
-// after `peekDelayMs` if set; any other URL is a PR that does not exist.
-// `gh pr list --state merged --search <sha>` (yardd's merged-worktree sweep)
-// answers the fixture's `merged` ([{ number, headRefOid }]) whose head is <sha>.
-// `gh pr diff <n>` answers the fixture's `diff`; `gh pr merge <n>` and
-// `gh pr review <n> --approve` succeed and are recorded in gh.log, and change
-// the fixture's view (MERGED, APPROVED) so the review page sees them.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const dir = process.env.FAKE_CODEX_DIR;

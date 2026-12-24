@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### automatic-diagrams
+
 Viewports: both
 Two diagram types render automatically, the source toggle works, and regular
 code and surrounding prose survive.
@@ -30,6 +31,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.mermaid img","count":2
 ```
 
 ### diagram-fallbacks
+
 Viewports: both
 Malformed, empty and still-open fences show source and a useful status without
 breaking the answer.
@@ -40,6 +42,7 @@ yv drive 'session:{{sid_claude}}' --steps '[{"expect":{"css":".mermaid","hasText
 ```
 
 ### safe-long-diagram-and-loading
+
 Viewports: both
 A new diagram shows its loading status, long labels fit the thread, and
 embedded HTML and configuration cannot turn the preview into active content.
@@ -49,6 +52,7 @@ yv drive 'session:{{sid_think}}' --steps '[{"eval":"document.querySelectorAll(\"
 ```
 
 ### opens-at-latest-reply
+
 Viewports: both
 Opening a session whose latest answer holds a diagram lands at the bottom of
 the thread once the diagram has drawn. The image is inserted before it has a
@@ -61,6 +65,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":{"css":".prose p","hasText":
 ```
 
 ### composite-state-to-board
+
 Viewports: both
 Open as board carries the child states, start marker, and transitions out of a
 composite Mermaid state into the board workspace.

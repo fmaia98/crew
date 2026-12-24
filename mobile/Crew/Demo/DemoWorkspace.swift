@@ -1,7 +1,5 @@
 import Foundation
 
-/// The demo's workspace: changes, a pull request, processes and a terminal
-/// that echoes what is typed, answering the ops yardd would.
 @MainActor
 final class DemoWorkspace {
     private var terms: [String: [JSON]] = [:]
@@ -9,7 +7,6 @@ final class DemoWorkspace {
     private var next = 1
     private var killed = Set<Int>()
 
-    /// Handles a workspace op; false for anything else.
     func handle(_ msg: JSON, reply: (Double, JSON) -> Void) -> Bool {
         let sid = msg["sessionId"].text
         switch msg["op"].text {
@@ -50,12 +47,9 @@ final class DemoWorkspace {
         return true
     }
 
-    // MARK: Terminal
-
     private var scroll: [String: [UInt8]] = [:]
 
     private func list(_ sid: String) -> JSON {
-        // d1 already has a terminal, with a test run in it.
         if sid == "d1", terms[sid] == nil { _ = start(sid, banner: true) }
         return ["op": "term.list", "sessionId": .string(sid), "terms": .array(terms[sid] ?? [])]
     }
@@ -83,7 +77,6 @@ final class DemoWorkspace {
                 "exited": false, "offset": 0, "data": .string(Data(bytes).base64EncodedString())]
     }
 
-    /// The shell, as far as the demo goes: echo, and a line for Enter.
     private func typed(_ id: String, _ data: String) -> [JSON] {
         var out = ""
         for ch in data {
@@ -133,8 +126,6 @@ final class DemoWorkspace {
         "Ran 412 tests across 58 files. \u{1b}[2m[3.81s]\u{1b}[0m",
         "",
     ].joined(separator: "\r\n")
-
-    // MARK: Changes, PR, processes (demo-workspace.json)
 
     private let data: JSON = {
         guard let url = Bundle.main.url(forResource: "demo-workspace", withExtension: "json"),

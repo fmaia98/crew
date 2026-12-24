@@ -21,6 +21,7 @@ yv iso down
 ## Recipes
 
 ### upload-image-and-send
+
 An image picked with the paperclip shows as a chip, goes with the prompt, shows
 as a thumbnail, and reaches the engine as a localImage.
 
@@ -31,6 +32,7 @@ grep -q localImage "$(v fake)/turn-inputs.jsonl"
 ```
 
 ### size-cap
+
 Viewports: desktop
 An 11 MB file shows a red chip and Send stays disabled.
 
@@ -40,6 +42,7 @@ yv drive new --viewport desktop --steps '[{"upload":"input","files":["{{work}}/T
 ```
 
 ### upload-over-api
+
 `attach.put` stores a file and answers with its id.
 
 ```sh
@@ -47,6 +50,7 @@ yv api '{"op":"attach.put","ref":"r1","name":"TEST-note.txt","mime":"text/plain"
 ```
 
 ### too-many-files-keeps-the-draft
+
 More than 20 files on one message (yardd's per-message cap) says so in the
 composer and keeps Send off; Enter keeps the message and the files. Removing
 one turns Send back on. Before, Send went through, yardd refused it, and the
@@ -58,6 +62,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/T
 ```
 
 ### queued-files-come-back
+
 A message queued with a file during a turn comes back with its file: Edit
 puts the text and the chip back in the reply box, and so does Stop. Before,
 only the text came back and the file was dropped.
@@ -72,6 +77,7 @@ done
 ```
 
 ### many-files-keep-send-on-screen
+
 Twenty files (the most one message takes) keep the composer inside the
 screen: the chips scroll in their own row, so Send and the session header
 stay in view. Before, at 390 px the chips stacked one per row, the composer
@@ -83,9 +89,11 @@ yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/T
 ```
 
 ### paste-and-drop (manual: clipboard and OS drag events are not scripted)
+
 Pasting an image and dropping a file on the composer add chips the same way.
 
 ## Gotchas
+
 - The queued row's Edit button has no class of its own since #294 (Steer and
   Edit share `.pending-action`). Recipes find it by its text. `css:.pending-edit`
   timed out, and the turn it left running made `many-files-keep-send-on-screen`

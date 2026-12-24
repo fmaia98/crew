@@ -1,12 +1,7 @@
-// GitHub helpers for babysitting: PR status in one object, review threads with
-// their ids, reply-and-resolve, and re-requesting the reviewer bot.
-// Everything goes through the user's `gh` login; every agent comment carries
-// AGENT_MARK so a human's comment can be told apart from an agent's (both post
-// as the same account).
-
 import { join } from "node:path";
-import { type Args, need, readJson, REPO, run, str, VERIFY } from "./common";
-import { fail, Usage, type Result } from "./out";
+import { type Args, need, REPO, readJson, run, str, VERIFY } from "./common";
+import { fail, type Result, Usage } from "./out";
+import { checkVisuals, draftFrom } from "./visuals";
 
 export const AGENT_MARK = "<!-- yv:agent -->";
 
@@ -33,7 +28,11 @@ export function graphql(query: string, vars: Record<string, string | number>): a
 const [OWNER, NAME] = REPO.split("/");
 
 export function prNumber(x: string | undefined): number {
-  const n = Number(String(x ?? "").replace(/^#/, "").replace(/.*\/pull\//, ""));
+  const n = Number(
+    String(x ?? "")
+      .replace(/^#/, "")
+      .replace(/.*\/pull\//, ""),
+  );
   if (!Number.isInteger(n) || n <= 0) throw new Usage("a PR number (or URL) is required");
   return n;
 }
@@ -100,7 +99,6 @@ export function checksSummary(rollup: any[]) {
   });
 }
 
-/** The newest verifier verdict comment, if any. */
 export function latestVerdict(comments: any[]) {
   for (const c of [...comments].reverse()) {
     const m = String(c.body).match(VERDICT_RE);
@@ -109,11 +107,16 @@ export function latestVerdict(comments: any[]) {
   return null;
 }
 
-/** Human comments: by the owner, without the agent marker, after the head commit. */
 export function humanReplies(comments: any[], owner: string) {
   return comments
     .filter((c) => c.author?.login === owner && !String(c.body).includes(AGENT_MARK) && !VERDICT_RE.test(String(c.body)))
-    .map((c) => ({ body: String(c.body).trim(), at: c.createdAt, url: c.url, merge: /^\s*merge\s*\.?\s*$/i.test(String(c.body)), no: /^\s*no\b/i.test(String(c.body)) }));
+    .map((c) => ({
+      body: String(c.body).trim(),
+      at: c.createdAt,
+      url: c.url,
+      merge: /^\s*merge\s*\.?\s*$/i.test(String(c.body)),
+      no: /^\s*no\b/i.test(String(c.body)),
+    }));
 }
 
 export function status(n: number) {
@@ -123,7 +126,9 @@ export function status(n: number) {
   const t = threads(n);
   const head = pr.headRefOid;
   const approvedOnHead = (pr.reviews ?? []).some((r: any) => r.state === "APPROVED" && r.commit?.oid === head && r.author?.login !== pr.author?.login);
-  const staleApprovals = (pr.reviews ?? []).filter((r: any) => r.state === "APPROVED" && r.commit?.oid !== head).map((r: any) => ({ by: r.author?.login, at: r.commit?.oid?.slice(0, 7) }));
+  const staleApprovals = (pr.reviews ?? [])
+    .filter((r: any) => r.state === "APPROVED" && r.commit?.oid !== head)
+    .map((r: any) => ({ by: r.author?.login, at: r.commit?.oid?.slice(0, 7) }));
   const bots: string[] = cfg.review?.bots ?? [];
   const botReviews = (pr.reviews ?? []).filter((r: any) => bots.includes(r.author?.login));
   const lastBot = botReviews[botReviews.length - 1] ?? null;
@@ -160,17 +165,36 @@ export async function pr(a: Args): Promise<Result> {
     case "status": {
       const s = status(prNumber(num));
       const ready = !s.draft && s.checks.failed.length === 0 && s.checks.running.length === 0 && s.threads.unresolved === 0 && s.threads.complete;
-      return { ok: true, ...s, ready, hint: s.checks.failed.length ? `read the failing log: gh run view --log-failed --repo ${REPO} (from ${s.checks.failed[0].url})` : s.threads.unresolved ? "verify/yv pr threads " + s.number : ready ? `verify/yv land check ${s.number}` : undefined };
+      return {
+        ok: true,
+        ...s,
+        ready,
+        hint: s.checks.failed.length
+          ? `read the failing log: gh run view --log-failed --repo ${REPO} (from ${s.checks.failed[0].url})`
+          : s.threads.unresolved
+            ? `verify/yv pr threads ${s.number}`
+            : ready
+              ? `verify/yv land check ${s.number}`
+              : undefined,
+      };
     }
     case "threads": {
       const t = threads(prNumber(num));
       const list = a.flags.all ? t.nodes : t.nodes.filter((x: any) => !x.resolved);
-      return { ok: t.complete, threads: list, total: t.total, problems: t.complete ? [] : [{ code: "threads-truncated", msg: `only ${t.nodes.length} of ${t.total} threads read` }] };
+      return {
+        ok: t.complete,
+        threads: list,
+        total: t.total,
+        problems: t.complete ? [] : [{ code: "threads-truncated", msg: `only ${t.nodes.length} of ${t.total} threads read` }],
+      };
     }
     case "reply": {
       if (!threadId) throw new Usage("pr reply <pr> <thread-id> --body t [--resolve]");
       const body = `${need(a, "body")}\n\n${AGENT_MARK}`;
-      const d = graphql(`mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { comment { url } } }`, { id: threadId, body });
+      const d = graphql(
+        `mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { comment { url } } }`,
+        { id: threadId, body },
+      );
       let resolved = false;
       if (a.flags.resolve) {
         graphql(`mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }`, { id: threadId });
@@ -182,6 +206,13 @@ export async function pr(a: Args): Promise<Result> {
       const body = `${need(a, "body")}\n\n${AGENT_MARK}`;
       const out = gh(["pr", "comment", String(prNumber(num)), "--repo", REPO, "--body-file", "-"], body);
       return { ok: true, url: out.trim() };
+    }
+    case "visuals": {
+      if (str(a, "body-file")) return checkVisuals(draftFrom(a));
+      const n = prNumber(num);
+      const view = ghJson(["pr", "view", String(n), "--repo", REPO, "--json", "body,headRefName"]);
+      const pages = ghJson(["api", "--paginate", "--slurp", `repos/${REPO}/pulls/${n}/files?per_page=100`]) as { filename: string }[][];
+      return checkVisuals({ body: view.body ?? "", branch: view.headRefName, files: pages.flat().map((file) => file.filename) });
     }
     case "rerequest": {
       const n = prNumber(num);
@@ -196,9 +227,18 @@ export async function pr(a: Args): Promise<Result> {
         }
         done.push(bot);
       }
-      return { ok: true, requested: done, head: s.head, hint: done.length ? "wait 15+ minutes before poking the bot again: a new request can cancel its run" : "no review bot is configured in verify/land.json (review.bots); the verifier verdict is the review" };
+      return {
+        ok: true,
+        requested: done,
+        head: s.head,
+        hint: done.length
+          ? "wait 15+ minutes before poking the bot again: a new request can cancel its run"
+          : "no review bot is configured in verify/land.json (review.bots); the verifier verdict is the review",
+      };
     }
     default:
-      throw new Usage("pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]");
+      throw new Usage(
+        "pr status|threads|comment|rerequest|visuals <pr> | pr visuals --body-file f [--base ref] | pr reply <pr> <thread-id> --body t [--resolve]",
+      );
   }
 }

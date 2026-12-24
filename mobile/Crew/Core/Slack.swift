@@ -1,15 +1,8 @@
 import Foundation
 
-// The owner's own Slack, as ui/src/store.ts and ui/src/slackInbox.ts keep it
-// for the web page: his inbox (DMs, group DMs, imported channels), loaded
-// pages of messages, and the reply box's @ suggestions. yardd's
-// slack/inbox.rs is the source; Slack's text is untrusted and is drawn as
-// SwiftUI text only (SlackText).
-
 struct SlackConversation: Identifiable, Equatable, Sendable {
     var team: String
     var channel: String
-    /// `im`, `mpim`, `channel` or `group`.
     var kind: String
     var peer: String
     var name: String
@@ -20,13 +13,11 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
     var preview: String
     var previewFrom: String
     var favorite: Bool
-    /// Nil when the host cannot save a mute for this conversation.
     var muted: Bool?
     var face: String
 
     var id: String { "\(team)/\(channel)" }
     var isDirect: Bool { kind == "im" || kind == "mpim" }
-    /// A channel's # is its mark already.
     var bareName: String { name.hasPrefix("#") ? String(name.dropFirst()) : name }
     var kindLabel: String {
         switch kind {
@@ -125,7 +116,6 @@ struct SlackMessage: Identifiable, Equatable, Sendable {
 
     var id: String { ts }
     var date: Date { Date(timeIntervalSince1970: Double(ts) ?? 0) }
-    /// In the conversation's own list (a reply also sent to the channel counts).
     var topLevel: Bool { threadTs == nil || subtype == "thread_broadcast" }
     var isApp: Bool { !icon.isEmpty || subtype == "bot_message" }
 
@@ -147,7 +137,6 @@ struct SlackMessage: Identifiable, Equatable, Sendable {
     }
 }
 
-/// A conversation's (or a thread's) loaded messages, oldest first.
 struct SlackPage: Equatable, Sendable {
     var messages: [SlackMessage] = []
     var users: [String: String] = [:]
@@ -164,8 +153,6 @@ struct SlackPage: Equatable, Sendable {
     func face(_ m: SlackMessage) -> String { m.icon.isEmpty ? (faces[m.user] ?? "") : m.icon }
 }
 
-/// Who the reply box offers on `@`: an agent he can call (its own Slack app,
-/// ready in that workspace), or a person (`handle` is then their name).
 struct SlackMentionable: Identifiable, Equatable, Sendable {
     var id: String
     var name: String
@@ -192,22 +179,16 @@ enum SlackListSort: String, CaseIterable, Identifiable {
     var label: String { self == .recent ? "Most recent" : "A to Z" }
 }
 
-/// What yardd says about his Slack, and what is loaded of it.
 struct SlackState: Equatable {
     struct Side: Equatable {
         var inbox: [SlackConversation] = []
         var sync: SlackSync?
     }
 
-    /// The `slack` view (`me`, `agentApps`, `hosts`).
     var view: JSON = .null
-    /// Inbox and import by side: "local", or a host's id.
     var sides: [String: Side] = [:]
-    /// Loaded pages by `pageKey`.
     var pages: [String: SlackPage] = [:]
-    /// Whose Slack the phone shows: nil, this yardd's; else the host's that has one connected.
     var from: String?
-    /// The workspace's people, for @ (asked once per connection).
     var people: [SlackPerson] = []
     var epoch = 0
 
@@ -217,7 +198,6 @@ struct SlackState: Equatable {
     var connected: Bool { me["step"].string == "ready" }
     var meUser: String { me["userId"].text }
     var unread: Int { inbox.reduce(0) { $0 + $1.unread } }
-    /// Worth a place in the sidebar: something to show, or the first import running.
     var shown: Bool { connected || !inbox.isEmpty || (sync?.running ?? false) }
 
     func conversation(_ team: String, _ channel: String) -> SlackConversation? {
@@ -228,8 +208,6 @@ struct SlackState: Equatable {
         if let thread, !thread.isEmpty { return "\(team)/\(channel)/\(thread)" }
         return "\(team)/\(channel)"
     }
-
-    // MARK: Messages from yardd
 
     mutating func snapshot(_ msg: JSON, hosts: [String]) {
         epoch &+= 1
@@ -251,7 +229,6 @@ struct SlackState: Equatable {
         settle(hosts: hosts)
     }
 
-    /// One `slack` or `slack.inbox…` message, as the web's reducer takes it.
     mutating func receive(_ msg: JSON, hosts: [String]) {
         let side = msg["hostId"].string ?? "local"
         switch msg["op"].text {
@@ -275,7 +252,6 @@ struct SlackState: Equatable {
         settle(hosts: hosts)
     }
 
-    /// After any change: the inbox and pages are the chosen side's (slackSource in the web store).
     mutating func settle(hosts: [String]) {
         let next: String?
         if view["me"]["step"].string == "ready" {
@@ -284,7 +260,6 @@ struct SlackState: Equatable {
             let ready = (view["hosts"].object ?? [:]).filter { $0.value["me"]["step"].string == "ready" }.map(\.key)
             next = ready.sorted { (hosts.firstIndex(of: $0) ?? .max) < (hosts.firstIndex(of: $1) ?? .max) }.first
         }
-        // Another side's pages, or a disconnect: what was loaded goes too.
         if next != from {
             from = next
             epoch &+= 1
@@ -313,9 +288,6 @@ struct SlackState: Equatable {
         return list.sorted { $0.ts < $1.ts }
     }
 
-    /// A page yardd answered, merged by ts into what is loaded. `older`: a
-    /// Load older page, whose `more` is the page's; a fresh newest page keeps
-    /// what was known unless nothing was loaded yet.
     static func merge(_ old: SlackPage?, _ messages: [SlackMessage], users: [String: String], faces: [String: String], more: Bool, older: Bool) -> SlackPage {
         var list = old?.messages ?? []
         for m in messages { list = upsert(list, m) }
@@ -326,8 +298,6 @@ struct SlackState: Equatable {
         )
     }
 
-    /// One message new or changed, into the loaded pages it belongs to: its
-    /// conversation's when top level, its thread's, and the thread it starts.
     mutating func apply(_ team: String, _ channel: String, _ m: SlackMessage, users: [String: String], faces: [String: String]) {
         var keys = [Self.pageKey(team, channel, thread: m.ts)]
         if m.topLevel { keys.append(Self.pageKey(team, channel)) }
@@ -341,11 +311,6 @@ struct SlackState: Equatable {
         }
     }
 
-    // MARK: Reading
-
-    /// The list's rows: favorites first, then the rest in the chosen order
-    /// (the inbox comes newest first). A filter keeps only its conversations;
-    /// a search matches names.
     static func listed(_ list: [SlackConversation], show: SlackListShow, sort: SlackListSort, query: String = "") -> [SlackConversation] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let ordered = sort == .name ? list.sorted { $0.bareName.localizedCaseInsensitiveCompare($1.bareName) == .orderedAscending } : list
@@ -356,8 +321,6 @@ struct SlackState: Equatable {
         return kept.filter(\.favorite) + kept.filter { !$0.favorite }
     }
 
-    /// Agents with their own app ready in this workspace and a bot yardd can
-    /// mention. Through a host's Slack, only that host's agents (it makes the mention).
     func callableAgents(_ agents: [AgentInfo], team: String) -> [SlackMentionable] {
         let apps = view["agentApps"]
         return agents.compactMap { a in
@@ -374,13 +337,9 @@ struct SlackState: Equatable {
     }
 }
 
-// MARK: The reply box's rules (ui/src/slackInbox.ts)
-
 enum SlackCompose {
-    /// At most this many people under the agents in the `@` list.
     static let peopleOffered = 8
 
-    /// The `@handle` being typed just before `caret` (in characters), if any.
     static func mentionQuery(_ text: String, caret: Int) -> String? {
         let before = Array(text.prefix(caret))
         guard let at = before.lastIndex(of: "@") else { return nil }
@@ -394,8 +353,6 @@ enum SlackCompose {
         c.isASCII && (c.isLetter || c.isNumber || c == "." || c == "_" || c == "-")
     }
 
-    /// Agents offered for a typed `@query`: its exact handle first, then
-    /// those that start with it, then any that contain it.
     static func suggest(_ list: [SlackMentionable], _ query: String) -> [SlackMentionable] {
         let fields = { (a: SlackMentionable) in [a.handle.lowercased(), a.name.lowercased()] }
         let rank = { (a: SlackMentionable) in a.handle == query ? 0 : fields(a).contains { $0.hasPrefix(query) } ? 1 : 2 }
@@ -403,12 +360,10 @@ enum SlackCompose {
             .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
     }
 
-    /// Agents first, then people.
     static func suggestions(agents: [SlackMentionable], people: [SlackMentionable], query: String) -> [SlackMentionable] {
         suggest(agents, query) + suggest(people, query).prefix(peopleOffered)
     }
 
-    /// The agents a message calls: each `@handle` written as a word.
     static func calledAgents(_ text: String, _ agents: [SlackMentionable]) -> [String] {
         let lower = Array(text.lowercased())
         let word: (Character) -> Bool = { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }
@@ -427,8 +382,6 @@ enum SlackCompose {
         }.map(\.id)
     }
 
-    /// The people a message mentions: each whose `@Name` stands whole in it.
-    /// Of two with one name, the one he picked counts; longer names first.
     static func mentionedPeople(_ text: String, _ people: [SlackMentionable], picked: [String] = []) -> [SlackMentionable] {
         var byName: [String: SlackMentionable] = [:]
         var order: [String] = []
@@ -453,7 +406,6 @@ enum SlackCompose {
                     let alone = (i == 0 || !alnum(rest[i - 1])) && (end >= rest.count || !alnum(rest[end]))
                     if alone {
                         found = true
-                        // Taken: a shorter name inside it is not another mention.
                         for k in i..<end { rest[k] = " " }
                     }
                     i = end
@@ -466,7 +418,6 @@ enum SlackCompose {
         return out
     }
 
-    /// The text with a picked handle in place of the `@query` before `caret`; the new caret.
     static func pick(_ a: SlackMentionable, in text: String, caret: Int) -> (text: String, caret: Int) {
         let chars = Array(text)
         let start = chars[..<min(caret, chars.count)].lastIndex(of: "@") ?? caret
@@ -504,9 +455,6 @@ enum SlackCompose {
         }
     }
 
-    /// A formatting button applied to the text between `start` and `end`
-    /// (characters): Slack's marks round the selection (or a placeholder,
-    /// left selected), or a prefix on each selected line. The new text and selection.
     static func apply(_ format: Format, to text: String, start: Int, end: Int) -> (text: String, start: Int, end: Int) {
         let chars = Array(text)
         let start = max(0, min(start, chars.count))
@@ -526,7 +474,6 @@ enum SlackCompose {
             let out = String(chars[..<start]) + open + inner + close + String(chars[end...])
             return (out, start + open.count, start + open.count + inner.count)
         }
-        // Whole lines: from the start of the first selected line to the end of the last.
         let from = chars[..<start].lastIndex(of: "\n").map { $0 + 1 } ?? 0
         let to = chars[end...].firstIndex(of: "\n") ?? chars.count
         let lines = String(chars[from..<to]).components(separatedBy: "\n")
@@ -537,7 +484,6 @@ enum SlackCompose {
         return (String(chars[..<from]) + out + String(chars[to...]), caret, caret)
     }
 
-    /// A link put where the selection is; the selection is its label.
     static func link(_ url: String, label: String, in text: String, start: Int, end: Int) -> (text: String, caret: Int) {
         let chars = Array(text)
         let start = max(0, min(start, chars.count))
@@ -547,14 +493,12 @@ enum SlackCompose {
         return (String(chars[..<start]) + link + String(chars[end...]), start + link.count)
     }
 
-    /// A web address as typed, fit for a link: http or https, no spaces.
     static func linkURL(_ typed: String) -> String? {
         let t = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         let url: String
         if t.lowercased().hasPrefix("http://") || t.lowercased().hasPrefix("https://") {
             url = t
         } else {
-            // A host name typed bare (`example.com/x`): a dot before any slash, and something after it.
             let chars = Array(t)
             let host = chars.prefix { $0 != "/" }
             guard !chars.contains(where: \.isWhitespace), let dot = host.firstIndex(of: "."), dot > 0, dot + 1 < chars.count else { return nil }
@@ -564,11 +508,7 @@ enum SlackCompose {
     }
 }
 
-// MARK: Grouping and names
-
 enum SlackLayout {
-    /// Messages that open a new group: another author, more than five
-    /// minutes since the previous one, or another day.
     static func startsGroup(_ prev: SlackMessage?, _ m: SlackMessage) -> Bool {
         guard let prev else { return true }
         let author = { (x: SlackMessage) in x.user.isEmpty ? x.username : x.user }
@@ -591,7 +531,6 @@ enum SlackLayout {
         return date.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
     }
 
-    /// A person's two initials, for the mark beside their messages.
     static func initials(_ name: String) -> String {
         var n = Substring(name)
         if n.first == "@" || n.first == "#" { n = n.dropFirst() }
@@ -600,7 +539,6 @@ enum SlackLayout {
         return letters.uppercased()
     }
 
-    /// A picture the phone may load: https only.
     static func pictureURL(_ src: String) -> URL? {
         guard src.lowercased().hasPrefix("https://") else { return nil }
         return URL(string: src)

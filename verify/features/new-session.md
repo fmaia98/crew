@@ -21,6 +21,7 @@ yv iso down
 ## Recipes
 
 ### page-renders
+
 Expect at both viewports: the heading "What should we work on?", the Message
 box, Send disabled, the host button "iso-host". No console, page or API errors.
 
@@ -29,6 +30,7 @@ yv drive new --steps '[{"expect":"role:heading:What should we work on?"},{"expec
 ```
 
 ### send-creates-session
+
 Pick a Codex model, type a prompt in the seeded repository and send. Expect the
 session page with the prompt as the heading and the fake's reply "Echo: …".
 Read back: the daemon lists the session as idle, with a `yard/` branch.
@@ -39,6 +41,7 @@ yv state --expect '{"sessions":[{"title":"TEST-new from the page","status":"idle
 ```
 
 ### long-prompt-titled-at-a-word
+
 A first line longer than 60 characters becomes a title cut at a word and
 marked with "…": the desktop header reads "TEST-a very long first prompt
 that becomes the title and…", not "…the title and kee". (It used to stop
@@ -52,6 +55,7 @@ done
 ```
 
 ### long-second-word-is-cut-not-dropped
+
 A short word followed by one that runs past 60 characters (a pasted URL) is
 cut through that word and marked with "…": the header reads "TEST-fix
 https://github.com/example-org/example-repo/issues…", not just "TEST-fix…".
@@ -65,6 +69,7 @@ done
 ```
 
 ### empty-prompt-cannot-send
+
 Expect Send disabled with nothing typed, enabled after typing, disabled again
 after clearing.
 
@@ -73,6 +78,7 @@ yv drive new --steps '[{"expect":{"role":"button","name":"Send"},"enabled":false
 ```
 
 ### worktree-note
+
 The note under the prompt says what happens to the folder: in a repository a
 new worktree, in a plain folder "Works in the folder itself".
 
@@ -81,6 +87,7 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:work"},{"fill":"
 ```
 
 ### base-branch-picker
+
 Viewports: desktop
 In a repository the folder row gets a branch chip, labelled with the current
 branch. Its menu lists the branches with "current" beside the checked-out
@@ -103,6 +110,7 @@ test -f "$WT/TEST-base-only.txt"
 ```
 
 ### typed-path-with-no-match-says-so
+
 Viewports: both
 A typed path whose last part matches no folder (a typo, or a folder that does
 not exist yet) says so under the field instead of leaving the list blank, and
@@ -113,6 +121,7 @@ yv drive new --steps '[{"click":"role:button:work"},{"fill":"role:textbox:Folder
 ```
 
 ### typed-path-under-a-missing-folder-names-it
+
 Viewports: both
 A typed path whose parent folder does not exist (a typo higher up, or a
 folder deleted since) names the first folder that is not there, in words,
@@ -125,6 +134,7 @@ yv drive new --steps '[{"click":"role:button:work"},{"fill":"role:textbox:Folder
 ```
 
 ### typed-path-through-a-file-names-the-file
+
 Viewports: both
 A typed path that goes through a file (`README.md/`, a file mistaken for a
 folder) says that file is a file, not a folder, in words, and offers no
@@ -136,6 +146,7 @@ yv drive new --steps '[{"click":"role:button:work"},{"fill":"role:textbox:Folder
 ```
 
 ### remembered-folder-that-is-gone-says-so
+
 Viewports: both
 The page reopens on the folder last used. When that folder was deleted since,
 the note under the chips says it no longer exists (not "Works in the folder
@@ -147,6 +158,7 @@ yv drive new --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.cwd\",\"{{work
 ```
 
 ### long-folder-keeps-its-chip-icon
+
 Viewports: both
 A folder name long enough to be cut with "…" keeps its chip's icon at full
 size (and its chevron), as on a short name, instead of the label squeezing
@@ -158,6 +170,7 @@ yv drive new --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.cwd\",\"{{work
 ```
 
 ### long-host-name-keeps-the-host-sheet-row
+
 Viewports: both
 In the host picker, a long host name (a Tailscale IPv6 address, which names
 the host whole, or a 40-character custom name) is cut with "…" on one line.
@@ -174,6 +187,7 @@ yv iso down --name map-ns-hostsheet
 ```
 
 ### folder-menu-stays-on-screen
+
 Viewports: both
 The folder menu opens fully on screen and the page stays put: the heading
 still reads "What should we work on?" with nothing scrolled sideways. At
@@ -187,6 +201,7 @@ yv drive new --steps '[{"click":{"role":"button","name":"work","exact":true}},{"
 ```
 
 ### recent-folder-opens-with-tab
+
 Viewports: both
 A Recent folder is a folder like the ones listed under it: it has its open
 (›) button, a repository wears the branch icon, and Tab on it (the key the ›
@@ -200,6 +215,7 @@ yv drive new --steps '[{"click":{"role":"button","name":"work","exact":true}},{"
 ```
 
 ### refused-send-names-the-session-in-the-way
+
 Viewports: both
 A folder that cannot get a worktree (here a plain folder) takes one working
 session at a time. Sending another there is refused, and the banner names the
@@ -215,6 +231,7 @@ yv api '{"op":"session.interrupt","sessionId":"{{hold_sid}}"}'
 ```
 
 ### task-draft-survives-opening-a-session
+
 A half-typed task stays in the box while you look at a session and come back
 through New session. Once that task has started a session, the box is empty
 again.
@@ -225,10 +242,12 @@ yv drive new --viewport mobile --steps '[{"press":"Escape"},{"fill":"label:Messa
 ```
 
 ### folder-picker-lists-folders (manual: the Finder dialog only exists in the desktop app)
+
 "Choose in Finder…" opens the macOS dialog through Tauri. The typed-path
 browsing is covered by worktree-note.
 
 ## Gotchas
+
 - The default model is Claude Opus 5.5 even when only Codex is logged in; the fakes log both in.
 - The folder field browses as you type (`fs.dirs`); press Enter to pick the typed path. A path that names no folder is not taken; the list says so.
 - `role:button:Send` is not exact either: a sidebar row titled "TEST-… send" matches it first on desktop. Use `{"role":"button","name":"Send","exact":true}` once sessions exist.

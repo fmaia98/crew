@@ -64,7 +64,6 @@ test("the usage report's limits become the same windows as rate_limit_event", ()
       five_hour: { utilization: 0.92, resetsAt: Date.parse("2026-11-17T17:00:01.002829+00:00") / 1000 },
       seven_day: { utilization: 0.64, resetsAt: Date.parse("2026-11-20T04:00:01+00:00") / 1000 },
       seven_day_opus: { utilization: 0.07, resetsAt: Date.parse("2026-11-20T04:00:00+00:00") / 1000 },
-      // The server's rows are shown as sent, so a new meter needs no release.
       something_new: { utilization: 0.5, resetsAt: null, label: "Something new" },
     },
   });
@@ -77,7 +76,13 @@ test("report rows beyond session and the weeks are kept, labelled, so a new limi
     rate_limits: {
       limits: [
         { kind: "session", group: "session", percent: 11, resets_at: "2026-11-26T20:19:59+00:00", scope: null },
-        { kind: "weekly_scoped", group: "weekly", percent: 30, resets_at: "2026-11-27T04:00:00+00:00", scope: { model: null, surface: { display_name: "Claude Design" } } },
+        {
+          kind: "weekly_scoped",
+          group: "weekly",
+          percent: 30,
+          resets_at: "2026-11-27T04:00:00+00:00",
+          scope: { model: null, surface: { display_name: "Claude Design" } },
+        },
         { kind: "monthly_all", group: "monthly", percent: 5, resets_at: "2026-12-01T00:00:00+00:00", scope: null },
       ],
     },
@@ -91,15 +96,53 @@ test("report rows beyond session and the weeks are kept, labelled, so a new limi
   });
 });
 
-// The reset-status block as the usage endpoint answered it for a Max account
-// on 2026-11-27: a spent monthly full reset, a free one, two Fable resets.
 const status = {
   eligible: true,
   grants: [
-    { id: "full-reset-2611", label: "One full limit reset (November 2026)", resets_total: 1, resets_left: 0, ends_at: "2026-12-10T22:00:00+00:00", clears: ["five_hour", "seven_day", "seven_day_overage_included"], paused: false, usable_now: false, gives_back_weekly: false },
-    { id: "free_reset_oct_2026", label: "Free limit reset", resets_total: 1, resets_left: 1, ends_at: "2026-12-16T04:59:00+00:00", clears: ["five_hour", "seven_day", "seven_day_overage_included"], paused: false, usable_now: true, gives_back_weekly: false },
-    { id: "launch-2610-fable", label: "New model launch: one Fable reset for Max, Team Premium and Enterprise Premium", resets_total: 1, resets_left: 1, ends_at: "2027-03-09T07:59:00+00:00", clears: ["five_hour", "seven_day_overage_included"], paused: false, usable_now: true, gives_back_weekly: true },
-    { id: "launch-2610-fable-6mo", label: "New model launch: one more Fable reset at 6 months' tenure", resets_total: 1, resets_left: 1, ends_at: "2027-03-09T07:59:00+00:00", clears: ["five_hour", "seven_day_overage_included"], paused: true, usable_now: true, gives_back_weekly: true },
+    {
+      id: "full-reset-2611",
+      label: "One full limit reset (November 2026)",
+      resets_total: 1,
+      resets_left: 0,
+      ends_at: "2026-12-10T22:00:00+00:00",
+      clears: ["five_hour", "seven_day", "seven_day_overage_included"],
+      paused: false,
+      usable_now: false,
+      gives_back_weekly: false,
+    },
+    {
+      id: "free_reset_oct_2026",
+      label: "Free limit reset",
+      resets_total: 1,
+      resets_left: 1,
+      ends_at: "2026-12-16T04:59:00+00:00",
+      clears: ["five_hour", "seven_day", "seven_day_overage_included"],
+      paused: false,
+      usable_now: true,
+      gives_back_weekly: false,
+    },
+    {
+      id: "launch-2610-fable",
+      label: "New model launch: one Fable reset for Max, Team Premium and Enterprise Premium",
+      resets_total: 1,
+      resets_left: 1,
+      ends_at: "2027-03-09T07:59:00+00:00",
+      clears: ["five_hour", "seven_day_overage_included"],
+      paused: false,
+      usable_now: true,
+      gives_back_weekly: true,
+    },
+    {
+      id: "launch-2610-fable-6mo",
+      label: "New model launch: one more Fable reset at 6 months' tenure",
+      resets_total: 1,
+      resets_left: 1,
+      ends_at: "2027-03-09T07:59:00+00:00",
+      clears: ["five_hour", "seven_day_overage_included"],
+      paused: true,
+      usable_now: true,
+      gives_back_weekly: true,
+    },
   ],
 };
 
@@ -123,8 +166,7 @@ test("no reset list for an account the server does not offer resets to", () => {
 });
 
 test("only an explicitly rejected five-hour window supplies an automatic resume time", () => {
-  expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "five_hour", resetsAt: 1_800_010_000 }))
-    .toBe(1_800_010_000_000);
+  expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "five_hour", resetsAt: 1_800_010_000 })).toBe(1_800_010_000_000);
   expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "seven_day", resetsAt: 1_800_010_000 })).toBeNull();
   expect(fiveHourResumeAt({ status: "allowed_warning", rateLimitType: "five_hour", resetsAt: 1_800_010_000 })).toBeNull();
   expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "five_hour" })).toBeNull();

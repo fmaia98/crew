@@ -1,7 +1,5 @@
 import Foundation
 
-/// His own Slack's ops, as ui/src/store.ts sends them. Through a host's
-/// Slack (a hub without its own), each carries that host's id.
 extension Yard {
     private func inboxOp(_ fields: [String: JSON]) -> JSON {
         var msg = fields
@@ -9,7 +7,6 @@ extension Yard {
         return .object(msg)
     }
 
-    /// A conversation's newest page, an older one (`before`), or a thread.
     func slackLoad(team: String, channel: String, before: String? = nil, thread: String? = nil) {
         slack.markLoading(SlackState.pageKey(team, channel, thread: thread))
         var msg: [String: JSON] = ["op": "slack.inbox.messages", "team": .string(team), "channel": .string(channel)]
@@ -38,7 +35,6 @@ extension Yard {
         send(inboxOp(["op": "slack.inbox.mute", "team": .string(team), "channel": .string(channel), "on": .bool(on)]))
     }
 
-    /// Posts as him; nil when Slack took it, else why not.
     func slackSend(team: String, channel: String, text: String, thread: String?, mentions: [String], people: [String]) async -> String? {
         var msg: [String: JSON] = ["op": "slack.inbox.send", "team": .string(team), "channel": .string(channel), "text": .string(text)]
         if let thread { msg["thread"] = .string(thread) }
@@ -61,7 +57,6 @@ extension Yard {
         return .success(.slack(team: team, channel: channel))
     }
 
-    /// The workspace's people for @, asked once per connection.
     func slackPeople() async {
         guard slack.people.isEmpty, slack.connected else { return }
         let reply = await ask(inboxOp(["op": "slack.inbox.people"]), timeout: 30)

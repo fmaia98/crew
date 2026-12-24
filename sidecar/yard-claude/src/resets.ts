@@ -1,19 +1,11 @@
-// The limit resets a Claude account was granted, read and spent the way
-// Claude Code's own `/reset-limits` does: the claude.ai usage endpoint lists
-// them (`cedar_ember`), `reset_rate_limits` spends one. The SDK has no call
-// for either, so this uses the account's own OAuth login, read where Claude
-// Code keeps it, and never refreshes it (a refresh would rotate the token
-// under Claude Code's feet). The usage report that runs first refreshes it
-// when it has expired.
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
-import { fromResetStatus, type ClaudeReset } from "./usage";
+import { type ClaudeReset, fromResetStatus } from "./usage";
 
 const API = process.env.YARD_CLAUDE_API ?? "https://api.anthropic.com";
 
-/** The folder Claude Code keeps this account in. */
 const configDir = () => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 
 function readJson(path: string): any {
@@ -24,9 +16,6 @@ function readJson(path: string): any {
   }
 }
 
-/** The login's access token: the Keychain item on macOS (named as Claude Code
- *  names it, with a hash of the folder for an account of its own), else
- *  `.credentials.json` in the account's folder. */
 function accessToken(): string | null {
   if (process.platform === "darwin") {
     const dir = process.env.CLAUDE_CONFIG_DIR;
@@ -47,15 +36,12 @@ function accessToken(): string | null {
   return typeof token === "string" && token ? token : null;
 }
 
-/** The organization the login belongs to, from Claude Code's settings file
- *  (`~/.claude.json` for the default account, inside the folder for another). */
 function organization(): string | null {
   const file = process.env.CLAUDE_CONFIG_DIR ? join(process.env.CLAUDE_CONFIG_DIR, ".claude.json") : join(homedir(), ".claude.json");
   const org = readJson(file)?.oauthAccount?.organizationUuid;
   return typeof org === "string" && /^[A-Za-z0-9-]+$/.test(org) ? org : null;
 }
 
-/** The server lists resets only to Claude Code's terminal client, so ask as it. */
 function headers(token: string, version: string): Record<string, string> {
   return {
     Authorization: `Bearer ${token}`,
@@ -65,9 +51,6 @@ function headers(token: string, version: string): Record<string, string> {
   };
 }
 
-/** Every reset grant on the account; null when it cannot be read (no login
- *  file, an API key, not eligible). Errors are left to the caller to ignore:
- *  the limits are worth showing without them. */
 export async function readResets(version: string): Promise<ClaudeReset[] | null> {
   const token = accessToken();
   if (!token) return null;
@@ -76,9 +59,6 @@ export async function readResets(version: string): Promise<ClaudeReset[] | null>
   return fromResetStatus((await res.json())?.cedar_ember);
 }
 
-/** What spending a reset came to, in the server's words: `reset` when it
- *  went through; `already_used`, `not_limited`, `cooldown`, `ineligible` or
- *  `unavailable` when nothing was spent. */
 export interface ResetOutcome {
   result: string;
   reason: string | null;

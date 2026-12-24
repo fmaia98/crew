@@ -15,7 +15,6 @@ struct CrewApp: App {
                 .onAppear { delegate.app = app }
                 .onChange(of: phase) { _, phase in app.scene(phase) }
                 .onOpenURL { url in
-                    // A link fills the address; connecting stays a choice made on the phone.
                     guard let host = HostAddress.fromLink(url) else { return }
                     app.linkedAddress = host.absoluteString
                     app.showConnect = true

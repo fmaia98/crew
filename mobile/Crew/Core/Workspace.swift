@@ -1,16 +1,9 @@
 import Foundation
 import Observation
 
-// A session's workspace, as the web's workspace pane reads it from yardd:
-// `changes.get` → `changes`, `pr.get` → `pr`, `session.procs`, `session.kill`
-// and the `term.*` ops (crates/yardd/src/{git,pr,guard,pty}.rs).
-
-/// One file of `changes`, with its part of the diff.
 struct WorkFile: Identifiable, Equatable, Sendable {
     var path: String
-    /// A rename's old path.
     var from: String?
-    /// nil for a binary or untracked file.
     var added: Int?
     var removed: Int?
     var untracked: Bool
@@ -32,14 +25,12 @@ struct WorkFile: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Reply to `changes.get`: the working tree against HEAD.
 struct Changes: Equatable, Sendable {
     var files: [WorkFile]
     var diff: String
     var truncated: Bool
     var branch: String
     var error: String?
-    /// Each file's section of `diff`, by path.
     var sections: [String: String]
 
     init(_ j: JSON) {
@@ -66,10 +57,7 @@ struct DiffLine: Identifiable, Equatable, Sendable {
     var text: String
 }
 
-/// Reads `git diff` output: one section per file, and the lines worth showing.
 enum DiffParser {
-    /// Splits a unified diff at each `diff --git`, keyed by the file's new path
-    /// (its old path when it was deleted).
     static func sections(_ diff: String) -> [String: String] {
         var out: [String: String] = [:]
         var current: [Substring] = []
@@ -101,7 +89,6 @@ enum DiffParser {
             }
         }
         if let minus { return minus }
-        // No ---/+++ (a binary file, a mode change): `diff --git a/x b/x`.
         guard let head = section.first, head.hasPrefix("diff --git a/") else { return nil }
         let rest = head.dropFirst("diff --git a/".count)
         guard let cut = rest.range(of: " b/", options: .backwards) else { return nil }
@@ -114,8 +101,6 @@ enum DiffParser {
         return p.hasPrefix(prefix) ? String(p.dropFirst(prefix.count)) : p
     }
 
-    /// The lines to draw: the header before the first hunk is dropped, except
-    /// what says something (a binary file, a new or deleted file, a rename).
     static func lines(_ section: String) -> [DiffLine] {
         var out: [DiffLine] = []
         var inHunks = false
@@ -138,7 +123,6 @@ enum DiffParser {
             let kind: DiffLine.Kind = line.hasPrefix("+") ? .add : line.hasPrefix("-") ? .del : .context
             out.append(DiffLine(id: out.count, kind: kind, text: line))
         }
-        // A trailing newline leaves one empty context line.
         if let last = out.last, last.kind == .context, last.text.isEmpty { out.removeLast() }
         return out
     }
@@ -185,7 +169,6 @@ struct PullRequest: Equatable, Sendable {
     var threads: [PrThread]
     var threadsError: String?
 
-    /// "Approved", "Changes requested", "Review required", or nil when GitHub says nothing.
     var review: String? {
         switch reviewDecision {
         case "APPROVED": "Approved"
@@ -203,7 +186,6 @@ struct PullRequest: Equatable, Sendable {
         }
     }
 
-    /// "3 passed · 1 failed · 2 running".
     var checksSummary: String {
         let counts: [(PrCheck.Result, String)] = [(.passed, "passed"), (.failed, "failed"), (.running, "running"), (.skipped, "skipped")]
         let parts = counts.compactMap { result, word -> String? in
@@ -216,7 +198,6 @@ struct PullRequest: Equatable, Sendable {
     var openThreads: [PrThread] { threads.filter { !$0.resolved } }
 }
 
-/// Reply to `pr.get`: the branch's PR, no PR, or why it could not be read.
 enum PrResult: Equatable, Sendable {
     case pr(PullRequest)
     case noPr(branch: String)
@@ -246,26 +227,21 @@ enum PrResult: Equatable, Sendable {
     }
 }
 
-/// Only https links from GitHub's data are opened.
 func webURL(_ s: String) -> URL? {
     guard let url = URL(string: s), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
     return url
 }
 
-/// One process of a session, from `session.procs`.
 struct ProcRow: Identifiable, Equatable, Sendable {
     var pid: Int
     var ppid: Int
     var name: String
     var cmd: String
-    /// Percent of one core.
     var cpu: Double
     var memBytes: Double
     var ageSecs: Double
-    /// `agent` or `terminal`.
     var origin: String
     var start: Int?
-    /// The engine's own process: yardd refuses to stop it.
     var engine: Bool
     var id: Int { pid }
 
@@ -290,9 +266,7 @@ struct ProcNode: Identifiable, Equatable {
     var id: Int { row.pid }
 }
 
-/// ui/src/procs.ts, for the Processes tab.
 enum Procs {
-    /// Parents before their children, children by pid.
     static func tree(_ rows: [ProcRow]) -> [ProcNode] {
         let byPid = Dictionary(rows.map { ($0.pid, $0) }, uniquingKeysWith: { a, _ in a })
         var kids: [Int: [ProcRow]] = [:]
@@ -308,12 +282,10 @@ enum Procs {
             for k in (kids[r.pid] ?? []).sorted(by: { $0.pid < $1.pid }) { walk(k, depth + 1) }
         }
         for r in roots.sorted(by: { $0.pid < $1.pid }) { walk(r, 0) }
-        // A parent loop leaves its members unreached: list them rather than hide them.
         for r in rows { walk(r, 0) }
         return out
     }
 
-    /// Long absolute paths cut to their last segment, then the whole cut to `max`.
     static func shortCommand(_ cmd: String, max: Int = 80) -> String {
         let text = cmd.split(whereSeparator: \.isWhitespace).map { word -> String in
             let w = String(word)
@@ -337,7 +309,6 @@ enum Procs {
     }
 }
 
-/// A terminal tab of `term.list`.
 struct TermInfo: Identifiable, Equatable, Sendable {
     var termId: String
     var title: String
@@ -352,15 +323,10 @@ struct TermInfo: Identifiable, Equatable, Sendable {
     }
 }
 
-/// What a terminal has written so far, in the PTY's own byte numbering:
-/// the scrollback snapshot of `term.opened` and the `term.data` chunks can
-/// overlap, and chunks can arrive before the snapshot (the web's TermView).
 struct TermStream {
-    /// -1 until the first snapshot.
     private(set) var written: Int = -1
     private var early: [(offset: Int, bytes: [UInt8])] = []
 
-    /// A snapshot: what to write now, oldest first.
     mutating func opened(offset: Int, bytes: [UInt8]) -> [UInt8] {
         if written < 0 { written = offset }
         var out = take(offset, bytes)
@@ -369,7 +335,6 @@ struct TermStream {
         return out
     }
 
-    /// A live chunk: what to write now (nothing before the snapshot).
     mutating func data(offset: Int, bytes: [UInt8]) -> [UInt8] {
         if written < 0 {
             early.append((offset, bytes))
@@ -387,17 +352,14 @@ struct TermStream {
     }
 }
 
-/// The workspace replies yardd sends, per session.
 @MainActor
 @Observable
 final class WorkspaceStore {
     private(set) var changes: [String: Changes] = [:]
     private(set) var pr: [String: PrResult] = [:]
     private(set) var procs: [String: [ProcRow]] = [:]
-    /// Terminal messages skip the store and go to the open terminal pane.
     @ObservationIgnored private var termListeners: [UUID: (JSON) -> Void] = [:]
 
-    /// Takes a message that belongs to the workspace; false for anything else.
     func take(_ msg: JSON) -> Bool {
         let op = msg["op"].text
         switch op {
@@ -421,7 +383,6 @@ final class WorkspaceStore {
                 for listener in termListeners.values { listener(.object(e)) }
                 return true
             }
-            // A pane shows these in place of its content.
             if what == "changes.get", let id = msg["sessionId"].string ?? lastAsked["changes"] {
                 changes[id] = Changes(["error": .string(msg["message"].string ?? "The host could not read the changes.")])
                 return true
@@ -438,7 +399,6 @@ final class WorkspaceStore {
         }
     }
 
-    /// The session last asked about, for errors that do not name it.
     @ObservationIgnored var lastAsked: [String: String] = [:]
 
     func onTerm(_ listener: @escaping (JSON) -> Void) -> UUID {
@@ -473,7 +433,6 @@ extension Yard {
 
     func loadProcs(_ id: String) { send(["op": "session.procs", "sessionId": .string(id)]) }
 
-    /// `session.kill`: SIGTERM or SIGKILL one of the session's processes, and with `tree` its children.
     func kill(_ id: String, row: ProcRow, signal: String, tree: Bool) async -> KillResult {
         var msg: [String: JSON] = ["op": "session.kill", "sessionId": .string(id), "pid": .number(Double(row.pid)), "signal": .string(signal), "tree": .bool(tree)]
         if let start = row.start { msg["start"] = .number(Double(start)) }

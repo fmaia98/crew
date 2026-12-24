@@ -1,9 +1,5 @@
 import Foundation
 
-// Automations as ui/src/protocol.ts and ui/src/automations.ts have them:
-// the record, and the words the list and form use for it.
-
-/// When an automation runs, in its host's local time zone. `day` is 0 (Sunday) to 6.
 enum Schedule: Equatable, Sendable {
     case interval(every: Int, hours: Bool)
     case daily(time: String)
@@ -51,7 +47,6 @@ enum Schedule: Equatable, Sendable {
     }
 }
 
-/// Active hours for an interval; days name the day the window starts (0 = Sunday).
 struct AutomationWindow: Equatable, Sendable {
     var start: String
     var end: String
@@ -79,10 +74,8 @@ struct AutomationWindow: Equatable, Sendable {
 
 struct LastRun: Equatable, Sendable {
     var at: Double
-    /// `started`, `skipped` or `failed`.
     var outcome: String
     var sessionId: String?
-    /// Why it was skipped or failed.
     var reason: String?
 
     init?(_ j: JSON) {
@@ -94,7 +87,6 @@ struct LastRun: Equatable, Sendable {
     }
 }
 
-/// A scheduled prompt. Each host runs its own; see yardd's automations.rs.
 struct Automation: Identifiable, Equatable, Sendable {
     var id: String
     var name: String
@@ -104,17 +96,14 @@ struct Automation: Identifiable, Equatable, Sendable {
     var model: String
     var effort: String
     var permission: Permission
-    /// The branch runs are cut from; empty is the repository's default branch.
     var base: String
     var schedule: Schedule
     var window: AutomationWindow?
     var skipWhileRunning: Bool
-    /// Skip a scheduled run while the engine's usage is above these percentages.
     var maxFiveHour: Double?
     var maxWeek: Double?
     var enabled: Bool
     var createdAt: Double
-    /// Nil while disabled, and always for a manual schedule.
     var nextRun: Double?
     var lastRun: LastRun?
 
@@ -162,7 +151,6 @@ enum AutomationText {
         return "\(base) · \(window.start)–\(window.end)\(d.isEmpty ? "" : ", \(d)")"
     }
 
-    /// Consecutive start days read as a range; Sunday comes last in the week.
     private static func windowDays(_ list: [Int]) -> String {
         let sorted = [1, 2, 3, 4, 5, 6, 0].filter(list.contains)
         var groups: [String] = []
@@ -181,7 +169,6 @@ enum AutomationText {
         t.wholeMatch(of: #/([01]\d|2[0-3]):[0-5]\d/#) == nil
     }
 
-    /// Why a schedule cannot be saved, or nil.
     static func problem(_ s: Schedule, window: AutomationWindow?) -> String? {
         switch s {
         case .interval(let every, _): if every < 1 { return "The interval must be at least 1." }
@@ -210,7 +197,6 @@ enum AutomationText {
         cal.dateComponents([.day], from: cal.startOfDay(for: from), to: cal.startOfDay(for: to)).day ?? 0
     }
 
-    /// When the next run is due: relative when close, by day and time when not. Times in ms.
     static func next(_ next: Double?, enabled: Bool, now: Double, calendar cal: Calendar = .current) -> String {
         guard enabled, let next else { return "off" }
         let diff = next - now
@@ -239,7 +225,6 @@ enum AutomationText {
         return "\(Int(diff / (24 * hour))) d ago"
     }
 
-    /// A run by when it started: the time today, the day this week, the date before that.
     static func runTime(_ at: Double, now: Double, calendar cal: Calendar = .current) -> String {
         let when = Date(timeIntervalSince1970: at / 1000)
         let days = dayGap(when, Date(timeIntervalSince1970: now / 1000), cal)
@@ -249,14 +234,12 @@ enum AutomationText {
         return "\(c.day ?? 1) \(months[(c.month ?? 1) - 1]) \(clock(when, cal))"
     }
 
-    /// The schedule, and when it runs next.
     static func parts(_ a: Automation, now: Double, calendar: Calendar = .current) -> (String, String) {
         if a.schedule == .manual { return ("Manual", a.enabled ? "runs when started" : "off") }
         let n = a.enabled && a.nextRun != nil ? "next \(next(a.nextRun, enabled: true, now: now, calendar: calendar))" : "off"
         return (describe(a.schedule, window: a.window), n)
     }
 
-    /// yardd's skip reasons, cut to what fits a row.
     static func shortReason(_ reason: String) -> String {
         if reason.hasPrefix("the previous run is still going") { return "previous run busy" }
         if let m = reason.firstMatch(of: #/^\S+ (5-hour|weekly|monthly|billing-period) usage (\d+%) is above/#) {
@@ -292,20 +275,16 @@ enum RunOutcome: String, Sendable {
     }
 }
 
-/// The one line an automation's row leads with: a run going now, else how the last one went.
 struct RunStatus: Equatable {
     enum Tone: Equatable { case live, approval, ok, warn, bad, quiet }
     var tone: Tone
     var text: String
-    /// The run the line opens, if it has one.
     var runId: String?
 
-    /// How long a run ran, or has run so far (ms).
     static func took(_ s: SessionMeta, now: Double) -> Double {
         max(0, (s.isBusy ? now : s.finishedAt ?? s.updatedAt) - s.createdAt)
     }
 
-    /// `runs` newest first.
     init(_ a: Automation, runs: [SessionMeta], now: Double) {
         if let live = runs.first(where: \.isBusy) {
             let took = duration(Self.took(live, now: now))
@@ -325,7 +304,6 @@ struct RunStatus: Equatable {
             }
             return
         }
-        // A remote run's session id carries its host prefix; the saved one may not.
         let sid = a.lastRun?.sessionId
         let run: SessionMeta?
         if let sid { run = runs.first { $0.id == sid || $0.id.hasSuffix("~\(sid)") } } else { run = runs.first }
@@ -352,8 +330,6 @@ struct RunStatus: Equatable {
     }
 }
 
-/// Which usage limits can skip a run of an engine (yardd's `automations::usage_reason`):
-/// Grok has one credit allowance and no 5-hour window; OpenCode and Gemini report none.
 struct UsageCaps: Equatable {
     var fiveHour: Bool
     var week: Bool

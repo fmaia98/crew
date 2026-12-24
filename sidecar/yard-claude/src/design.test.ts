@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { createDesign, designAvailable, designPrompt, type DesignLine } from "./design";
+import { createDesign, type DesignLine, designAvailable, designPrompt } from "./design";
 
-// The artifact messages of a real design turn (2026-12-05, claude 2.1.337,
-// SDK 0.3.323, Opus 5.5 on a Max plan): "a single 390x844 frame saying
-// hello". Trimmed to the Artifact and claude-artifacts calls, their results
-// (cut short), session_metadata and task_started.
 const REAL = readFileSync(new URL("./design.fixture.jsonl", import.meta.url), "utf8")
   .split("\n")
   .filter(Boolean)
@@ -28,7 +24,14 @@ describe("design stream", () => {
 
   test("a refused publish changed nothing, so it is not reported", () => {
     const lines = run([
-      { type: "assistant", message: { content: [{ type: "tool_use", id: "p1", name: "mcp__claude-artifacts__publish_files", input: { files: [{ as: "project/A.dc.html", path: "/x/A.dc.html" }] } }] } },
+      {
+        type: "assistant",
+        message: {
+          content: [
+            { type: "tool_use", id: "p1", name: "mcp__claude-artifacts__publish_files", input: { files: [{ as: "project/A.dc.html", path: "/x/A.dc.html" }] } },
+          ],
+        },
+      },
       { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "p1", is_error: true, content: "Error: stale base_version" }] } },
     ]);
     expect(lines).toEqual([]);
@@ -40,7 +43,12 @@ describe("design stream", () => {
   });
 
   test("a subagent's messages are not the session's design", () => {
-    const m = { type: "system", subtype: "session_metadata", parent_tool_use_id: "agent1", metadata: { artifacts: [{ url: "https://claude.ai/artifact/abc", title: "x" }] } };
+    const m = {
+      type: "system",
+      subtype: "session_metadata",
+      parent_tool_use_id: "agent1",
+      metadata: { artifacts: [{ url: "https://claude.ai/artifact/abc", title: "x" }] },
+    };
     expect(run([m])).toEqual([]);
   });
 

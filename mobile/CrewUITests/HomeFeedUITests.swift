@@ -17,7 +17,6 @@ final class HomeFeedUITests: XCTestCase {
         preview.lifetime = .keepAlways
         add(preview)
 
-        // The coding detail stays collapsed inline inside "What I did" until expanded.
         XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
         let steps = app.buttons["What I did, a step failed"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
@@ -113,7 +112,6 @@ final class HomeFeedUITests: XCTestCase {
         app.launchArguments = ["-demo", "-screen", "home"]
         app.launch()
 
-        // Sessions live under the bar's Sessions tab now.
         let sessions = app.buttons["Sessions"]
         XCTAssertTrue(sessions.waitForExistence(timeout: 15))
         sessions.tap()
@@ -148,8 +146,6 @@ final class HomeFeedUITests: XCTestCase {
         let automations = app.buttons["Automations"]
         XCTAssertTrue(bar.exists && sessions.exists && automations.exists)
         XCTAssertTrue(app.buttons["Search"].exists)
-        // The bar floats over the list, 16 pt from the screen edge, with the
-        // search button's own circle on the other side of it.
         XCTAssertEqual(bar.frame.midY, sessions.frame.midY, accuracy: 1)
         XCTAssertEqual(app.frame.maxX - app.buttons["Search"].frame.maxX, 16, accuracy: 2)
         XCTAssertTrue(mate.label.contains("Needs you"), "the Reviewer asks to merge: \(mate.label)")
@@ -165,7 +161,6 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["session-row-d1"].firstMatch.waitForExistence(timeout: 15))
         XCTAssertFalse(mate.exists)
-        // The + makes what the tab lists: on Sessions, a session, not a mate.
         let plus = app.buttons["New session"]
         XCTAssertTrue(plus.exists)
         XCTAssertFalse(app.buttons["New mate"].exists)
@@ -214,7 +209,6 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(conversation.waitForExistence(timeout: 10))
         XCTAssertTrue(app.textFields["slack-conversation-C01"].exists)
 
-        // The conversation uses the detail column, so going back returns to the home feed.
         let back = conversation.buttons["BackButton"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()

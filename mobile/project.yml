@@ -4,8 +4,6 @@ options:
   deploymentTarget:
     iOS: "26.0"
 packages:
-  # The terminal emulator for a session's terminals (MIT). 1.10 is the newest
-  # release without a build-tool plugin, which xcodebuild would not run unattended.
   SwiftTerm:
     url: https://github.com/migueldeicaza/SwiftTerm
     exactVersion: 1.10.0
@@ -37,7 +35,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad:
+          [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSMicrophoneUsageDescription: Dictate messages and talk to your Crew sessions.
         NSSpeechRecognitionUsageDescription: Turn your speech into messages for your Crew sessions.
         NSLocalNetworkUsageDescription: Connect to your Crew host on your private network.

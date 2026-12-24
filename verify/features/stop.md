@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### stop-slow-turn
+
 A turn that honours interrupts stops at once: the Stop button goes away and
 the session is idle. The cut-off text is marked "Stopped after …" under it,
 even though a turn with no tool calls has no work-log fold to carry the label.
@@ -31,6 +32,7 @@ yv state --expect '{"sessions":[{"id":"{{slow_sid}}","status":"idle"}]}'
 ```
 
 ### stop-stuck-codex-turn
+
 A Codex turn that ignores Stop is closed by yardd within about 5 s, with a note.
 
 ```sh
@@ -40,6 +42,7 @@ yv state --expect '{"sessions":[{"id":"{{stuck_sid}}","status":"idle"}]}'
 ```
 
 ### stop-stuck-claude-turn
+
 A Claude sidecar that ignores Stop is killed; the next message starts a new one.
 
 ```sh
@@ -48,6 +51,7 @@ yv drive 'session:{{cstuck_sid}}' --viewport desktop --steps '[{"click":{"role":
 ```
 
 ### stop-stuck-opencode-turn
+
 An OpenCode turn that ignores Stop is ended by yardd within about 5 s, with a
 note. What it had written stays in that turn: the next answer starts clean
 (it used to read "WorkingEcho: …").
@@ -59,6 +63,7 @@ yv drive 'session:{{ocstuck_sid}}' --viewport desktop --steps '[{"expect":"css:.
 ```
 
 ### stuck-opencode-late-output-is-dropped
+
 An OpenCode turn ended here after Stop can still stream later (its prompt is
 still running on the agent's side). That late output belongs to no turn: it
 is not shown, and it does not run into the next answer. Output that arrives
@@ -71,6 +76,7 @@ yv drive 'session:{{oclate_sid}}' --viewport desktop --steps '[{"expect":"css:.t
 ```
 
 ### stop-while-asking
+
 Stop also ends a turn that is waiting for an approval: the card's buttons go
 away and the session is idle. (The fake Codex does not answer the interrupt
 while it waits, so yardd ends the turn after its grace period.)
@@ -82,6 +88,7 @@ yv state --expect '{"sessions":[{"id":"{{ask_stop_sid}}","status":"idle"}]}'
 ```
 
 ### stop-while-asking-says-not-answered
+
 Viewports: both
 The card of an approval nobody answered says so once its turn ends; it does
 not say "Denied", a choice the user never made. Its command row reads "Did
@@ -95,6 +102,7 @@ yv drive 'session:{{unans_sid}}' --steps '[{"click":"role:button:1 command not r
 ```
 
 ### acp-stop-while-asking-says-not-run
+
 Viewports: both
 The same for an ACP engine (OpenCode), which fails the asked call itself on
 Stop before the turn ends: a command reads "1 command not run" and "Did not
@@ -112,5 +120,6 @@ done
 ```
 
 ## Gotchas
+
 - The Stop button only shows while the session is running or waiting for approval.
 - `role:button:Stop` matches by substring, so it also hits a sidebar row whose title contains "stop" (such as "TEST-stop while asking") and opens that session instead. Use `{"role":"button","name":"Stop","exact":true}`.

@@ -1,13 +1,10 @@
 import SwiftUI
 
-/// Engine, model and effort as the forms pick them: the host's models, with
-/// the effort kept to one the model has.
 struct RunChoice: Equatable {
     var engine: Engine
     var model: String
     var effort: String
 
-    /// A saved model the host does not list stays as it is: a default would switch it on save.
     static func resolve(_ engine: Engine, model: String, effort: String, models: Models) -> RunChoice {
         let list = models[engine] ?? []
         guard let m = model.isEmpty ? (list.first(where: \.isDefault) ?? list.first) : list.first(where: { $0.id == model }) else {
@@ -17,7 +14,6 @@ struct RunChoice: Equatable {
     }
 }
 
-/// The rows a form picks engine, model, effort and permission with.
 struct RunPickers: View {
     let yard: Yard
     let host: String
@@ -52,7 +48,6 @@ struct RunPickers: View {
     }
 }
 
-/// A folder row that opens the host's folder browser (`folderPicker`); `empty` names what no folder means.
 struct FolderRow: View {
     let yard: Yard
     let host: String
@@ -75,7 +70,6 @@ struct FolderRow: View {
 }
 
 extension View {
-    /// The folder browser a `FolderRow` opens; outside the Form, which is lazy.
     func folderPicker(_ picking: Binding<Bool>, yard: Yard, host: String, cwd: Binding<String>) -> some View {
         navigationDestination(isPresented: picking) {
             FolderPicker(yard: yard, host: host, start: cwd.wrappedValue.isEmpty ? (yard.workspace[host] ?? "") : cwd.wrappedValue) { picked in
@@ -86,7 +80,6 @@ extension View {
     }
 }
 
-/// Create or edit an agent: the web form's fields (ui/src/AgentsPage.tsx `AgentForm`).
 struct AgentFormView: View {
     let yard: Yard
     let existing: AgentInfo?
@@ -197,7 +190,6 @@ struct AgentFormView: View {
                         Picker("Host", selection: Binding(get: { host }, set: { h in
                             guard h != host else { return }
                             host = h
-                            // A folder on one host means nothing on another.
                             cwd = ""
                             choice = .resolve(choice.engine, model: choice.model, effort: choice.effort, models: yard.modelsOn(h))
                         })) {
@@ -269,11 +261,9 @@ struct AgentFormView: View {
         ]
         if let existing {
             a["id"] = .string(existing.id)
-            // The agent edits its own memory: send it only when changed here.
             if memory != existing.memory { a["memory"] = .string(memory) }
         } else {
             a["memory"] = .string(memory)
-            // As on the web: a new agent starts with no connectors; the owner adds them.
             a["mcp"] = []
         }
         saving = true

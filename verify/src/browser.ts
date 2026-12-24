@@ -1,14 +1,10 @@
-// `shot` and `drive`: the UI of an isolated yardd in headless Chromium, at
-// fixed viewports, with console errors, page errors and failed API calls
-// (yardd `error` replies and HTTP failures) collected on every run.
-
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
-import { substitute, loadVars } from "./api";
-import { type Args, DEFAULT_ISO, ensureDir, parseJsonArg, readJson, run, sha256, SHARED, STATE, str } from "./common";
+import { type Browser, type BrowserContext, chromium, type Locator, type Page } from "playwright";
+import { loadVars, substitute } from "./api";
+import { type Args, DEFAULT_ISO, ensureDir, parseJsonArg, readJson, run, SHARED, STATE, sha256, str } from "./common";
 import { type Iso, loadIso } from "./iso";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 export const VIEWPORTS = {
   mobile: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
@@ -16,9 +12,7 @@ export const VIEWPORTS = {
 } as const;
 export type ViewportName = keyof typeof VIEWPORTS;
 
-/** Console noise that is not ours. Never add the app's own errors here. */
 const NOISE = [/Download the React DevTools/i, /\[vite\] connect/i];
-/** Replies that carry `error` as an ordinary answer, not a failure. */
 const BENIGN_API = [
   { op: "git.branches", re: /is not a git repository/ },
   { op: "changes", re: /not a git repository/ },
@@ -29,19 +23,12 @@ const SETTLE_MAX_MS = 10000;
 interface Watch {
   consoleErrors: string[];
   pageErrors: string[];
-  /** yardd replies that are errors: `op: error`, or a reply carrying `error`. */
   failedApi: { op: string; for?: string; message: string }[];
   httpFailures: string[];
   lastFrame: number;
   inflight: number;
 }
 
-/**
- * The isolated app talks only to its own yardd. Google Fonts (the UI's Inter
- * and JetBrains Mono) are served from a local cache, fetched once, so
- * screenshots look real without a slow font host stalling navigation; every
- * other outside request is blocked except profile photos from the local Slack fake.
- */
 const FONT_HOSTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const NET_CACHE = () => ensureDir(join(SHARED, "net-cache"));
 
@@ -76,7 +63,6 @@ const thirdParty = (url: string, own: string) => !!url && !url.startsWith(own) &
 function watch(page: Page, own: string): Watch {
   const w: Watch = { consoleErrors: [], pageErrors: [], failedApi: [], httpFailures: [], lastFrame: Date.now(), inflight: 0 };
   page.on("console", (m) => {
-    // A blocked or slow outside resource is not the app's error.
     if (thirdParty(m.location()?.url ?? "", own) && /Failed to load resource/.test(m.text())) return;
     if (m.type() === "error" && !NOISE.some((r) => r.test(m.text()))) w.consoleErrors.push(m.text().slice(0, 500));
   });
@@ -113,7 +99,6 @@ function watch(page: Page, own: string): Watch {
   return w;
 }
 
-/** Waits until no HTTP request is in flight and the WebSocket has been quiet for 700 ms. */
 async function settle(page: Page, w: Watch): Promise<boolean> {
   const end = Date.now() + SETTLE_MAX_MS;
   while (Date.now() < end) {
@@ -123,9 +108,22 @@ async function settle(page: Page, w: Watch): Promise<boolean> {
   return false;
 }
 
-export type Target = string | { role?: string; name?: string; exact?: boolean; text?: string; label?: string; placeholder?: string; testId?: string; css?: string; hasText?: string; within?: Target; nth?: number };
+export type Target =
+  | string
+  | {
+      role?: string;
+      name?: string;
+      exact?: boolean;
+      text?: string;
+      label?: string;
+      placeholder?: string;
+      testId?: string;
+      css?: string;
+      hasText?: string;
+      within?: Target;
+      nth?: number;
+    };
 
-/** role:button:New session, text:Hello, label:Message, placeholder:..., testid:..., css:.x, or an object. */
 export function parseTarget(t: Target): Exclude<Target, string> {
   if (typeof t !== "string") return t;
   const i = t.indexOf(":");
@@ -157,7 +155,6 @@ function locate(page: Page, t: Target): Locator {
   return o.nth !== undefined ? all.nth(o.nth) : all.first();
 }
 
-/** Every visible match of a target. */
 function locateAll(page: Page, t: Target): Locator {
   const o = parseTarget(t);
   const scope: Page | Locator = o.within ? locate(page, o.within) : page;
@@ -170,11 +167,9 @@ function locateAll(page: Page, t: Target): Locator {
   else if (o.css) loc = scope.locator(o.css);
   else throw new Usage(`target ${JSON.stringify(t)} names no locator`);
   if (o.hasText !== undefined) loc = loc.filter({ hasText: o.hasText });
-  // Act on the first visible match: hidden duplicates (menus, the other layout) are common.
   return loc.filter({ visible: true });
 }
 
-/** On a narrow viewport the sidebar is a drawer: open it, as a user would, before using it. */
 async function openDrawer(page: Page): Promise<boolean> {
   const menu = page.getByRole("button", { name: "Open sessions", exact: true }).filter({ visible: true });
   if ((await menu.count()) === 0) return false;
@@ -183,11 +178,9 @@ async function openDrawer(page: Page): Promise<boolean> {
   return true;
 }
 
-/** Opens a route: new, hosts, settings, connectors, agents, automations, session:<id | title text>, or slack:<conversation name>. */
 async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
   if (!page.url().startsWith(iso.url)) {
     await page.goto(iso.url, { waitUntil: "domcontentloaded" });
-    // Attached, not visible: on a phone the sidebar is a closed drawer.
     await page.locator(".sidebar").waitFor({ state: "attached", timeout: 10000 });
     await settle(page, w);
   }
@@ -195,7 +188,6 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
   if (route === "new") {
     await page.getByRole("button", { name: "New session" }).first().click();
   } else if (route === "hosts") {
-    // The footer sits outside the phone drawer. Older builds kept hosts inside it.
     const chip = page.locator(".host-status-chip").first();
     const row = page.locator(".host-row").first();
     if (await chip.count()) {
@@ -207,8 +199,10 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
       await page.getByRole("button", { name: "Manage hosts" }).click();
     }
   } else if (route === "approvals") {
-    // The sidebar row shows while something waits, which is when the page matters.
-    await page.getByRole("button", { name: /^Approvals/ }).first().click();
+    await page
+      .getByRole("button", { name: /^Approvals/ })
+      .first()
+      .click();
   } else if (route === "subscriptions" || route === "sessions") {
     if (drawer) await page.getByRole("button", { name: "Go to session or page" }).click();
     else await page.keyboard.press("Meta+k");
@@ -218,8 +212,6 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
   } else if (route === "settings") {
     await page.getByRole("button", { name: "Settings", exact: true }).first().click();
   } else if (route === "agents") {
-    // The sidebar's Agents row is now a section of conversations; the page is
-    // reached from a new conversation's options.
     await page.getByRole("button", { name: "New conversation options" }).click();
     await page.getByRole("menuitem", { name: "Manage mates" }).click();
   } else if (route === "automations") {
@@ -237,22 +229,20 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     }
     const row = page.locator(".session-row", { hasText: title });
     if ((await row.count()) === 0) {
-      // Archived rows stay hidden until the section opens. Its own toggle:
-      // the Sessions, Pinned and group heads are list toggles too.
       const toggle = page.locator(".archived-dock .list-toggle");
       if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
     }
     if ((await row.count()) === 0) fail("no-session", `no sidebar row for ${title}`, "verify/yv state");
     await row.first().click();
-    // Titles repeat (a hand-off keeps its title), so an id is checked against
-    // the URL the row opened, and the next row with that title is tried.
     if (byId) {
       const want = `#/s/${encodeURIComponent(key)}`;
       const opened = () =>
-        page.waitForFunction((h) => location.hash === h, want, { timeout: 2000 }).then(
-          () => true,
-          () => false,
-        );
+        page
+          .waitForFunction((h) => location.hash === h, want, { timeout: 2000 })
+          .then(
+            () => true,
+            () => false,
+          );
       let found = await opened();
       for (let i = 1; !found && i < (await row.count()); i++) {
         if (drawer) await openDrawer(page);
@@ -262,7 +252,6 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
       if (!found) fail("no-session", `no sidebar row opens ${key} (title ${title})`, "verify/yv state");
     }
   } else if (route.startsWith("slack:")) {
-    // One of the owner's own Slack conversations, by its name in the sidebar.
     const name = route.slice("slack:".length);
     const row = page.locator(".slack-row", { hasText: name });
     if ((await row.count()) === 0) {
@@ -272,9 +261,10 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     if ((await row.count()) === 0) fail("no-session", `no Slack conversation ${name} in the sidebar`, "verify/yv state");
     await row.first().click();
   } else if (route !== "") {
-    throw new Usage(`unknown route ${route}: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`);
+    throw new Usage(
+      `unknown route ${route}: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`,
+    );
   }
-  // Picking a row closes the drawer; a shot taken mid-slide would show it half open.
   if (drawer) await page.locator(".sidebar").waitFor({ state: "hidden", timeout: 5000 });
   await settle(page, w);
 }
@@ -284,7 +274,6 @@ async function fetchTitle(iso: Iso, id: string): Promise<string | null> {
   const ws = await connect(iso.port);
   try {
     await ws.ready();
-    // Remote sessions come in host.snapshot messages shortly after connecting.
     for (let i = 0; i < 30 && !ws.sessions()[id]; i++) await new Promise((r) => setTimeout(r, 100));
     return ws.sessions()[id]?.title ?? null;
   } finally {
@@ -306,14 +295,16 @@ function outDir(a: Args, kind: string): string {
   return dir;
 }
 
-/** PNG width and height from the IHDR chunk. */
 export function pngSize(path: string): { width: number; height: number } {
   const b = readFileSync(path);
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
 }
 
 async function bannerTexts(page: Page): Promise<string[]> {
-  return page.locator(".banner").allInnerTexts().catch(() => []);
+  return page
+    .locator(".banner")
+    .allInnerTexts()
+    .catch(() => []);
 }
 
 interface Capture {
@@ -324,8 +315,6 @@ interface Capture {
 
 async function snap(page: Page, dir: string, label: string, vp: ViewportName, problems: Result["problems"]): Promise<Capture> {
   const file = join(dir, `${label}-${vp}.png`);
-  // Finish CSS transitions first: a shot right after "Open sessions" caught
-  // the phone drawer mid-slide (0.2 s), half off screen, with every step passing.
   await page.screenshot({ path: file, animations: "disabled" });
   const size = pngSize(file);
   const want = VIEWPORTS[vp];
@@ -334,13 +323,15 @@ async function snap(page: Page, dir: string, label: string, vp: ViewportName, pr
   return { viewport: vp, file, size };
 }
 
-/** `YV_FAKE_AUDIO=<file.wav>`: the page's microphone plays that file (and
- *  is granted without a prompt), so a recipe can speak to dictation and
- *  voice mode through the real recording path. */
 function fakeAudioArgs(): string[] {
   const file = process.env.YV_FAKE_AUDIO?.trim();
   if (!file) return [];
-  return ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${file}`, "--autoplay-policy=no-user-gesture-required"];
+  return [
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    `--use-file-for-fake-audio-capture=${file}`,
+    "--autoplay-policy=no-user-gesture-required",
+  ];
 }
 
 async function withBrowser<T>(fn: (b: Browser) => Promise<T>, showScrollbars = false): Promise<T> {
@@ -358,7 +349,6 @@ function summary(w: Watch) {
 
 const dirty = (w: Watch) => w.consoleErrors.length + w.pageErrors.length + w.failedApi.length + w.httpFailures.length > 0;
 
-/** Screenshots of one route at each viewport, with what went wrong on the way. */
 export async function shot(a: Args): Promise<Result> {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const iso = loadIso(name);
@@ -369,7 +359,12 @@ export async function shot(a: Args): Promise<Result> {
   const runs: Record<string, unknown>[] = [];
   await withBrowser(async (browser) => {
     for (const vp of viewports(a)) {
-      const ctx = await browser.newContext({ viewport: { width: VIEWPORTS[vp].width, height: VIEWPORTS[vp].height }, deviceScaleFactor: 2, isMobile: VIEWPORTS[vp].isMobile, hasTouch: VIEWPORTS[vp].hasTouch });
+      const ctx = await browser.newContext({
+        viewport: { width: VIEWPORTS[vp].width, height: VIEWPORTS[vp].height },
+        deviceScaleFactor: 2,
+        isMobile: VIEWPORTS[vp].isMobile,
+        hasTouch: VIEWPORTS[vp].hasTouch,
+      });
       await isolate(ctx, iso);
       const page = await ctx.newPage();
       const w = watch(page, iso.url);
@@ -382,20 +377,37 @@ export async function shot(a: Args): Promise<Result> {
         const cap = await snap(page, dir, label, vp, problems);
         const rec = { ...cap, settled, banners, ms: Date.now() - t0, ...summary(w) };
         runs.push(rec);
-        if (dirty(w)) problems.push({ code: "errors", msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors` });
+        if (dirty(w))
+          problems.push({
+            code: "errors",
+            msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors`,
+          });
       } finally {
         await ctx.close();
       }
     }
   });
-  const result: Result = { ok: problems.length === 0 || (!!a.flags["allow-errors"] && problems.every((p) => p.code === "errors")), route, build: iso.build, dir, shots: runs, problems };
+  const result: Result = {
+    ok: problems.length === 0 || (!!a.flags["allow-errors"] && problems.every((p) => p.code === "errors")),
+    route,
+    build: iso.build,
+    dir,
+    shots: runs,
+    problems,
+  };
   writeFileSync(join(dir, `${label}.json`), JSON.stringify(result, null, 2));
   return result;
 }
 
 export type Step = Record<string, any>;
 
-async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: string; vp: ViewportName; captures: Capture[]; notes: any[]; problems: NonNullable<Result["problems"]>; idx: number }) {
+async function runStep(
+  page: Page,
+  iso: Iso,
+  step: Step,
+  w: Watch,
+  ctx: { dir: string; vp: ViewportName; captures: Capture[]; notes: any[]; problems: NonNullable<Result["problems"]>; idx: number },
+) {
   const timeout = step.timeout ?? 10000;
   if (step.goto !== undefined) return goRoute(page, iso, step.goto, w);
   if (step.resize) {
@@ -410,8 +422,6 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
     await locate(page, step.click).click({ timeout, button: step.button ?? "left" });
     return settle(page, w);
   }
-  // A real pointer resting on the target (hover cards), and a finger on it
-  // (mobile viewport only: its context has touch).
   if (step.hover) {
     await locate(page, step.hover).hover({ timeout });
     return;
@@ -429,22 +439,16 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
     return;
   }
   if (step.type !== undefined) {
-    // Key by key, for widgets that ignore fill (the xterm terminal).
     if (step.target) await locate(page, step.target).click({ timeout });
     await page.keyboard.type(String(step.type), { delay: 10 });
     return;
   }
   if (step.drag) {
-    // HTML5 drag and drop: press on one target, move onto another, release.
-    // `hold` waits over the target before releasing (spring-loaded folders);
-    // `during` screenshots the drag while it is held there.
     if (!step.to) throw new Usage(`drag needs "to", the target to drop on: ${JSON.stringify(step)}`);
     const src = locate(page, step.drag);
     const dst = locate(page, step.to);
     if (!step.hold && !step.during) await src.dragTo(dst, { timeout });
     else {
-      // The first move after the press only starts the drag; the target sees
-      // dragover from the next one on, so arrive in steps and nudge.
       const onto = async (dx: number) => {
         await dst.waitFor({ state: "visible", timeout });
         const b = await dst.boundingBox();
@@ -453,7 +457,6 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
       };
       await src.hover({ timeout });
       await page.mouse.down();
-      // Start the drag where it was picked up: some targets only appear once a drag is on.
       const from = await src.boundingBox();
       if (from) await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 6, { steps: 3 });
       await onto(0);
@@ -467,7 +470,10 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
   }
   if (step.upload) {
     const files = (Array.isArray(step.files) ? step.files : [step.files]).map(String);
-    await page.locator(typeof step.upload === "string" && step.upload.startsWith("css:") ? step.upload.slice(4) : 'input[type="file"]').first().setInputFiles(files, { timeout });
+    await page
+      .locator(typeof step.upload === "string" && step.upload.startsWith("css:") ? step.upload.slice(4) : 'input[type="file"]')
+      .first()
+      .setInputFiles(files, { timeout });
     return settle(page, w);
   }
   if (step.press) {
@@ -482,7 +488,6 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
   if (step.expect) {
     const loc = locate(page, step.expect);
     if (step.visible === false || step.count === 0) {
-      // filter({visible}) means "no visible match" is the hidden state.
       const deadline = Date.now() + timeout;
       while ((await loc.count()) > 0) {
         if (Date.now() > deadline) throw new Error(`expected ${JSON.stringify(step.expect)} to be absent or hidden`);
@@ -510,8 +515,6 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
       if (got !== step.enabled) throw new Error(`expected ${JSON.stringify(step.expect)} to be ${step.enabled ? "enabled" : "disabled"}`);
     }
     if (step.count !== undefined) {
-      // The first match being visible says nothing of the rest: a remounted
-      // image has no size until it decodes. Poll like "text" does.
       const all = locateAll(page, step.expect);
       const deadline = Date.now() + timeout;
       let n = await all.count();
@@ -522,9 +525,6 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
       if (n !== step.count) throw new Error(`expected ${step.count} visible ${JSON.stringify(step.expect)}, found ${n}`);
     }
     if (step.inViewport) {
-      // An anchored panel is placed after it first paints (and again after a
-      // resize), so one early box can sit off screen for a frame. Poll like
-      // "text" does; only where it settles counts.
       const vp = page.viewportSize()!;
       const inside = (b: Awaited<ReturnType<typeof loc.boundingBox>>) =>
         !!b && b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width + 1 && b.y + b.height <= vp.height + 1;
@@ -534,8 +534,7 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
         await page.waitForTimeout(100);
         box = await loc.boundingBox();
       }
-      if (!inside(box))
-        throw new Error(`expected ${JSON.stringify(step.expect)} inside the ${vp.width}x${vp.height} viewport, box ${JSON.stringify(box)}`);
+      if (!inside(box)) throw new Error(`expected ${JSON.stringify(step.expect)} inside the ${vp.width}x${vp.height} viewport, box ${JSON.stringify(box)}`);
     }
     return;
   }
@@ -564,7 +563,6 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
   throw new Usage(`unknown step ${JSON.stringify(step)}: goto click hover tap fill select type press drag wait expect upload shot aria eval reload`);
 }
 
-/** Scripted interaction. On failure: a screenshot, an accessibility snapshot and the reason. */
 export async function drive(a: Args): Promise<Result> {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const iso = loadIso(name);
@@ -605,13 +603,32 @@ export async function drive(a: Args): Promise<Result> {
             if (e instanceof Usage) throw e;
             const shotFile = join(dir, `fail-${vp}-step${i}.png`);
             await page.screenshot({ path: shotFile }).catch(() => {});
-            const aria = await page.locator("body").ariaSnapshot().catch(() => "");
-            failed = { step: i, action: steps[i], reason: String(e?.message ?? e).split("\n")[0].slice(0, 500), screenshot: shotFile, aria: aria.slice(0, 6000) };
-            problems.push({ code: "step-failed", msg: `${vp}: step ${i} ${JSON.stringify(steps[i])}: ${failed.reason}`, hint: `see ${shotFile} and the aria snapshot` });
+            const aria = await page
+              .locator("body")
+              .ariaSnapshot()
+              .catch(() => "");
+            failed = {
+              step: i,
+              action: steps[i],
+              reason: String(e?.message ?? e)
+                .split("\n")[0]
+                .slice(0, 500),
+              screenshot: shotFile,
+              aria: aria.slice(0, 6000),
+            };
+            problems.push({
+              code: "step-failed",
+              msg: `${vp}: step ${i} ${JSON.stringify(steps[i])}: ${failed.reason}`,
+              hint: `see ${shotFile} and the aria snapshot`,
+            });
             break;
           }
         }
-        if (dirty(w) && !allowErrors) problems.push({ code: "errors", msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors` });
+        if (dirty(w) && !allowErrors)
+          problems.push({
+            code: "errors",
+            msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors`,
+          });
       } catch (e) {
         if (e instanceof Usage) throw e;
         failed = failed ?? { step: st.idx, reason: String((e as any)?.message ?? e).slice(0, 500) };
@@ -634,7 +651,6 @@ export async function drive(a: Args): Promise<Result> {
   return result;
 }
 
-/** mp4 when ffmpeg is installed (GitHub plays it inline); otherwise the webm. */
 function toMp4(webm: string): string {
   const mp4 = webm.replace(/\.webm$/, ".mp4");
   const r = run(["ffmpeg", "-y", "-loglevel", "error", "-i", webm, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4]);

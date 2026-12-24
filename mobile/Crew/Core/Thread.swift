@@ -1,8 +1,5 @@
 import Foundation
 
-// What a session's thread shows, built from its events. A port of
-// `applyEvent` in ui/src/protocol.ts; keep the two in step.
-
 enum ToolState: String, Sendable { case running, ok, failed }
 enum Asked: String, Sendable { case waiting, denied, unanswered }
 
@@ -71,8 +68,6 @@ enum ThreadReducer {
         return 0
     }
 
-    /// Where an item with this engine id sits in the current turn, or nil.
-    /// Engines may reuse ids across turns, so only the current turn counts.
     static func inTurn(_ items: [Item], _ match: (Item) -> Bool) -> Int? {
         for i in stride(from: items.count - 1, through: 0, by: -1) {
             if items[i].startsTurn { return nil }
@@ -91,7 +86,6 @@ enum ThreadReducer {
         }
     }
 
-    // Replaying a long turn must not copy the growing row array on every event.
     static func apply(_ items: inout [Item], _ ev: JSON, seq: Int) {
         let key = "e\(seq)"
         switch ev["type"].text {
@@ -119,7 +113,6 @@ enum ThreadReducer {
             var tool = ToolItem(key: key, itemId: ev["itemId"].text, toolKind: ev["kind"].text, title: ev["title"].text, detail: ev["detail"].text, state: .running)
             tool.agent = ev["agent"].string
             tool.parent = ev["parent"].string
-            // A provider can resume the same subagent in a later turn.
             if tool.agent != nil, let i = items.firstIndex(where: { if case .tool(let t) = $0 { return t.agent != nil && t.itemId == tool.itemId }; return false }),
                case .tool(let old) = items[i] {
                 tool.key = old.key
@@ -127,7 +120,6 @@ enum ThreadReducer {
                 items[i] = .tool(tool)
                 return
             }
-            // Some engines ask before they announce the call.
             let from = turnStart(items)
             for i in stride(from: items.count - 1, through: from, by: -1) {
                 if case .approval(let a) = items[i], a.itemId == tool.itemId {
@@ -196,7 +188,6 @@ enum ThreadReducer {
         case "turn_completed":
             let status = ev["status"].text
             let open = items.lastIndex(where: { if case .turn = $0 { return true }; return false })
-            // A background subagent goes on after a completed turn.
             var goesOn = Set<String>()
             if status == "completed" {
                 for it in items { if case .tool(let t) = it, t.agent != nil, t.state == .running { goesOn.insert(t.itemId) } }
@@ -220,7 +211,6 @@ enum ThreadReducer {
                 }
             }
         case "error":
-            // Codex reports a failed turn twice: as an error and as the turn's end.
             let message = ev["message"].text
             if case .error(_, let last)? = items.last, last == message { return }
             items.append(.error(key: key, message: message))
@@ -233,7 +223,6 @@ enum ThreadReducer {
         }
     }
 
-    /// Marks approvals as sent until yardd resolves them, so a second tap sends nothing.
     static func deciding(_ items: [Item], requestId: String) -> [Item] {
         items.map {
             if case .approval(var a) = $0, a.requestId == requestId { a.sending = true; return .approval(a) }
@@ -241,7 +230,6 @@ enum ThreadReducer {
         }
     }
 
-    /// yardd refused a decision: every waiting card gets its buttons back.
     static func releaseApprovals(_ items: [Item]) -> [Item] {
         items.map {
             if case .approval(var a) = $0, a.sending { a.sending = false; return .approval(a) }
@@ -250,8 +238,6 @@ enum ThreadReducer {
     }
 }
 
-/// One session's thread: `next` is the seq of the next event expected; until
-/// the history arrives (`next == nil`), live events wait in `early`.
 struct ThreadState: Equatable, Sendable {
     var next: Int?
     private(set) var start = 0
@@ -284,7 +270,7 @@ struct ThreadState: Equatable, Sendable {
 
     mutating func event(_ ev: JSON, seq: Int) {
         guard let n = next else { early.append((seq, ev)); return }
-        guard seq == n else { return } // already applied through history
+        guard seq == n else { return }
         ThreadReducer.apply(&items, ev, seq: seq)
         boards.record(ev)
         next = n + 1

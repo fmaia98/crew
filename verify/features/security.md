@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### foreign-origin-refused
+
 A WebSocket upgrade from another site's origin gets 403.
 
 ```sh
@@ -29,6 +30,7 @@ test "$code" = 403
 ```
 
 ### own-origin-accepted
+
 The page's own origin upgrades (101).
 
 ```sh
@@ -38,6 +40,7 @@ test "$code" = 101
 ```
 
 ### host-header-not-trusted
+
 An Origin that only matches a forged Host header is still refused (DNS rebinding).
 
 ```sh
@@ -47,6 +50,7 @@ test "$code" = 403
 ```
 
 ### binds-loopback
+
 The daemon listens on 127.0.0.1 only.
 
 ```sh
@@ -56,6 +60,7 @@ ss -ltn | grep -q "127.0.0.1:$P "
 ```
 
 ### agent-markup-is-text
+
 Markup in agent output shows as text and never runs.
 
 ```sh
@@ -64,4 +69,5 @@ yv drive 'session:{{xss_sid}}' --steps '[{"expect":"css:.thread","text":"<img sr
 ```
 
 ## Gotchas
+
 - Scripts (and `yv`) send no Origin header; yardd allows that on purpose.

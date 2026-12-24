@@ -22,6 +22,7 @@ yv iso down
 ## Recipes
 
 ### new-session-queues
+
 A new session waits with its reason shown, and the sidebar says Queued.
 
 ```sh
@@ -31,6 +32,7 @@ yv drive 'session:{{q_sid}}' --steps '[{"expect":"css:.queued-line","text":"Queu
 ```
 
 ### start-anyway
+
 "Start anyway" runs the queued prompt.
 
 ```sh
@@ -40,6 +42,7 @@ yv state --expect '{"sessions":[{"id":"{{q2_sid}}","status":"idle"}]}'
 ```
 
 ### double-click-start-anyway
+
 A double click on "Start anyway" starts the session once and shows no error:
 the button is disabled from the first click until the session leaves the
 queue. (It used to stay live, and the second click got "this session is not
@@ -53,6 +56,7 @@ yv state --expect '{"sessions":[{"id":"{{q3_sid}}","status":"idle"}]}'
 ```
 
 ### agent-queues-and-starts-anyway
+
 Viewports: desktop
 An agent's first message goes through the same guard: under pressure it
 waits with "Queued: …" and Start anyway, and Start anyway answers it.
@@ -63,6 +67,7 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:New conversation
 ```
 
 ### queued-session-composer-says-start-first
+
 A queued session takes no messages until it starts (yardd answers "this
 session is queued; start it first"), so Send stays disabled. The message box
 says so: it read "Reply", and typing plus Enter did nothing, with no reason
@@ -75,6 +80,7 @@ yv state --expect '{"sessions":[{"id":"{{q4_sid}}","status":"queued"}]}'
 ```
 
 ### hosts-page-shows-pressure
+
 The Hosts page says the host is under pressure on its card, and its Details
 say why new sessions wait.
 
@@ -83,6 +89,7 @@ yv drive hosts --steps '[{"expect":{"css":".host-summary .host-state-busy"},"tex
 ```
 
 ## Gotchas
+
 - Queued sessions survive a restart and keep their prompt.
 - One `drive` with both viewports runs them one after the other against the
   same daemon. A step that changes the session (Start anyway, Send) leaves the

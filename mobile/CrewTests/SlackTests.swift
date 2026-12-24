@@ -34,8 +34,6 @@ final class SlackTests: XCTestCase {
         XCTAssertNil(PromptSkill.query("/tmp/file"))
     }
 
-    // MARK: Markup
-
     func testParsesSlackMarkup() {
         XCTAssertEqual(SlackText.parse("*bold* and _it_ ~no~ `x<y`"), [
             .bold([.text("bold")]), .text(" and "), .italic([.text("it")]), .text(" "), .strike([.text("no")]), .text(" "), .code("x<y"),
@@ -48,18 +46,14 @@ final class SlackTests: XCTestCase {
         XCTAssertEqual(SlackText.parse(":tada: :thumbsup::skin-tone-3: :nope:"), [
             .emoji(name: "tada", char: "🎉"), .text(" "), .emoji(name: "thumbsup::skin-tone-3", char: "👍"), .text(" "), .emoji(name: "nope", char: nil),
         ])
-        // Not markup: a mark inside a word, an unsafe link.
         XCTAssertEqual(SlackText.parse("snake_case_name <javascript:alert(1)|x>"), [.text("snake_case_name x")])
         XCTAssertEqual(SlackText.plain("*Hi* <@U1>  :wave:\nthere", names: ["U1": "Ana"]), "Hi @Ana 👋 there")
     }
-
-    // MARK: Pages
 
     func testMergesPagesAndLiveMessages() {
         let first = SlackState.merge(nil, [message("2.0"), message("1.0")], users: ["U1": "Ana"], faces: [:], more: true, older: false)
         XCTAssertEqual(first.messages.map(\.ts), ["1.0", "2.0"])
         XCTAssertTrue(first.more)
-        // A fresh newest page keeps what was known; an older page sets it.
         let again = SlackState.merge(first, [message("2.0", text: "edited")], users: [:], faces: [:], more: false, older: false)
         XCTAssertTrue(again.more)
         XCTAssertEqual(again.messages.last?.text, "edited")
@@ -96,8 +90,6 @@ final class SlackTests: XCTestCase {
         XCTAssertEqual(SlackLayout.initials("Ana Lima"), "AL")
         XCTAssertEqual(SlackLayout.initials("#deploys"), "DE")
     }
-
-    // MARK: Reply box
 
     func testMentions() {
         let scout = SlackMentionable(id: "scout", name: "Scout", handle: "scout", person: false, face: "")
@@ -138,8 +130,6 @@ final class SlackTests: XCTestCase {
         XCTAssertNil(SlackCompose.linkURL("/path.x"))
     }
 
-    // MARK: The store
-
     func testTheStoreFollowsYardd() async throws {
         let t = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: t)
@@ -165,7 +155,6 @@ final class SlackTests: XCTestCase {
         t.say(["op": "slack.inbox", "conversations": [["team": "T", "id": "D1", "kind": "im", "name": "Ana", "unread": 0]]])
         XCTAssertEqual(yard.slack.unread, 0)
 
-        // The reply box's send: mentions and people go with it; a refusal comes back as words.
         let sending = Task { await yard.slackSend(team: "T", channel: "D1", text: "@scout look", thread: "3.0", mentions: ["scout"], people: ["UANA"]) }
         try await Task.sleep(for: .milliseconds(50))
         let sent = try XCTUnwrap(t.sent.last)
@@ -190,7 +179,6 @@ final class SlackTests: XCTestCase {
         XCTAssertEqual(yard.slack.inbox.count, 1)
         yard.slackRead(team: "T", channel: "D1", ts: "5.0")
         XCTAssertEqual(t.sent.last?["host"], "box")
-        // This yardd's own pages are not that host's.
         t.say(["op": "slack.inbox.messages", "team": "T", "channel": "D1", "messages": [["ts": "1.0", "user": "U1"]]])
         XCTAssertNil(yard.slack.pages["T/D1"])
         t.say(["op": "slack.inbox.messages", "hostId": "box", "team": "T", "channel": "D1", "messages": [["ts": "1.0", "user": "U1"]]])

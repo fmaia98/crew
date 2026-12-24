@@ -20,6 +20,7 @@ yv iso down
 ## Recipes
 
 ### usage-bar-at-the-bottom
+
 Viewports: both
 The bar sits at the bottom of the main column, one chip per account, every
 chip on screen without opening anything. The Codex chip opens its card with
@@ -31,6 +32,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:cont
 ```
 
 ### usage-bar-includes-opencode
+
 Viewports: both
 An installed OpenCode account has a bottom bar chip even before a Go key is connected.
 
@@ -39,6 +41,7 @@ yv drive new --steps '[{"click":"role:button:OpenCode · Default usage"},{"expec
 ```
 
 ### signed-in-opencode-go-usage
+
 Viewports: both
 An OpenCode 2 Console account fills the chip and the three windows without a separate Go key. Refresh reads the same account through the CLI without starting a turn.
 
@@ -50,6 +53,7 @@ yv drive new --iso map-opencode-usage --steps '[{"expect":"role:button:OpenCode 
 ```
 
 ### usage-card-claude
+
 Viewports: both
 Claude's card shows every reported window and the resets the account holds,
 by kind, with when each must be used.
@@ -60,6 +64,7 @@ yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Defau
 ```
 
 ### picker-has-no-meters
+
 Viewports: both
 Models have no plan meters; usage reports reset times in the account's card:
 one per Codex window, the fake's second limit (TEST-Spark's week) included.
@@ -70,6 +75,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### picker-other-engine-collapsed
+
 In a Codex session the Claude models are folded into one row; clicking it opens them and Escape closes the picker.
 
 ```sh
@@ -77,6 +83,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### picker-current-model-marked
+
 The current model is marked; effort is its own chip, whose menu marks the current one.
 
 ```sh
@@ -84,6 +91,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 ```
 
 ### meters-zero-after-reset
+
 Viewports: both
 Past a reset, the 30-second clock redraws its limit as 0% and keeps unexpired
 weekly usage, in the open card and on the chip.
@@ -94,6 +102,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:butto
 ```
 
 ### claude-usage-after-restart
+
 Viewports: both
 A restart preserves Claude usage without spending a new turn.
 
@@ -104,6 +113,7 @@ yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Defau
 ```
 
 ### strip-names-every-account
+
 Viewports: both
 Every account has its own chip, including Default and an added account reported without a turn.
 The added account is logged in first (the fake Claude's `good-code`): an
@@ -118,6 +128,7 @@ yv drive 'new' --viewport mobile --steps '[{"expect":"role:button:Claude · Defa
 ```
 
 ### picker-names-the-account
+
 Viewports: desktop
 The account chip shows which login is picked separately from the model; choosing another updates that chip.
 
@@ -127,6 +138,7 @@ yv api '{"op":"account.remove","id":"{{work_acct}}"}' --wait '{"op":"accounts"}'
 ```
 
 ### subscriptions-note-names-every-silent-engine
+
 Viewports: both
 The note under the meters names Gemini. Grok reports a credit allowance and
 OpenCode Go reports subscription limits.
@@ -136,6 +148,7 @@ yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"exp
 ```
 
 ### every-window-reset-at-a-glance
+
 Viewports: both
 Every limit window of every engine and account says when it resets: each
 card row ends with its reset time (a time today, else a date; the full
@@ -152,6 +165,7 @@ yv drive 'subscriptions' --viewport mobile --steps '[{"expect":"role:region:Clau
 ```
 
 ### sign-in-from-usage-while-on-hosts
+
 Viewports: both
 Sign in on a signed-out account's card opens Engine logins,
 also when Hosts is already open on another tab. Before the fix, the URL
@@ -166,6 +180,7 @@ yv api '{"op":"account.remove","id":"{{away_acct}}"}' --wait '{"op":"accounts"}'
 ```
 
 ### use-a-claude-reset
+
 Viewports: both
 **Use** on a reset asks first, inline in the card: what it refills ("5-hour
 47% → 0 · Week 17% → 0") and which one it spends. **Use reset** spends it
@@ -181,6 +196,7 @@ grep -q 'reset free_reset_oct_2026' "$(v fake)/sidecar.log"
 ```
 
 ### use-a-codex-reset
+
 Viewports: both
 Codex's free "Full reset" credits are spent the same way
 (`account/rateLimitResetCredit/consume`, the credit that expires first):
@@ -193,6 +209,7 @@ grep -q 'reset RateLimitResetCredit_fake1' "$(v fake)/codex.log"
 ```
 
 ### claude-resumes-after-the-five-hour-limit
+
 Viewports: both
 The interrupted conversation shows the five-hour reset time. Crew continues
 that conversation when the reset arrives, unless the user cancels.
@@ -219,6 +236,7 @@ yv drive 'session:{{cancel_chat}}' --viewport desktop --out .verify/claude-quota
 ```
 
 ## Gotchas
+
 - Claude's resets are read from the claude.ai usage endpoint with the account's own login (Keychain on macOS, `.credentials.json` elsewhere) and only for Claude Code's terminal User-Agent (`claude-cli/<v> (external, cli)`); any other answers "ineligible: surface". The endpoint is rate limited (429 after a burst of probes), so yardd reads the resets at most every 30 minutes per account, plus on Refresh, a new login and right after a reset. Not read through a real Mac Keychain yet: only the Linux file path was exercised against a real account.
 - Grok's allowance comes from its agent's `_x.ai/billing` (no turn), read at
   start, every 10 minutes, after a sign-in and after each Grok turn. The

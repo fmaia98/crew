@@ -26,7 +26,6 @@ enum SlackRoute: Hashable {
     case thread(team: String, channel: String, ts: String)
 }
 
-/// A person's (or an app's) picture; their initials when there is none or it does not load.
 struct SlackFace: View {
     let name: String
     let src: String

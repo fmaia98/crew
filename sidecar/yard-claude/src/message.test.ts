@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_INLINE_BYTES, userMessage, type Attachment } from "./message";
+import { type Attachment, MAX_INLINE_BYTES, userMessage } from "./message";
 
 const png: Attachment = { id: "a1", name: "shot.png", mime: "image/png", size: 4, path: "/d/attachments/a1/shot.png" };
 const notes: Attachment = { id: "a2", name: "notes.txt", mime: "text/plain", size: 2048, path: "/d/attachments/a2/notes.txt" };

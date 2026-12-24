@@ -1,19 +1,15 @@
-// `annotate`: before/after crops with a highlight box and captions, for PR
-// bodies. Rendered as HTML in Chromium, so no image library is needed.
-
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { pngSize } from "./browser";
 import { type Args, ensureDir, need, STATE, str } from "./common";
-import { Usage, type Result } from "./out";
+import { type Result, Usage } from "./out";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export async function annotate(a: Args): Promise<Result> {
   const before = need(a, "before");
   const after = need(a, "after");
-  // Box in CSS pixels of the page (the screenshots are 2x).
   const dpr = Number(str(a, "dpr", "2"));
   const boxText = str(a, "box");
   const box = boxText ? boxText.split(",").map(Number) : null;
@@ -22,7 +18,6 @@ export async function annotate(a: Args): Promise<Result> {
   const caption = str(a, "caption", "");
   const labels = [str(a, "before-label", "Before")!, str(a, "after-label", "After")!];
   const out = str(a, "out") ?? join(ensureDir(join(STATE, "annotate")), `annotated-${Date.now()}.png`);
-  // Playwright picks the format from the extension, case-sensitively, and crashes on anything else.
   if (!/\.(png|jpe?g)$/.test(out)) throw new Usage("--out is the image file to write, ending in .png or .jpg");
 
   const panel = (file: string, label: string) => {
@@ -60,6 +55,5 @@ export async function annotate(a: Args): Promise<Result> {
   } finally {
     await browser.close();
   }
-  // pngSize reads the PNG header; a JPEG has none.
   return { ok: true, out, ...(out.endsWith(".png") ? { size: pngSize(out) } : {}) };
 }

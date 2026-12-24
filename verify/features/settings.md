@@ -47,6 +47,7 @@ yv iso down
 ## Recipes
 
 ### settings-page
+
 The gear row opens the page (marked active): the Notifications switch, and a
 Show in bottom bar switch per host, all hosts shown at first. The sidebar itself
 has no switch. On a phone the drawer closes once the page opens.
@@ -57,6 +58,7 @@ yv drive settings --viewport mobile --steps '[{"expect":"role:heading:Settings"}
 ```
 
 ### hide-this-mac
+
 Turning This Mac (here `iso-host`) off removes its row from the sidebar and
 keeps the remote's; after a reload it is still off and still hidden. The Hosts
 page (Manage hosts) still lists it; turning it back on brings the row back.
@@ -67,6 +69,7 @@ yv drive settings --viewport mobile --steps '[{"click":"role:switch:Show iso-hos
 ```
 
 ### strip-from-shown-hosts
+
 Viewports: both
 The usage bar reads only shown hosts; the dedicated Subscriptions page keeps all accounts discoverable even when every sidebar host is hidden. Hiding This Mac drops its report (Default's 47%) and keeps the remote's (TEST-Work, Codex); hiding every host leaves no bar; Subscriptions (page search, route `subscriptions`) still has every window.
 
@@ -76,6 +79,7 @@ yv drive 'settings' --viewport mobile --steps '[{"click":"role:switch:Show iso-h
 ```
 
 ### long-host-name
+
 Viewports: both
 A 40-character host name (the most a name allows) in the Sidebar card is cut
 with an ellipsis like the sidebar's own host row, and its cloud icon stays
@@ -90,6 +94,7 @@ yv api '{"op":"host.remove","hostId":"{{long_host}}"}' --wait '{"op":"hosts"}'
 ```
 
 ## Gotchas
+
 - Which of two hosts reported last is read from the reports themselves (reset
   times, then use); the fakes always report the same figures, so the tie-breaks
-  are covered by `stripGroups` tests in `ui/src/usage.test.ts`, not here.
+  are covered by `stripGroups` tests in `ui/src/entities/engine/lib/usage.test.ts`, not here.

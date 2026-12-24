@@ -81,6 +81,7 @@ rm -rf "$D"
 ## Recipes
 
 ### mate-thread-in-sidebar
+
 Viewports: both
 A mate’s app can see a thread without a connected personal inbox. Only
 the currently open session is selected, and its origin is visible. The list
@@ -147,6 +148,7 @@ done
 ```
 
 ### mate-thread-twisty-before-the-face
+
 Viewports: both
 A mate with Slack threads folds them with a file-tree twisty in a gutter
 before its face, inside the row: no box behind it, at rest or under the
@@ -189,6 +191,7 @@ yv api '{"op":"agent.delete","id":"{{quiet_mate}}"}'
 ```
 
 ### personal-threads-stay-out-of-the-app
+
 Viewports: both
 With personal Slack connected and its inbox populated, the sidebar shows
 mates. Personal Threads are absent from the sidebar and command palette. An old Threads link opens a new session.
@@ -210,6 +213,7 @@ yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/slack/thr
 ```
 
 ### not-connected
+
 Viewports: both
 Not connected, the card says what it is for, numbers three steps (Token
 first) and asks for the configuration refresh token, with Get config token
@@ -221,6 +225,7 @@ yv drive connectors --viewport mobile --steps '[{"expect":"label:Configuration r
 ```
 
 ### an-agents-own-slack-app
+
 Viewports: both
 Add to Slack, in TEST-Reviewer's header, takes the configuration token and
 makes its own app (@agent in the fake). The page is http, yet Approve in Slack
@@ -245,6 +250,7 @@ done
 ```
 
 ### allow-from-an-agents-app
+
 Viewports: desktop
 A guest's Codex request waits in its DM place. The app DMs its installer with
 all three decisions. A guest's own click is acknowledged and leaves the card
@@ -273,6 +279,7 @@ yv drive connectors --viewport desktop --steps '[{"click":"role:button:Manage ac
 ```
 
 ### answer-in-the-slack-thread
+
 Viewports: both
 A mention of TEST-Reviewer's app in #general goes to a new place session for that thread. The
 answer is posted in that thread through its app and the message ends with
@@ -294,6 +301,7 @@ done
 ```
 
 ### connect-your-slack
+
 Viewports: both
 With a configuration token already given for an agent's app, connecting the
 owner's own Slack starts with one click on the workspace (Another workspace
@@ -313,6 +321,7 @@ curl -sf "$(v slack)/_fake/state" | jq -e '(.manifests | map(select(.oauth_confi
 ```
 
 ### tokens-stay-in-yardd
+
 Viewports: desktop
 The page shows only each of the owner's tokens' kind and last four
 characters; the tokens are in no log line, and their file is readable by its
@@ -328,6 +337,7 @@ ls -l "$(v data)/slack.json" | cut -c1-10 | grep -qx -- "-rw-------"
 ```
 
 ### mixed-sidebar-groups-and-new-dm
+
 Viewports: both
 A mate can be pinned and grouped with a coding session. The grouping survives reload and can be renamed. The menu opens Manage mates and offers no personal DM, even with a connected inbox. Existing clients can still open a DM through the protocol.
 
@@ -347,6 +357,7 @@ yv state --full | jq -e '.snapshot.slackInbox | any(.team == "T0TEST" and .name 
 ```
 
 ### your-direct-messages
+
 Viewports: both
 Connected, a DM can be opened through search. It shows its
 messages grouped by author and day, Slack's markup as text (bold, a link, a
@@ -365,6 +376,7 @@ slack_drive 'TEST-Ana' --viewport mobile --steps '[{"expect":{"css":".slack-mess
 ```
 
 ### a-named-group-dm
+
 Viewports: both
 A group DM someone named in Slack ("Engineering Plan: Cycle 6") shows that
 name in search and as the conversation's heading; Slack's own name for it (`mpdm-…`) never shows.
@@ -382,6 +394,7 @@ done
 ```
 
 ### reply-react-and-read
+
 Viewports: both
 From Crew, as the owner: a message posted in the DM shows at once and
 reaches Slack with his user token (what he typed stays plain text); a
@@ -406,6 +419,7 @@ curl -sf "$(v slack)/_fake/state" | jq -e '.marks | any(.channel == "G0TRIO")'
 ```
 
 ### someone-new-writes
+
 Viewports: desktop
 A first message from someone the owner never wrote to (a DM yardd has not
 seen) comes in live: the new conversation tops the Slack section with one
@@ -422,6 +436,7 @@ slack_drive 'TEST-UNEW' --viewport desktop --steps '[{"expect":{"css":".slack-me
 ```
 
 ### import-all-channels
+
 Viewports: both
 The Channels list scrolls in its own box with the scrollbar clear of the
 switches, and Import all turns every channel that is not imported on at once,
@@ -438,6 +453,7 @@ yv drive connectors --viewport both --steps '[{"click":"role:button:Choose chann
 ```
 
 ### auto-import-new-channels
+
 Viewports: both
 In Choose channels, an "Import new channels" switch sits above the list,
 off at first. Switched on, a channel he joins afterwards comes into the
@@ -461,6 +477,7 @@ slack_drive '#fresh' --viewport both --steps '[{"expect":"role:heading:#fresh"},
 ```
 
 ### import-a-channel
+
 Viewports: both
 Connected, the card says direct messages all come and channels only when
 imported. Choose channels lists the ones he is in (#general, and
@@ -483,6 +500,7 @@ for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break;
 ```
 
 ### the-first-import
+
 Viewports: both
 The first Slack import shows its progress inline. Once it is done the
 Connectors page reports how many conversations synced. Search
@@ -503,6 +521,7 @@ yv drive connectors --viewport desktop --steps '[{"expect":"css:.slack-import-su
 ```
 
 ### messages-as-slack-draws-them
+
 Viewports: both
 A conversation reads like Slack: each day under one line with its date in a
 pill, an author's picture (their initials when they have none; the daemon
@@ -530,6 +549,7 @@ for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break;
 ```
 
 ### format-link-and-mention-people
+
 Viewports: both
 The reply box has Slack's formatting below the text, beside Send: Bold wraps
 the selection in Slack's marks, Link asks for an address and writes the link,
@@ -551,6 +571,7 @@ slack_drive 'TEST-Ana' --viewport mobile --steps '[{"expect":"role:toolbar:Forma
 ```
 
 ### files-images-and-videos
+
 Viewports: both
 A picture someone shares shows in the conversation, drawn from bytes yardd
 fetched as him (the page holds a `blob:` picture and never the file's own
@@ -581,6 +602,7 @@ slack_drive 'TEST-Ana' --viewport mobile --steps '[{"expect":"css:.slack-file-pi
 ```
 
 ### inbox-profile-and-file-permissions
+
 Viewports: both
 If Slack cannot answer the first file permission check, the inbox checks again
 on connection. A shared picture then opens in the app. A post carrying Slack
@@ -603,6 +625,7 @@ slack_drive 'TEST-Ana' --steps '[{"expect":{"css":".slack-message","hasText":"TE
 ```
 
 ### allow-files-for-an-older-app
+
 Viewports: desktop
 A Slack app approved before files were asked for may not read or share
 them: the card says files need his approval, a shared picture is only a
@@ -635,6 +658,7 @@ slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-fil
 ```
 
 ### call-an-agent-from-slack
+
 Viewports: both
 In a Slack conversation's reply box, @ offers the agents whose own app is in
 that workspace; picking one writes its handle, the box says it calls it, and
@@ -660,6 +684,7 @@ curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and 
 ```
 
 ### call-an-agent-on-another-host
+
 Viewports: both
 His Slack is this yardd's; TEST-Far runs on a host (TEST-slack-box, a second
 isolated yardd on the same fake Slack) with its own app there (@test-far, bot
@@ -701,6 +726,7 @@ yv api '{"op":"host.remove","hostId":"{{slack_box}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### reply-box-thread-routes-to-the-apps-host
+
 A channel reply from the owner's Crew inbox tags TEST-Routing, whose
 app lives on another yardd with watching off. Slack delivers the reply as a
 `message` with the sender's app ID and bot ID. The agent answers once as
@@ -743,6 +769,7 @@ yv iso down --name map-slack-remote
 ```
 
 ### pick-an-agent-with-the-keys
+
 Viewports: both
 With two agents' apps in the workspace (TEST-Reviewer, @test-reviewer, bot
 UAGENT; TEST-Reviewer Two, @test-reviewer-two, bot UAGENT2), the reply box's
@@ -787,6 +814,7 @@ yv api '{"op":"slack.app.remove","agentId":"{{reviewer_two}}","ref":"rm-two"}' -
 ```
 
 ### one-icon-per-picture
+
 Viewports: both
 An agent's app gets its face as its icon once: a window of either size works
 out the same picture key, so opening the page at desktop and then at mobile
@@ -813,6 +841,7 @@ yv api '{"op":"slack.app.remove","agentId":"{{painter}}","ref":"rm"}' --wait '{"
 ```
 
 ### one-token-with-a-public-address
+
 Viewports: both
 With a public address for Slack (opt-in, set here by the `slack.publicUrl`
 op; the dialog does not offer it), a new agent's app takes the configuration
@@ -848,6 +877,7 @@ yv api '{"op":"slack.publicUrl","url":"","ref":"pub"}' --wait '{"op":"slack","sl
 ```
 
 ### a-watched-channel
+
 Viewports: both
 Every channel an agent's app is added to is watched: an integration's alert
 there (a `bot_message` with an attachment, no mention) reaches the agent as
@@ -883,6 +913,7 @@ yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"o
 ```
 
 ### a-watched-message-filter
+
 Viewports: both
 Set a phrase in the agent's Slack dialog. A matching integration alert reaches
 the agent as a read-only notice in its Slack place and gets one triage reply
@@ -993,6 +1024,7 @@ yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$
 ```
 
 ### read-in-slack-read-here
+
 Viewports: desktop
 A conversation he reads in Slack itself loses its unread count here: yardd
 asks Slack for the read mark of each conversation that is unread here
@@ -1017,6 +1049,7 @@ curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","chann
 ```
 
 ### your-slack-from-another-device
+
 Viewports: both
 His Slack is connected once, on one yardd, and every window that reaches
 that yardd shows it. Here it is connected on a host (TEST-slack-server, a
@@ -1051,6 +1084,7 @@ yv api '{"op":"host.remove","hostId":"{{slack_server}}"}' --wait '{"op":"hosts"}
 ```
 
 ### double-click-on-disconnect-only-asks
+
 Viewports: both
 A double click on Disconnect (the owner's own Slack) or on a trusted person's
 Remove leaves the ask up and changes nothing. Each turns into its Confirm in
@@ -1077,6 +1111,7 @@ done
 ```
 
 ### cached-threads-and-mentions
+
 Cached replies and mentions remain available to existing clients. A live
 reply from an unimported channel retains its author, preview and focus
 timestamp, as do a DM reply and a standalone mention.
@@ -1101,6 +1136,7 @@ yv api '{"op":"slack.inbox.threads"}' --wait '{"op":"slack.inbox.threads"}' | jq
 ```
 
 ### search-slack-and-open-agent-work
+
 Viewports: both
 Search a cached message in an unimported Slack channel, open the exact
 thread, then open the agent's work for that thread and return to Slack. The
@@ -1124,6 +1160,7 @@ yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions
 ```
 
 ### shared-identity-order
+
 The hub can reconnect and immediately disconnect its Slack account. In a
 single WebSocket write, every shared identity must arrive in order and a
 fresh connection must see no identity after the final withdrawal.
@@ -1133,6 +1170,7 @@ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack shared_slack_identity_update
 ```
 
 ### shared-owner-dm
+
 Viewports: both
 Open an agent connected to Slack and send from Crew. The DM gets the
 new prompt and its answer. A new Slack DM from the installer appears in that
@@ -1155,6 +1193,7 @@ yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":
 ```
 
 ### prompts-to-a-mate-on-a-host-post-as-you
+
 Viewports: both
 His Slack is this yardd's (his Mac); TEST-Far runs on a host (TEST-slack-box,
 a second isolated yardd on the same fake Slack) with its own app there. This
@@ -1182,6 +1221,7 @@ yv drive connectors --viewport both --steps '[{"expect":"text:Prompts to mates o
 ```
 
 ### a-mates-slack-dm-is-the-mate
+
 Viewports: both
 His own Slack lists his DM with a mate's app (the fake's D0OWNER, a DM with
 the bot UAGENT) like any DM, but in Crew that DM is the mate's conversation:
@@ -1215,6 +1255,7 @@ yv state --full | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .unread
 ```
 
 ### a-mirrored-prompt-stays-out-of-the-queue
+
 Viewports: both
 A Crew prompt appears once while the mate is working. Slack echoes the
 mirrored DM with its original timestamp, and the echo stays out of the queue.
@@ -1246,6 +1287,7 @@ yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"ev
 ```
 
 ### opening-a-mate-shows-its-conversation
+
 Viewports: both
 Opening a mate with an existing conversation keeps its Slack thread list out
 of the conversation. The dedicated Slack sessions button still opens the list.

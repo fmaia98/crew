@@ -22,6 +22,7 @@ yv iso down
 ## Recipes
 
 ### setup-entry-points
+
 Viewports: both
 The shortcut is present on new and existing sessions. It opens the persistent
 Hosts card, which offers the public TestFlight beta with no configuration.
@@ -36,6 +37,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:button:Set up iPhone a
 ```
 
 ### qr-for-the-hosts-address
+
 Viewports: both
 The desktop app's page is on loopback, which a phone cannot open, so the card
 uses the HTTPS address the host serves its page at (`YARD_ALLOW_ORIGIN`): a
@@ -52,6 +54,7 @@ yv iso down --name phoneaddr
 ```
 
 ### qr-opens-a-page-safari-can-show
+
 Viewports: mobile
 The QR code is the host's own `https://…/?phone` page, because the iPhone
 Camera offers nothing for a `switchyard://` code while the app is not
@@ -64,6 +67,7 @@ yv drive hosts --viewport mobile --steps '[{"eval":"(location.href = \"/?phone&t
 ```
 
 ### phone-workspace
+
 Viewports: mobile
 All workspace tabs can be reached and the conversation can be reopened without
 losing its composer. The terminal starts only when opened.
@@ -73,6 +77,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"fill":"label:Messa
 ```
 
 ### workspace-button-text-centered
+
 Viewports: mobile
 The session header's Workspace button reads on the same line as Delete. Its
 text used to sit at the top of the button, 6 px above Delete, because the
@@ -83,6 +88,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:butt
 ```
 
 ### successful-connection-removes-shortcuts
+
 Viewports: both
 A native connection is persisted by the hub. Reloading and reopening another
 session retains setup status; Hosts keeps its card for additional devices.
@@ -95,6 +101,7 @@ yv drive hosts --steps '[{"expect":"role:status","text":"iPhone · last seen"},{
 ```
 
 ### push-alert-content
+
 Viewports: none
 A simulated APNs receiver checks the session hash, private and named alerts,
 questions, approvals, completion, failure and invalid tokens.
@@ -104,6 +111,7 @@ CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::tests
 ```
 
 ### native-device (manual: requires a signed build and physical iPhone)
+
 Follow `mobile/README.md` for device voice, permissions, attachments, lifecycle,
 network and TestFlight checks. Swift unit tests cover host and deep-link
 validation, the thread built from recorded yardd messages, and the voice rules.

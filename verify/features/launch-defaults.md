@@ -24,6 +24,7 @@ yv iso down --name map-launch-defaults-remote
 ## Recipes
 
 ### independent-defaults
+
 Viewports: both
 Save a model/host default, reload Settings and New session: both show it.
 There is no Switchy defaults row any more.
@@ -39,6 +40,7 @@ yv drive settings --viewport mobile --steps "$(jq -nc --argjson a "$A" --argjson
 ```
 
 ### effort-menu-stays-on-screen
+
 Viewports: both
 The effort menu opens fully on screen in the defaults row. (On a 390 px
 phone the effort chip comes last in the row, and its menu hung from the chip's
@@ -50,6 +52,7 @@ yv drive settings --steps '[{"click":"css:section[aria-labelledby=\"defaults-ses
 ```
 
 ### reset-defaults
+
 Viewports: both
 Explicit defaults can be cleared.
 
@@ -58,6 +61,7 @@ yv drive settings --steps '[{"eval":"localStorage.setItem(\"yard.defaults.sessio
 ```
 
 ### removed-default-host-keeps-the-model
+
 Viewports: both
 The saved default host was removed: New session falls back to this computer
 but still starts on the saved default model and effort, as Settings shows.
@@ -73,6 +77,7 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson pre "$PRE" --argjson 
 ```
 
 ### offline-host-skips-branch-loading
+
 Viewports: both
 A saved offline host and folder stay selected. Opening the composer waits for
 the host before looking up branches and keeps the task draft available.

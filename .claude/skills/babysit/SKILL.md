@@ -18,7 +18,8 @@ verify/yv pr status $N
 1. **CI.** For each failed check: `gh run view <run-id> --log-failed --repo giovaniif/crew`.
    Fix the cause (not the test), run the same thing locally
    (`CARGO_BUILD_JOBS=4 cargo test -p yardd`, `cd ui && bun test`,
-   `cd sidecar/yard-claude && bun test`, `verify/yv selftest`), commit, push.
+   `cd sidecar/yard-claude && bun test`, `verify/yv selftest`, and
+   `bun tools/quality/src/cli.ts` for the rules in docs/CODE_RULES.md), commit, push.
 2. **Review threads.** `verify/yv pr threads $N`. Fix real findings, then
    `verify/yv pr reply $N <thread-id> --body "Fixed in <sha>: …" --resolve`.
    If you decline one, reply with the reason and leave it for the reviewer
@@ -31,13 +32,17 @@ verify/yv pr status $N
    Do not poke a bot whose review is in flight: wait at least 15 minutes after
    a request. An approval can carry over to a new head silently: compare the
    review's commit with the head (`pr status` → `botReview.onHead`, `staleApprovals`).
-4. **Ready** means: required checks green, a PASS or PASS+NOTES verdict on the
+4. **Visual evidence.** `verify/yv pr visuals $N`. If it fails, take the
+   shots yourself (`verify/yv shot|drive|annotate`, or `verify/yv term --cmd "…"`
+   when there is no screen), `verify/yv assets push`, and add them to the PR
+   body. After a push that changes what the user sees, replace the after-shots.
+5. **Ready** means: required checks green, a PASS or PASS+NOTES verdict on the
    current head, no open threads, merge state CLEAN. Then:
    ```sh
    verify/yv land check $N
    verify/yv land merge $N     # live: merges when every rule holds
    ```
-5. **Merging.** The gate (live since 2026-11-15) merges a landable PR, PASS
+6. **Merging.** The gate (live since 2026-11-15) merges a landable PR, PASS
    and PASS+NOTES alike. Otherwise only the owner's explicit `merge` comment
    on *this* PR (`pr status` → `humanReplies[].merge`) merges it; a "merge" on
    one PR never carries over to another. When the owner said merge:

@@ -41,6 +41,9 @@ verify/yv evidence fetch <bundle-url> .verify/evidence/pr-$N
 verify/yv evidence verify .verify/evidence/pr-$N
 ```
 
+Run `verify/yv pr visuals $N`: a PR without visual evidence is a FAIL,
+whatever it changes. Then open the images; passing the check only means they exist.
+
 Look at the screenshots yourself (base repro and head fix, both viewports).
 Do they show what the claim says? A bundle that verifies but shows something
 else is a FAIL.

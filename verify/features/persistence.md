@@ -24,6 +24,7 @@ yv iso down
 ## Recipes
 
 ### survives-restart
+
 Sessions and their replies are still there after a restart.
 
 ```sh
@@ -33,6 +34,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.thread","text":"Echo: 
 ```
 
 ### mid-turn-restart-goes-on
+
 Viewports: desktop, mobile
 A turn running during a restart (an update) goes on: after the page
 reconnects it still shows the turn working, with what it had streamed, no
@@ -47,6 +49,7 @@ yv api '{"op":"session.interrupt","sessionId":"{{live_sid}}"}' --wait '{"op":"ev
 ```
 
 ### mid-turn-crash-goes-on
+
 A crash of yardd (SIGKILL) mid-turn does not end the turn either.
 
 ```sh
@@ -57,6 +60,7 @@ yv api '{"op":"session.interrupt","sessionId":"{{crash_sid}}"}' --wait '{"op":"e
 ```
 
 ### mid-turn-full-restart
+
 When the keeper stops too (a reboot), a turn running then ends with an error line.
 
 ```sh
@@ -67,6 +71,7 @@ yv state --expect '{"sessions":[{"id":"{{cut_sid}}","status":"idle"}]}'
 ```
 
 ### resume-after-restart
+
 A follow-up after a restart that stopped the engines too resumes the Codex
 thread instead of starting a new one.
 
@@ -77,6 +82,7 @@ grep -q "req thread/resume" "$(v fake)/codex.log"
 ```
 
 ### lost-thread-carries-on
+
 A Codex thread the app-server no longer knows (its rollout is gone: an
 app-server replaced by one with another state folder, an account's server
 swapped, a restart that lost it) does not end the session. The answer says so
@@ -95,6 +101,7 @@ yv drive 'session:{{lost_sid}}' --viewport desktop --steps '[{"expect":"css:.thr
 ```
 
 ### reload-keeps-open-session
+
 A reload keeps the open session (phone browsers reload discarded tabs), and
 Back returns to the session opened before.
 
@@ -104,9 +111,11 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"css:.thre
 ```
 
 ### claude-resume-after-restart (manual: needs a real Claude turn)
+
 The scripted sidecar ignores `resume`; a real Claude resume spends the Claude
 subscription.
 
 ## Gotchas
+
 - After a full restart the mid-turn session's status is `idle`, not `error`; the thread carries the error line.
 - `yv iso restart` leaves the keeper running (that is the point); `yv iso down` stops it.

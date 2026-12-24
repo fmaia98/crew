@@ -1,19 +1,4 @@
 #!/usr/bin/env bun
-// A scripted stand-in for the `opencode` CLI, for yardd's tests and
-// verify/yv's isolated environments. No turn reaches a model.
-//
-//   opencode acp                 the ACP agent in acp-agent.mjs
-//   opencode models [--verbose]  "opencode/fake-free", plus "fakeprov/fake-pro"
-//                                (efforts low and high) once fakeprov is logged in
-//   opencode serve ...           /api/model plus the provider login endpoints:
-//                                GET /provider, GET /provider/auth, PUT /auth/:id,
-//                                POST /provider/:id/oauth/{authorize,callback}
-//
-// Logins are saved per account: under XDG_DATA_HOME (an added account's
-// folder) or else FAKE_CODEX_DIR/opencode-default, as `connected.json`, the
-// provider ids only. `fakeauth` signs in two ways: method 0 shows a link and
-// takes the code "good-code"; method 1 shows a device code and finishes by
-// itself after 2.5 s.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { runAgent } from "./acp-agent.mjs";
@@ -113,7 +98,6 @@ if (args[0] === "--version") {
       const body = req.method === "GET" ? {} : await req.json();
       let m;
       if (req.method === "PUT" && (m = path.match(/^\/auth\/([^/]+)$/))) {
-        // Only that a key arrived is kept, never the key.
         if (body.type !== "api" || !body.key) return json({ message: "missing key" }, 400);
         connect(m[1]);
         return json(true);
@@ -124,7 +108,6 @@ if (args[0] === "--version") {
       }
       if ((m = path.match(/^\/provider\/([^/]+)\/oauth\/callback$/))) {
         if (body.method === 0 && body.code !== "good-code") return json({ message: "That code was not accepted" }, 400);
-        // Slow enough to see the device code, as a person would.
         if (body.method === 1) await Bun.sleep(2500);
         connect(m[1]);
         return json(true);

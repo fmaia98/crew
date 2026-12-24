@@ -1,7 +1,6 @@
 import XCTest
 @testable import Crew
 
-/// The same cases as ui/src/voice.test.ts, so the phone and the web speak alike.
 final class VoiceRulesTests: XCTestCase {
     func testSpeakable() {
         XCTAssertEqual(VoiceRules.speakable("All tests pass. The build is green."), "All tests pass. The build is green.")
@@ -49,8 +48,6 @@ final class VoiceRulesTests: XCTestCase {
         XCTAssertEqual(VoiceRules.joinDictation("Line one\n", "two"), "Line one\ntwo")
     }
 
-    // MARK: Cues
-
     private func user(_ text: String, _ key: String = "u") -> Item { .user(key: key, text: text, attachments: [], steered: false) }
     private func answer(_ text: String, _ key: String = "a") -> Item { .assistant(key: key, itemId: key, text: text, streaming: false) }
     private func turn(_ status: String, _ key: String = "t") -> Item { .turn(key: key, start: 1, end: 2, status: status) }
@@ -72,8 +69,6 @@ final class VoiceRulesTests: XCTestCase {
                        VoiceRules.Cue(kind: .failed, text: "The turn failed: fake failure: the model is unavailable"))
         XCTAssertEqual(VoiceRules.cue([user("hi"), turn("interrupted")])?.cue, VoiceRules.Cue(kind: .stopped, text: ""))
     }
-
-    // MARK: The state machine
 
     private func run(_ inputs: [VoiceRules.Input], from: VoiceRules.Mode = .off) -> (mode: VoiceRules.Mode, effects: [String]) {
         var mode = from

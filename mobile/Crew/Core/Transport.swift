@@ -1,10 +1,8 @@
 import Foundation
 
-/// How the store reaches a yardd: its WebSocket, or the bundled demo.
 @MainActor
 protocol YardTransport: AnyObject {
     var onMessage: ((JSON) -> Void)? { get set }
-    /// The socket closed or failed; nil when it opened.
     var onClosed: ((String?) -> Void)? { get set }
     var onOpen: (() -> Void)? { get set }
     func start()
@@ -16,12 +14,9 @@ protocol YardTransport: AnyObject {
 
 extension YardTransport {
     func finish(with message: JSON) { send(message); stop() }
-    func probe() {} // Offline demo transports have no socket.
+    func probe() {}
 }
 
-/// yardd's `/ws`, as the web page opens it. yardd allows a client with no
-/// Origin (a native one) or an allowed one; this sends the host's own origin,
-/// which `YARD_ALLOW_ORIGIN` already lists for its web page.
 @MainActor
 final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDelegate {
     var onMessage: ((JSON) -> Void)?
@@ -36,8 +31,6 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     private var probeDeadline: Task<Void, Never>?
     private var probeID = 0
 
-    /// Check a suspended connection without replacing a working socket. A
-    /// blackholed network may never call the ping handler, so bound the wait.
     func probe() {
         guard let task, probeDeadline == nil else { return }
         let gen = generation
@@ -74,7 +67,6 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         let session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
         self.session = session
         let task = session.webSocketTask(with: request)
-        // A big snapshot or history can exceed the 1 MiB default.
         task.maximumMessageSize = 64 * 1024 * 1024
         self.task = task
         task.resume()
@@ -162,7 +154,6 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
             guard webSocketTask === task else { return }
             let gen = generation
             onOpen?()
-            // A phone can lose its network without the socket noticing; a ping finds out.
             pinger = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(20))
@@ -207,7 +198,6 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     }
 }
 
-/// Checks that an address is a yardd before saving it: `/health` answers `yardd <version>`.
 enum HealthCheck {
     static func run(_ host: URL) async throws -> String {
         var request = URLRequest(url: host.appendingPathComponent("health"))

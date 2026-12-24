@@ -1,14 +1,7 @@
-/** Crew's own tools (see yardd's agent_tools.rs): an agent's
- * conversation gets them all. Other sessions get connector and board tools.
- * yardd's `start` carries `tools`: the stdio MCP server to launch (`yardd
- * agent-tools` with a key that names this one conversation). Never given to
- * a restricted session. */
 export const SERVER = "crew";
 
 export type Start = { restricted?: boolean; tools?: Record<string, unknown> | null };
 
-/** SDK options that add the server and let its tools run unasked: they act
- * only on the agent's own conversation, and yardd caps them. */
 export function agentToolsProfile(start: Start): Record<string, unknown> {
   if (start.restricted || !start.tools || typeof start.tools !== "object") return {};
   return { mcpServers: { [SERVER]: start.tools }, allowedTools: [`mcp__${SERVER}`] };
@@ -16,7 +9,6 @@ export function agentToolsProfile(start: Start): Record<string, unknown> {
 
 export const isOwnTool = (name: string) => name.startsWith(`mcp__${SERVER}__`);
 
-/** How a call reads in the thread, as yardd labels it for the other engines. */
 export function ownToolLabel(name: string, input: any): { title: string; detail: string; kind?: "board"; input?: unknown } | null {
   if (!isOwnTool(name)) return null;
   const s = (v: unknown) => (typeof v === "string" ? v.split(/\s+/).filter(Boolean).join(" ") : "");
@@ -44,12 +36,15 @@ export function ownToolLabel(name: string, input: any): { title: string; detail:
     }
     case "board_update": {
       const counts = [
-        ["nodes", "node edit"], ["edges", "edge edit"], ["groups", "group edit"],
-        ["removeNodes", "node removal"], ["removeEdges", "edge removal"], ["removeGroups", "group removal"],
+        ["nodes", "node edit"],
+        ["edges", "edge edit"],
+        ["groups", "group edit"],
+        ["removeNodes", "node removal"],
+        ["removeEdges", "edge removal"],
+        ["removeGroups", "group removal"],
       ].flatMap(([key, label]) => {
         const entries = input?.patch?.[key];
-        return Array.isArray(entries) && entries.length
-          ? [`${entries.length} ${label}${entries.length === 1 ? "" : "s"}`] : [];
+        return Array.isArray(entries) && entries.length ? [`${entries.length} ${label}${entries.length === 1 ? "" : "s"}`] : [];
       });
       return { kind: "board", title: "Updated the board", detail: counts.join(", "), input };
     }
