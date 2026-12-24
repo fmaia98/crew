@@ -204,7 +204,7 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
     }
     let restricted = crate::engines::application::private::restricted(app, sid);
     let tools = crate::agents::agent_tools::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
-    let mcp = crate::connectors::scope::of_session(app, sid).filter(|_| !restricted).map(|s| s.to_json());
+    let mcp = if restricted { None } else { crate::connectors::scope::claude_start(app, sid, &meta.account).await };
     let _ = tx.send(
         json!({
             "type": "start",

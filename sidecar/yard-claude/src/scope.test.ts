@@ -18,16 +18,38 @@ test("an `only` list is Claude Code's MCP allowlist, with Crew's own server", ()
   expect(scopeProfile({ only: [] }, null)).toEqual({ managedSettings: { allowedMcpServers: [] }, env: { ENABLE_CLAUDEAI_MCP_SERVERS: "false" } });
 });
 
-test("a claude.ai connector on the list keeps connectors fetched; the allowlist still picks", () => {
-  expect(scopeProfile({ only: ["claude.ai Linear", "handoff"] }, null)).toEqual({
-    managedSettings: { allowedMcpServers: [{ serverName: "claude.ai Linear" }, { serverName: "handoff" }] },
+test("a claude.ai connector on the list keeps connectors fetched and is allowed by its address", () => {
+  expect(scopeProfile({ only: ["claude.ai Linear", "handoff"], origins: { "claude.ai Linear": "https://mcp.linear.app" } }, null)).toEqual({
+    managedSettings: { allowedMcpServers: [{ serverUrl: "https://mcp.linear.app/*" }, { serverName: "handoff" }] },
   });
 });
 
-test("an `except` list is a denylist that never names Crew's server", () => {
-  expect(scopeProfile({ except: ["metabase", "claude.ai Metabase", "crew"] }, "crew")).toEqual({
-    managedSettings: { deniedMcpServers: [{ serverName: "metabase" }, { serverName: "claude.ai Metabase" }] },
+test("names Claude Code refuses never reach the policy as names", () => {
+  const p = scopeProfile(
+    {
+      only: ["plugin:datadog:mcp", "claude.ai Datadog", "claude.ai Notion", "datadog"],
+      origins: { "plugin:datadog:mcp": "https://mcp.datadoghq.com", "claude.ai Datadog": "https://mcp.datadoghq.com/v1/mcp" },
+    },
+    "crew",
+  );
+  expect(p.managedSettings).toEqual({
+    allowedMcpServers: [{ serverUrl: "https://mcp.datadoghq.com/*" }, { serverName: "datadog" }, { serverName: "crew" }],
   });
+  expect(p.env).toBeUndefined();
+});
+
+test("an origin that is not a web address is ignored", () => {
+  expect(scopeProfile({ only: ["claude.ai X"], origins: { "claude.ai X": "javascript:alert(1)" } }, null).managedSettings).toEqual({ allowedMcpServers: [] });
+  expect(scopeProfile({ only: ["claude.ai X"], origins: ["https://x.test"] }, null).managedSettings).toEqual({ allowedMcpServers: [] });
+});
+
+test("an `except` list is a denylist that never names Crew's server", () => {
+  expect(
+    scopeProfile({ except: ["metabase", "claude.ai Metabase", "crew"], origins: { "claude.ai Metabase": "https://metabase.example.com" } }, "crew"),
+  ).toEqual({
+    managedSettings: { deniedMcpServers: [{ serverName: "metabase" }, { serverUrl: "https://metabase.example.com/*" }] },
+  });
+  expect(scopeProfile({ except: ["claude.ai Metabase"] }, null)).toEqual({});
 });
 
 test("names that are not text are dropped", () => {

@@ -19,6 +19,8 @@ pub struct Connectors {
     pub(in crate::connectors) probes: Mutex<HashMap<String, Arc<Probe>>>,
     replies: Mutex<HashMap<String, Reply>>,
     pub(in crate::connectors) starting: tokio::sync::Mutex<()>,
+    pub(in crate::connectors) origins: Mutex<HashMap<String, HashMap<String, String>>>,
+    pub(in crate::connectors) origin_lookups: Mutex<HashMap<String, Instant>>,
 }
 
 pub struct Probe {

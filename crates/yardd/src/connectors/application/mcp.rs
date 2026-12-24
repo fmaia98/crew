@@ -152,7 +152,9 @@ async fn broadcast_status(app: &Arc<App>, engine: &str, account: &str) {
 async fn status(app: &Arc<App>, engine: &str, account: &str) -> Result<Vec<Value>> {
     if engine == "claude" {
         let rows = probe(app, account).await?.request("status", json!({})).await?;
-        return Ok(rows.as_array().cloned().unwrap_or_default());
+        let rows = rows.as_array().cloned().unwrap_or_default();
+        remember_origins(app, account, &rows);
+        return Ok(rows);
     }
     let c = crate::engines::codex::client(app, account).await?;
     let mut rows = Vec::new();
@@ -200,6 +202,29 @@ async fn app_pages(c: &crate::engines::codex::Client, apps: &[Value]) -> HashMap
         }
     }
     pages
+}
+
+fn remember_origins(app: &App, account: &str, rows: &[Value]) {
+    let found = crate::connectors::domain::scope::origins_of(rows);
+    app.mcp.origins.lock().unwrap().entry(account.to_string()).or_default().extend(found);
+}
+
+pub(in crate::connectors) fn known_origins(app: &App, account: &str) -> HashMap<String, String> {
+    app.mcp.origins.lock().unwrap().get(account).cloned().unwrap_or_default()
+}
+
+pub(in crate::connectors) fn may_look_up_origins(app: &App, account: &str, every: Duration) -> bool {
+    let mut lookups = app.mcp.origin_lookups.lock().unwrap();
+    if lookups.get(account).is_some_and(|at| at.elapsed() < every) {
+        return false;
+    }
+    lookups.insert(account.to_string(), Instant::now());
+    true
+}
+
+pub(in crate::connectors) async fn claude_origins(app: &Arc<App>, account: &str) -> HashMap<String, String> {
+    let _ = status(app, "claude", account).await;
+    known_origins(app, account)
 }
 
 pub fn auth_state(app: &App, engine: &str, account: &str, server: &str, mut state: Value) {

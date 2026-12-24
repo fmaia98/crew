@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use anyhow::{bail, Result};
 
 pub const DENIED_BY_DEFAULT: [&str; 2] = ["metabase", "claude.ai Metabase"];
@@ -34,12 +36,42 @@ impl Scope {
         }
     }
 
-    pub fn to_json(&self) -> serde_json::Value {
+    pub fn names(&self) -> &[String] {
         match self {
-            Scope::Only(list) => serde_json::json!({ "only": list }),
-            Scope::Except(list) => serde_json::json!({ "except": list }),
+            Scope::Only(list) | Scope::Except(list) => list,
         }
     }
+
+    pub fn names_policy_cannot_match(&self) -> Vec<&str> {
+        self.names().iter().map(String::as_str).filter(|n| !is_policy_name(n)).collect()
+    }
+
+    pub fn to_json(&self, origins: &HashMap<String, String>) -> serde_json::Value {
+        let mut json = match self {
+            Scope::Only(list) => serde_json::json!({ "only": list }),
+            Scope::Except(list) => serde_json::json!({ "except": list }),
+        };
+        let needed: serde_json::Map<String, serde_json::Value> =
+            self.names_policy_cannot_match().into_iter().filter_map(|n| origins.get(n).map(|o| (n.to_string(), serde_json::json!(o)))).collect();
+        if !needed.is_empty() {
+            json["origins"] = serde_json::Value::Object(needed);
+        }
+        json
+    }
+}
+
+pub fn is_policy_name(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+pub fn origins_of(rows: &[serde_json::Value]) -> HashMap<String, String> {
+    rows.iter()
+        .filter_map(|r| {
+            let name = r["name"].as_str().filter(|n| !n.is_empty())?;
+            let origin = r["origin"].as_str().filter(|o| o.starts_with("https://") || o.starts_with("http://"))?;
+            Some((name.to_string(), origin.to_string()))
+        })
+        .collect()
 }
 
 pub fn of_record(id: &str, mcp: Option<&Vec<String>>) -> Option<Scope> {
@@ -102,6 +134,32 @@ mod tests {
         let mut other = None;
         assert!(!with_explicit_list("g2", &mut other));
         assert_eq!(other, None);
+    }
+
+    #[test]
+    fn only_plain_names_can_be_matched_by_name() {
+        assert!(is_policy_name("datadog"));
+        assert!(is_policy_name("handoff-demo_2"));
+        assert!(!is_policy_name("claude.ai Datadog"));
+        assert!(!is_policy_name("plugin:datadog:mcp"));
+        assert!(!is_policy_name(""));
+    }
+
+    #[test]
+    fn names_policy_cannot_match_carry_their_origin() {
+        let scope = Scope::Only(vec!["datadog".into(), "claude.ai Datadog".into(), "plugin:x:mcp".into()]);
+        let rows = vec![
+            serde_json::json!({ "name": "claude.ai Datadog", "origin": "https://mcp.datadoghq.com" }),
+            serde_json::json!({ "name": "datadog", "origin": "https://mcp.datadoghq.com" }),
+            serde_json::json!({ "name": "claude.ai Bad", "origin": "javascript:alert(1)" }),
+        ];
+        let origins = origins_of(&rows);
+        assert!(!origins.contains_key("claude.ai Bad"));
+        assert_eq!(
+            scope.to_json(&origins),
+            serde_json::json!({ "only": ["datadog", "claude.ai Datadog", "plugin:x:mcp"], "origins": { "claude.ai Datadog": "https://mcp.datadoghq.com" } })
+        );
+        assert_eq!(Scope::Except(vec!["metabase".into()]).to_json(&origins), serde_json::json!({ "except": ["metabase"] }));
     }
 
     #[test]

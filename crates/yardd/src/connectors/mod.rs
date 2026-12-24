@@ -13,7 +13,7 @@ pub mod mcp {
 }
 
 pub mod scope {
-    pub use super::application::scope::of_session;
+    pub use super::application::scope::{claude_start, of_session};
     pub use super::domain::scope::{clean, with_explicit_list, Scope};
 }
 
